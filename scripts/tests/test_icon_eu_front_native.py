@@ -50,7 +50,7 @@ result = {"type": "FeatureCollection", "features": [], "properties": {
 available, meta = maps.front_fields(result, run_time, valid)
 assert available is result and meta["frontAnalysisStatus"] == "no-robust-fronts"
 assert meta["frontSource"] == "ICON-EU" and meta["frontFusion"] is False
-assert maps.FRONT_DATA_VERSION == 1
+assert maps.FRONT_DATA_VERSION == 2  # URL distinto dallo snapshot v1
 for key, value in (("model", "ICON-2I"), ("source", "ICON-2I"), ("runTime", valid), ("validTime", run_time)):
     candidate = dict(result, properties=dict(result["properties"], **{key: value}))
     item, fallback = maps.front_fields(candidate, run_time, valid)

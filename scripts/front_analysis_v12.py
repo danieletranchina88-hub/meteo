@@ -41,7 +41,7 @@ from front_analysis import SynopticFrontAnalyzer, _blend_lines, _line_length_km,
 # v22: l'asse della zona si rilegge su theta_w a 45 km, le misure fisiche si
 # fanno sull'asse e la linea si pubblica 34 km verso l'aria calda; corretto il
 # segno del vento termico, che dalla v21 scartava ogni fronte reale.
-FRONT_METHOD = "icon2i-resolved-warm-edge-v22"
+FRONT_METHOD = "icon2i-resolved-warm-edge-v23"
 ANALYSIS_PRESSURE_PA = 85_000.0
 LOWER_PRESSURE_PA = 92_500.0
 UPPER_PRESSURE_PA = 70_000.0
@@ -2123,9 +2123,7 @@ class IconSynopticFrontAnalyzer(SynopticFrontAnalyzer):
                 occ_props["motionVotes"] = {}
                 warm = features[occ["warmFeatureIndex"]]["coordinates"]
                 j = occ["warmTripleIndex"]
-                low = occ["low"]
-                endpoints = focc._haversine_km(low["lon"], low["lat"], warm[[0, -1], 0], warm[[0, -1], 1])
-                warm_branch = warm[j::-1] if endpoints[0] > endpoints[1] else warm[j:]
+                warm_branch = warm[j:] if occ["warmOutwardSign"] > 0 else warm[j::-1]
                 cold_branch = cold_part[::-1] if triple <= low_idx else cold_part
                 subtype = focc.classify_occlusion_subtype(
                     cold_branch, warm_branch, subtype_levels, self.longitudes, self.latitudes
@@ -2137,15 +2135,20 @@ class IconSynopticFrontAnalyzer(SynopticFrontAnalyzer):
                     "lowPressureHpa": round(occ["low"]["pressure"], 1),
                     "triplePoint": occ["triplePoint"],
                     "wrapKm": occ["wrapKm"],
+                    "junctionGapKm": occ["junctionKm"],
+                    "topologyMethod": "warm-end-and-three-arms",
                 }
                 occ_props["explanation"] = [
                     "fronte freddo che raggiunge il fronte caldo attorno al "
                     f"minimo barico ({round(occ['low']['pressure'])} hPa)",
-                    "settore caldo ristretto al punto di tripla giunzione",
+                    "tre rami distinti e termine del fronte caldo presso la tripla giunzione",
                     {
                         "cold-type": "il serbatoio dietro il fronte freddo è più denso a 925 e 850 hPa",
                         "warm-type": "il serbatoio davanti al fronte caldo è più denso a 925 e 850 hPa",
-                    }.get(subtype["subtype"], "sottotipo termico non determinabile con prove concordi"),
+                    }.get(subtype["subtype"],
+                          "contrasto di densità e stabilità verticale in disaccordo"
+                          if subtype["subtypeStatus"] == "conflicting-bulk-static-stability"
+                          else "sottotipo termico non determinabile con prove concordi"),
                 ] + [
                     reason for reason in props.get("explanation", [])
                     if "persistente" in reason

@@ -75,6 +75,34 @@ print(f"C) onda aperta (non occlusa): {len(occ_c)} occlusioni (atteso 0)")
 if occ_c:
     print("   FAIL: onda aperta scambiata per occlusione"); ok = False
 
+# C2) A crossing internal to both lines is NOT a triple point. The
+# old nearest-pair method turned the cold arm into a false occlusion.
+through = polyline([(9.5, 43.0), (12.5, 43.0), (17.0, 43.4)])
+crossing = focc.detect_occlusion(
+    [{"coordinates": cold, "frontType": "cold"},
+     {"coordinates": through, "frontType": "warm"}], pressure, LON, LAT)
+if crossing:
+    print("   FAIL: incrocio interno scambiato per tripla giunzione"); ok = False
+
+# C2b) Old 170 km tolerance also connected two clearly separated arms.
+for wrong in ([(13.5, 43), (15.5, 43.2), (18, 43.4)],
+              [(12.5, 43), (12.3, 43.7), (12.7, 45)]):
+    impostor = focc.detect_occlusion(
+        [{"coordinates": cold, "frontType": "cold"},
+         {"coordinates": polyline(wrong), "frontType": "warm"}], pressure, LON, LAT)
+    if impostor:
+        print("   FAIL: rami separati o quasi paralleli uniti artificialmente"); ok = False
+
+# C3) The same real candidate must not depend on feature order or the
+# digitization orientation. This also tests the physical warm branch sign.
+reversed_inputs = focc.detect_occlusion(
+    [{"coordinates": warm[::-1], "frontType": "warm"},
+     {"coordinates": cold[::-1], "frontType": "cold"}], pressure, LON, LAT)
+if not (len(reversed_inputs) == 1
+        and np.allclose(reversed_inputs[0]["triplePoint"], occ[0]["triplePoint"])
+        and reversed_inputs[0]["warmOutwardSign"] == -1):
+    print("   FAIL: giunzione dipendente dall’orientamento della linea"); ok = False
+
 # D) Sottotipi fisici: i due serbatoi freddi sono a nord di due
 # rami semplificati; il settore caldo è a sud, da entrambi i lati.
 branches = (np.array([[12.0, 44.0], [8.5, 44.0]]),
@@ -89,6 +117,7 @@ for name, lower, middle, expected in (
     ("occlusione fredda", (292.0, 297.0), (294.0, 297.0), "cold-type"),
     ("occlusione calda", (298.0, 294.0), (300.0, 296.0), "warm-type"),
     ("livelli in disaccordo", (292.0, 297.0), (300.0, 296.0), "undetermined"),
+    ("densità e stabilità in conflitto", (292.0, 297.0), (295.0, 302.0), "undetermined"),
     ("contrasto troppo debole", (295.8, 296.0), (297.0, 298.0), "undetermined"),
 ):
     diagnosis = focc.classify_occlusion_subtype(
@@ -106,6 +135,14 @@ missing = focc.classify_occlusion_subtype(
 )
 if missing["subtype"] != "undetermined" or "925" in missing["temperatureContrastK"]:
     print("   FAIL: inferenza su un serbatoio non osservabile dal modello"); ok = False
+
+# Due offset presso la stessa stazione non fanno due stazioni indipendenti.
+short_branch = np.array([[12.0, 44.0], [10.1, 44.0]])
+limited = focc.classify_occlusion_subtype(
+    short_branch, branches[1], {925: reservoirs(292.0, 297.0), 850: reservoirs(294.0, 297.0)}, LON, LAT
+)
+if limited["subtypeStatus"] != "insufficient-collocated-support":
+    print("   FAIL: supporto spaziale non indipendente"); ok = False
 
 # La topologia passa al prodotto senza appropriarsi della direzione
 # del fronte freddo genitore; senza profili il sottotipo resta ignoto.

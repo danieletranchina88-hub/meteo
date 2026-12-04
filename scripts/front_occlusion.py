@@ -27,16 +27,73 @@ def _project_km(coordinates: np.ndarray, mean_lat_rad: float) -> np.ndarray:
                             coordinates[:, 1] * EARTH_KM_PER_DEG))
 
 
-def _min_pair_distance_km(line_a: np.ndarray, line_b: np.ndarray):
-    """Closest approach between two lon/lat lines: (km, index_a, index_b)."""
-    mean_lat = np.deg2rad(float(np.mean(
-        np.concatenate((line_a[:, 1], line_b[:, 1]))
-    )))
-    a = _project_km(line_a, mean_lat)
-    b = _project_km(line_b, mean_lat)
-    dist = np.hypot(a[:, None, 0] - b[None, :, 0], a[:, None, 1] - b[None, :, 1])
-    i, j = np.unravel_index(int(np.argmin(dist)), dist.shape)
-    return float(dist[i, j]), int(i), int(j)
+def _arc_km(xy):
+    return np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(xy, axis=0), axis=1))]
+
+
+def _vector_at(xy, arc, at, sign, distance=100.0):
+    """Direction along a branch at fixed physical distance, not vertex count."""
+    target = arc[at] + sign * distance
+    if not 0.0 <= target <= arc[-1]:
+        return None
+    point = np.array([np.interp(target, arc, xy[:, i]) for i in range(2)])
+    vector = point - xy[at]
+    length = np.linalg.norm(vector)
+    return vector / length if length >= 0.5 * distance else None
+
+
+def _junction_candidates(cold_line, warm_line, low, anchor_km, junction_km, min_wrap_km):
+    """A T/Y junction has one warm arm and two distinct cold-line arms."""
+    origin = np.array([low["lon"], low["lat"]])
+    latitude = np.deg2rad(origin[1])
+    c = _project_km(cold_line - origin, latitude)
+    w = _project_km(warm_line - origin, latitude)
+    cdist = np.linalg.norm(c, axis=1)
+    near = int(np.argmin(cdist))
+    if cdist[near] > 0.5 * anchor_km:
+        return
+    ca, wa = _arc_km(c), _arc_km(w)
+    # A crossing well inside both fronts is not a triple point. Permit
+    # limited overlap near the end given locator/gridding uncertainty.
+    for warm_sign in (1, -1):
+        end_dist = wa if warm_sign == 1 else wa[-1] - wa
+        end_indices = np.flatnonzero(end_dist <= min(50.0, junction_km))
+        endpoint_gaps = np.linalg.norm(c[None, :, :] - w[end_indices, None, :], axis=2)
+        # Do not shift a physically inconsistent near-contact far along a
+        # nearby branch to manufacture an admissible triple point.
+        gap_limit = min(junction_km, float(np.min(endpoint_gaps)) + 25.0)
+        for j, gaps in zip(end_indices, endpoint_gaps):
+            for i in np.flatnonzero(gaps <= gap_limit):
+                if abs(i - near) < 2:
+                    continue
+                triple = 0.5 * (c[i] + w[j])
+                radius = np.linalg.norm(triple)
+                wrap = abs(ca[i] - ca[near])
+                if not min_wrap_km <= radius <= anchor_km or wrap < min_wrap_km:
+                    continue
+                inward = 1 if near > i else -1
+                beyond_low = ca[-1] - ca[near] if inward > 0 else ca[near]
+                # Do not silently drop a substantial tail past the low.
+                if beyond_low > 65.0:
+                    continue
+                # Check the arms at both a local and a synoptic scale.
+                # A warm branch that shadows an existing arm is not a
+                # three-way junction even if it diverges further away.
+                consistent = True
+                for span in (50.0, 100.0):
+                    cdir = _vector_at(c, ca, i, -inward, span)
+                    back = _vector_at(c, ca, i, inward, min(wrap, span))
+                    warm_dir = _vector_at(w, wa, j, warm_sign, span)
+                    if cdir is None or back is None or warm_dir is None or max(
+                        cdir @ warm_dir, cdir @ back, warm_dir @ back
+                    ) > np.cos(np.deg2rad(25.0)):
+                        consistent = False
+                        break
+                if not consistent:
+                    continue
+                score = gaps[i] + 0.5 * end_dist[j] + 0.15 * cdist[near]
+                yield (float(score), int(i), int(j), near, warm_sign,
+                       float(wrap), float(gaps[i]))
 
 
 def _haversine_km(lon0, lat0, lon_grid, lat_grid):
@@ -111,7 +168,7 @@ def detect_occlusion(
     latitudes: np.ndarray,
     *,
     anchor_km: float = 220.0,
-    junction_km: float = 170.0,
+    junction_km: float = 70.0,
     min_wrap_km: float = 70.0,
 ) -> list[dict]:
     """Relabel the wrapped segment of an occluding wave as ``occluded``.
@@ -128,71 +185,47 @@ def detect_occlusion(
     if not lows:
         return []
 
-    cold = [(i, np.asarray(f["coordinates"], dtype=float))
-            for i, f in enumerate(features) if f.get("frontType") == "cold"]
-    warm = [(i, np.asarray(f["coordinates"], dtype=float))
-            for i, f in enumerate(features) if f.get("frontType") == "warm"]
+    cold, warm = [], []
+    for i, feature in enumerate(features):
+        kind = feature.get("frontType")
+        if kind not in ("cold", "warm"):
+            continue
+        line = np.asarray(feature["coordinates"], dtype=float)
+        if line.ndim != 2 or line.shape[1] != 2 or len(line) < 2 or not np.isfinite(line).all():
+            continue
+        (cold if kind == "cold" else warm).append((i, line))
     if not cold or not warm:
         return []
 
-    occlusions: list[dict] = []
-    used_features: set[int] = set()
-    for low in lows:
-        lon0, lat0 = low["lon"], low["lat"]
-        # A front is anchored to the low if any of its points is within
-        # anchor_km of the centre.
-        def anchored(line):
-            return np.min(_haversine_km(lon0, lat0, line[:, 0], line[:, 1])) <= anchor_km
-
-        cold_here = [(i, ln) for i, ln in cold if anchored(ln) and i not in used_features]
-        warm_here = [(i, ln) for i, ln in warm if anchored(ln) and i not in used_features]
-        if not cold_here or not warm_here:
+    candidates = []
+    for li, low in enumerate(lows):
+        for ci, cold_line in cold:
+            for wi, warm_line in warm:
+                for score, ic, iw, near, warm_sign, wrap, gap in _junction_candidates(
+                    cold_line, warm_line, low, anchor_km, junction_km, min_wrap_km
+                ):
+                    triple = 0.5 * (cold_line[ic] + warm_line[iw])
+                    candidates.append((score, li, ci, wi, ic, iw, near, {
+                        "featureIndex": ci,
+                        "warmFeatureIndex": wi,
+                        "warmTripleIndex": iw,
+                        "warmOutwardSign": warm_sign,
+                        "segment": tuple(sorted((ic, near))),
+                        "tripleIndex": ic,
+                        "lowIndex": near,
+                        "low": low,
+                        "triplePoint": np.round(triple, 3).tolist(),
+                        "wrapKm": round(wrap, 0),
+                        "junctionKm": round(gap, 0),
+                    }))
+    # Use the best admissible junction, not the first front or low listed.
+    occlusions, used_lows, used_features = [], set(), set()
+    for score, li, ci, wi, ic, iw, near, item in sorted(candidates, key=lambda x: x[:-1]):
+        if li in used_lows or ci in used_features or wi in used_features:
             continue
-
-        for ci, cold_line in cold_here:
-            for wi, warm_line in warm_here:
-                gap_km, ic, iw = _min_pair_distance_km(cold_line, warm_line)
-                if gap_km > junction_km:
-                    continue
-                triple = 0.5 * (cold_line[ic] + warm_line[iw])
-                # Occlusion, not an open wave: the triple point must be
-                # displaced OUT from the low, with the cold front wrapping from
-                # the triple point back to the low centre. In an open wave both
-                # fronts start at the low and there is no wrapped branch.
-                triple_low_km = float(_haversine_km(
-                    lon0, lat0, np.array([triple[0]]), np.array([triple[1]])
-                )[0])
-                if not (min_wrap_km <= triple_low_km <= anchor_km):
-                    continue
-                d_low = _haversine_km(lon0, lat0, cold_line[:, 0], cold_line[:, 1])
-                near_low_idx = int(np.argmin(d_low))
-                if float(d_low[near_low_idx]) > junction_km:
-                    continue  # the cold front does not actually reach the low
-                lo, hi = sorted((ic, near_low_idx))
-                if hi - lo < 2:
-                    continue  # wrapped branch too short to draw
-                wrap_km = float(np.sum(np.hypot(*np.diff(
-                    _project_km(cold_line[lo:hi + 1],
-                                np.deg2rad(lat0)), axis=0).T)))
-                if wrap_km < min_wrap_km:
-                    continue
-                occlusions.append({
-                    "featureIndex": ci,
-                    "warmFeatureIndex": wi,
-                    "warmTripleIndex": iw,
-                    "segment": (lo, hi),
-                    "tripleIndex": ic,
-                    "lowIndex": near_low_idx,
-                    "low": low,
-                    "triplePoint": [round(float(triple[0]), 3),
-                                    round(float(triple[1]), 3)],
-                    "wrapKm": round(wrap_km, 0),
-                    "junctionKm": round(gap_km, 0),
-                })
-                used_features.add(ci)
-                break
-            if ci in used_features:
-                break
+        occlusions.append(item)
+        used_lows.add(li)
+        used_features.update((ci, wi))
     return occlusions
 
 
@@ -232,50 +265,73 @@ def classify_occlusion_subtype(cold_branch, warm_branch, levels, longitudes, lat
     for moisture. θw identifies the warm sector, but humidity alone must
     not choose the subtype. Require repeated branch samples, actual
     cross-front thermal evidence, and agreement at both 925 and 850 hPa.
-    NaN terrain/missing samples remain missing; don't extrapolate.
+    NaN terrain/missing samples remain missing; don't extrapolate. An
+    opposing bulk static-stability contrast vetoes a thermal subtype.
     """
     branch_pairs = [_branch_pairs(cold_branch), _branch_pairs(warm_branch)]
-    contrasts, support = {}, {}
-    for level in (925, 850):
+    # Two cross-front offsets at the same station are corroboration, not
+    # two independent observations. Use the same positions and side at
+    # both levels so that vertical stability is a collocated difference.
+    contrasts, support, static_delta = {}, {}, None
+    status, subtype = "insufficient-collocated-support", "undetermined"
+    levels_used = (925, 850)
+    sampled = {}
+    axes = (np.asarray(latitudes), np.asarray(longitudes))
+    for level in levels_used:
         fields = levels.get(level)
         if fields is None:
             continue
-        # The interpolator takes latitude first; NaN corners are deliberately
-        # not used for a cross-front sample.
-        axes = (np.asarray(latitudes), np.asarray(longitudes))
-        sample_v = RegularGridInterpolator(axes, fields[0], bounds_error=False)
-        sample_w = RegularGridInterpolator(axes, fields[1], bounds_error=False)
-        reservoirs = []
-        for pairs in branch_pairs:
-            if len(pairs) < 4:
-                break
-            v, w = sample_v(pairs[..., ::-1]), sample_w(pairs[..., ::-1])
-            finite = np.isfinite(v).all(axis=1) & np.isfinite(w).all(axis=1)
-            direction = np.sign(w[:, 1] - w[:, 0])
-            meaningful = finite & (np.abs(w[:, 1] - w[:, 0]) >= 0.8)
-            signs = direction[meaningful]
-            if len(signs) < 4:
-                break
-            side = np.sign(np.median(signs))
-            if side == 0 or np.mean(signs == side) < 0.75:
-                break
-            warm_side = 1 if side > 0 else 0
-            cool_side = 1 - warm_side
-            evidenced = meaningful & (direction == side) & (v[:, warm_side] - v[:, cool_side] >= 0.5)
-            if np.count_nonzero(evidenced) < 4:
-                break
-            reservoirs.append((float(np.median(v[evidenced, cool_side])),
-                               int(np.count_nonzero(evidenced))))
-        if len(reservoirs) == 2:
-            contrasts[str(level)] = round(reservoirs[0][0] - reservoirs[1][0], 2)
-            support[str(level)] = [s for _, s in reservoirs]
+        interps = [RegularGridInterpolator(axes, field, bounds_error=False) for field in fields]
+        sampled[level] = [tuple(f(pairs[..., ::-1]) for f in interps) for pairs in branch_pairs]
 
-    low, middle = contrasts.get("925"), contrasts.get("850")
-    subtype = "undetermined"
-    if low is not None and middle is not None and abs(low) >= 1.0 and abs(middle) >= 0.65 and low * middle > 0:
-        subtype = "cold-type" if low < 0 else "warm-type"
+    if len(sampled) == 2:
+        reservoirs = []
+        for (lower_v, lower_w), (upper_v, upper_w) in zip(sampled[925], sampled[850]):
+            low_dw, mid_dw = np.diff(lower_w, axis=1)[:, 0], np.diff(upper_w, axis=1)[:, 0]
+            low_dv, mid_dv = np.diff(lower_v, axis=1)[:, 0], np.diff(upper_v, axis=1)[:, 0]
+            good = np.isfinite(low_dw + mid_dw + low_dv + mid_dv)
+            for dw, dv in ((low_dw, low_dv), (mid_dw, mid_dv)):
+                good &= (np.abs(dw) >= 0.8) & (np.sign(dw) * dv >= 0.5)
+            good &= np.sign(low_dw) == np.sign(mid_dw)
+            direction = np.sign(low_dw)
+            if not np.any(good):
+                break
+            side = np.sign(np.median(direction[good]))
+            if side == 0 or np.mean(direction[good] == side) < 0.75:
+                break
+            good &= direction == side
+            stations = np.flatnonzero(good.reshape(-1, 2).any(axis=1))
+            if len(stations) < 3:
+                break
+            cool = 0 if side > 0 else 1
+            by_station = []
+            for station in stations:
+                offsets = np.flatnonzero(good[2 * station:2 * station + 2]) + 2 * station
+                by_station.append((np.median(lower_v[offsets, cool]), np.median(upper_v[offsets, cool])))
+            low_values, upper_values = np.asarray(by_station).T
+            reservoirs.append((float(np.median(low_values)), float(np.median(upper_values)),
+                               float(np.median(upper_values - low_values)), len(stations)))
+        if len(reservoirs) == 2:
+            cold_air, warm_air = reservoirs
+            low, middle, static_delta = [cold_air[i] - warm_air[i] for i in range(3)]
+            contrasts = {"925": round(low, 2), "850": round(middle, 2)}
+            support = {str(level): [cold_air[3], warm_air[3]] for level in levels_used}
+            status = "weak-or-conflicting-density-contrast"
+            if abs(low) >= 1.0 and abs(middle) >= 0.65 and low * middle > 0:
+                # Rearward/cold-type structure is favored when the cold
+                # branch's cool reservoir is more stable. A clear conflict
+                # vetoes the thermal label; a neutral layer cannot vote.
+                # This is a bulk proxy, not a reconstruction of surface tilt.
+                if np.sign(low) * static_delta > 1.0:
+                    status = "conflicting-bulk-static-stability"
+                else:
+                    status = "density-and-no-stability-conflict"
+                    subtype = "cold-type" if low < 0 else "warm-type"
     return {"subtype": subtype, "temperatureContrastK": contrasts,
-            "supportPairs": support, "subtypeMethod": "theta-v-reservoirs-925-850-with-theta-w-sector"}
+            "supportStations": support, "stabilityContrastThetaVK": (
+                round(static_delta, 2) if static_delta is not None else None
+            ), "subtypeStatus": status,
+            "subtypeMethod": "collocated-theta-v-925-850-with-static-stability-veto"}
 
 
 def _tracked_arc(lines, junctions, hours):

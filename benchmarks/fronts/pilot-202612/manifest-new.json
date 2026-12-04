@@ -1,0 +1,31 @@
+{
+  "metadata": {
+    "scoreCalibratorFrozen": false
+  },
+  "cases": [
+    {
+      "id": "0318",
+      "split": "pilot",
+      "prediction": "new-0318.geojson",
+      "label": "labels-0318.geojson",
+      "validTime": "2026-12-03T18:00:00Z",
+      "labelSource": "https://opendata.dwd.de/weather/charts/analysis/Z__C_EDZW_20261203185943_tka01%2Cana_bwkman_dwdna_O_000000_000000_202612031800_WV12.png"
+    },
+    {
+      "id": "0400",
+      "split": "pilot",
+      "prediction": "new-0400.geojson",
+      "label": "labels-0400.geojson",
+      "validTime": "2026-12-04T00:00:00Z",
+      "labelSource": "https://opendata.dwd.de/weather/charts/analysis/Z__C_EDZW_20261204015533_tka01%2Cana_bwkman_dwdna_O_000000_000000_202612040000_WV12.png"
+    },
+    {
+      "id": "0412",
+      "split": "pilot",
+      "prediction": "new-0412.geojson",
+      "label": "labels-0412.geojson",
+      "validTime": "2026-12-04T12:00:00Z",
+      "labelSource": "https://opendata.dwd.de/weather/charts/analysis/Z__C_EDZW_20261204142300_tka01%2Cana_bwkman_dwdna_O_000000_000000_202612041200_WV12.png"
+    }
+  ]
+}
