@@ -96,7 +96,7 @@ button:disabled { cursor: default; opacity: .42; }
 .toggle-row b { font-size: 12px; font-weight: 550; }
 .toggle-row small { font-size: 10px; color: var(--muted); font-weight: 400; }
 .toggle-row[aria-pressed=true] .switch { background: #438698; }
-#model-section { display: none; }
+#model-section:not([hidden]) { display: block; }
 .field-method-card, .front-guide, .drawer-more { border-radius: 7px; background: #17283b; }
 .field-method-card { margin-top: 14px; }
 .level-picker select { color-scheme: dark; background: #20364c; border: 1px solid var(--stroke); border-radius: 6px; color: var(--text); }
@@ -1176,4 +1176,21 @@ html body #legend-card[hidden] { display: none !important; }
   html body #legend-vista {
     grid-column: 1; grid-row: 4; margin: 0; line-height: 15px;
   }
+}
+
+/* Accesso al cambio modello senza aprire il catalogo dei campi, su desktop. */
+.model-switch-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+.model-switch-row button {
+  min-height: 31px; border: 1px solid var(--stroke); border-radius: 6px;
+  color: var(--muted); background: transparent; font-size: 11px; font-weight: 650;
+}
+.model-switch-row button[aria-pressed="true"] { color: #d3f7ff; background: #193b4b; border-color: #427085; }
+.model-switch-row button:focus-visible { outline: 2px solid #9deafa; outline-offset: 2px; }
+.model-switch-row button:disabled { opacity: .7; cursor: wait; }
+@media (min-width: 1200px) {
+  html body:not(.satellite-view):not(.clean-mode) #testa-centro .model-context {
+    display: block !important; position: static; flex: 0 0 auto; width: auto;
+    border-radius: 10px; padding: 3px; animation: none;
+  }
+  .model-switch-row button { min-width: 64px; padding: 0 6px; white-space: nowrap; }
 }

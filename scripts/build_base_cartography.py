@@ -1,225 +1,161 @@
-"""Costruisce il fondo cartografico del sito dal Natural Earth, ritagliato al
-dominio ICON-2I. Solo cio' che una carta meteo usa: costa, confini, laghi,
-fiumi principali, citta' diradate. Niente strade, niente uso del suolo.
+"""Fondo cartografico europeo a partire da Natural Earth 1:10m.
 
-Il risultato finisce in ``data_base/`` e sta nel repository: e' cartografia
-statica, non cambia a ogni corsa del modello, e va servita insieme alla pagina.
-Natural Earth e' di dominio pubblico -- nessuna attribuzione dovuta, nessuna
-chiave, nessun limite di traffico.
+Installare Shapely 2.x; scaricare i sei file ne_10m_*.geojson dalla cartella
+https://github.com/nvkelso/natural-earth-vector/tree/master/geojson
+e lanciare: python scripts/build_base_cartography.py --source-dir PERCORSO
 
-Uso: scaricare in questa cartella i file ``ne_10m_*.geojson`` da
-https://github.com/nvkelso/natural-earth-vector/tree/master/geojson e lanciare
-``python scripts/build_base_cartography.py``. Va rifatto solo se cambia il
-dominio del modello o se si vuole aggiungere un tema.
+Le geometrie statiche sono pubblicate in data_base e non si rigenerano quando
+arriva un run. Natural Earth è di pubblico dominio.
 """
-import json, gzip, os, sys
+import argparse
+import gzip
+import json
+from pathlib import Path
 
-sys.setrecursionlimit(100000)
+from shapely import make_valid, set_precision, union_all
+from shapely.geometry import LineString, Polygon, box, mapping, shape
 
-DOM = (3.0, 33.7, 22.0, 48.9)          # il dominio del modello
-PAD = 0.6                               # un margine, per non tagliare sul bordo
-BOX = (DOM[0] - PAD, DOM[1] - PAD, DOM[2] + PAD, DOM[3] + PAD)
-
-
-def dentro_punto(x, y):
-    return BOX[0] <= x <= BOX[2] and BOX[1] <= y <= BOX[3]
-
-
-def tocca(coords):
-    xs = [c[0] for c in coords]
-    ys = [c[1] for c in coords]
-    return not (max(xs) < BOX[0] or min(xs) > BOX[2]
-                or max(ys) < BOX[1] or min(ys) > BOX[3])
+# Margine oltre il dominio europeo, per non mostrare un bordo artificiale
+# mentre si sposta la carta. L'area precisa di previsione è un'altra geometria.
+BOX = (-32.6, 22.4, 51.6, 74.6)
+ITALIA = (5.0, 35.0, 19.5, 48.5)
+PRECISIONE = 0.0001
+RIQUADRO = set_precision(box(*BOX), PRECISIONE)
 
 
-def semplifica(punti, tolleranza):
-    """Douglas-Peucker. La costa a scala sinottica non ha bisogno di un
-    vertice ogni cento metri: pesa e non si vede."""
-    if len(punti) < 3:
+def leggi(cartella, nome):
+    with (cartella / f"ne_10m_{nome}.geojson").open(encoding="utf-8") as file:
+        return json.load(file)["features"]
+
+
+def parti(geometria, tipo):
+    if geometria.is_empty:
+        return
+    if geometria.geom_type == tipo:
+        yield geometria
+    elif hasattr(geometria, "geoms"):
+        for figlio in geometria.geoms:
+            yield from parti(figlio, tipo)
+
+
+def tocca(estremi, dominio):
+    x0, y0, x1, y1 = estremi
+    return x0 <= dominio[2] and x1 >= dominio[0] and y0 <= dominio[3] and y1 >= dominio[1]
+
+
+def anello_con_dettaglio(anello, tolleranza):
+    """Semplifica solo i segmenti europei esterni al riquadro di dettaglio."""
+    punti = list(anello.coords)
+    if len(punti) <= 5:
         return punti
-    dmax, idx = 0.0, 0
-    ax, ay = punti[0]
-    bx, by = punti[-1]
-    dx, dy = bx - ax, by - ay
-    norm = (dx * dx + dy * dy) ** 0.5
-    for i in range(1, len(punti) - 1):
-        px, py = punti[i]
-        if norm == 0:
-            d = ((px - ax) ** 2 + (py - ay) ** 2) ** 0.5
-        else:
-            d = abs(dy * px - dx * py + bx * ay - by * ax) / norm
-        if d > dmax:
-            dmax, idx = d, i
-    if dmax <= tolleranza:
-        return [punti[0], punti[-1]]
-    return (semplifica(punti[:idx + 1], tolleranza)[:-1]
-            + semplifica(punti[idx:], tolleranza))
+
+    def dettaglio(a, b):
+        return tocca((min(a[0], b[0]), min(a[1], b[1]),
+                      max(a[0], b[0]), max(a[1], b[1])), ITALIA)
+
+    fuori = []
+    da = 0
+    modo = dettaglio(punti[0], punti[1])
+    for i in range(1, len(punti)):
+        cambia = i == len(punti) - 1 or dettaglio(punti[i], punti[i + 1]) != modo
+        if cambia:
+            segmento = punti[da:i + 1]
+            if not modo and len(segmento) > 2:
+                segmento = list(LineString(segmento).simplify(tolleranza).coords)
+            fuori.extend(segmento[1:] if fuori else segmento)
+            da, modo = i, not modo
+    return fuori if len(fuori) >= 4 else punti
 
 
-def tonda(punti, cifre=4):
-    return [[round(x, cifre), round(y, cifre)] for x, y in punti]
-
-
-def linee(path, tolleranza, tieni=None):
-    """Estrae le linee che toccano il dominio, semplificate e arrotondate."""
-    dati = json.load(open(path))
-    out = []
-    for f in dati["features"]:
-        prop = f.get("properties") or {}
-        if tieni and not tieni(prop):
+def geometrie(cartella, nome, tipo, tolleranza, tieni=lambda _: True):
+    for f in leggi(cartella, nome):
+        if not f.get("geometry") or not tieni(f.get("properties") or {}):
             continue
-        g = f["geometry"]
-        if g is None:
+        geometria = shape(f["geometry"])
+        if geometria.is_empty or not tocca(geometria.bounds, BOX):
             continue
-        parti = ([g["coordinates"]] if g["type"] == "LineString"
-                 else g["coordinates"] if g["type"] == "MultiLineString" else [])
-        for parte in parti:
-            if len(parte) < 2 or not tocca(parte):
-                continue
-            out.append(tonda(semplifica([list(p[:2]) for p in parte], tolleranza)))
-    return out
-
-
-def poligoni(path, tolleranza, tieni=None):
-    dati = json.load(open(path))
-    out = []
-    for f in dati["features"]:
-        prop = f.get("properties") or {}
-        if tieni and not tieni(prop):
+        if not geometria.is_valid:
+            geometria = make_valid(geometria)
+        dettagliata = tipo != "Polygon" and tocca(geometria.bounds, ITALIA)
+        taglio = geometria.intersection(RIQUADRO)
+        if nome == "land":
+            # Le coste italiane mantengono tutti i vertici della fonte; si
+            # riduce la complessità solo sui segmenti lontani dall'Italia.
+            for poligono in parti(taglio, "Polygon"):
+                semplificato = Polygon(anello_con_dettaglio(poligono.exterior, tolleranza),
+                    [anello_con_dettaglio(r, tolleranza) for r in poligono.interiors])
+                if not semplificato.is_valid:
+                    semplificato = make_valid(semplificato)
+                yield from parti(set_precision(semplificato, PRECISIONE), tipo)
             continue
-        g = f["geometry"]
-        if g is None:
+        if tolleranza and not dettagliata:
+            taglio = taglio.simplify(tolleranza, preserve_topology=True)
+        yield from parti(set_precision(taglio, PRECISIONE), tipo)
+
+
+def rank(prop):
+    valore = prop.get("SCALERANK", prop.get("scalerank"))
+    return valore if isinstance(valore, (int, float)) else 99
+
+
+def punti(cartella):
+    for f in leggi(cartella, "populated_places"):
+        p = f.get("properties") or {}
+        if not f.get("geometry") or rank(p) > 7:
             continue
-        gruppi = ([g["coordinates"]] if g["type"] == "Polygon"
-                  else g["coordinates"] if g["type"] == "MultiPolygon" else [])
-        for anelli in gruppi:
-            fuori = anelli[0]
-            if len(fuori) < 4 or not tocca(fuori):
-                continue
-            semplificati = []
-            for anello in anelli:
-                punti = [list(p[:2]) for p in anello]
-                if tolleranza > 0:
-                    punti = semplifica(punti, tolleranza)
-                punti = ritaglia(punti, BOX)
-                if len(punti) >= 4:
-                    semplificati.append(tonda(punti + [punti[0]]))
-            if semplificati:
-                out.append(semplificati)
-    return out
+        geometria = shape(f["geometry"])
+        if geometria.is_empty or not RIQUADRO.covers(geometria):
+            continue
+        nome = p.get("NAME_IT") or p.get("name_it") or p.get("NAME") or p.get("name")
+        if nome:
+            yield set_precision(geometria, PRECISIONE), {
+                "n": nome, "r": int(rank(p)),
+                "pop": int(p.get("POP_MAX", p.get("pop_max")) or 0),
+            }
 
 
-
-def ritaglia(anello, box):
-    """Sutherland-Hodgman: ritaglia un anello al riquadro. Senza questo, il
-    poligono dell'oceano entra intero -- otto megabyte di coste del mondo per
-    campire il Mediterraneo."""
-    x0, y0, x1, y1 = box
-    def taglio(punti, dentro, incrocia):
-        if not punti:
-            return []
-        out = []
-        prec = punti[-1]
-        for p in punti:
-            if dentro(p):
-                if not dentro(prec):
-                    out.append(incrocia(prec, p))
-                out.append(p)
-            elif dentro(prec):
-                out.append(incrocia(prec, p))
-            prec = p
-        return out
-    def interp(a, b, t):
-        return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
-    r = anello
-    r = taglio(r, lambda p: p[0] >= x0,
-               lambda a, b: interp(a, b, (x0 - a[0]) / (b[0] - a[0])))
-    r = taglio(r, lambda p: p[0] <= x1,
-               lambda a, b: interp(a, b, (x1 - a[0]) / (b[0] - a[0])))
-    r = taglio(r, lambda p: p[1] >= y0,
-               lambda a, b: interp(a, b, (y0 - a[1]) / (b[1] - a[1])))
-    r = taglio(r, lambda p: p[1] <= y1,
-               lambda a, b: interp(a, b, (y1 - a[1]) / (b[1] - a[1])))
-    return r
-
-def fc(geoms, tipo, props=None):
-    feats = []
-    for i, g in enumerate(geoms):
-        feats.append({"type": "Feature",
-                      "properties": (props[i] if props else {}),
-                      "geometry": {"type": tipo, "coordinates": g}})
-    return {"type": "FeatureCollection", "features": feats}
+def scrivi(uscita, nome, elementi):
+    features = [
+        {"type": "Feature", "properties": props, "geometry": mapping(g)}
+        for g, props in elementi
+    ]
+    testo = json.dumps(
+        {"type": "FeatureCollection", "features": features},
+        separators=(",", ":"), ensure_ascii=False
+    ).encode()
+    (uscita / f"{nome}.json").write_bytes(testo)
+    print(f"{nome:>12s}: {len(features):4d} elementi, {len(testo)//1024:4d} KiB, "
+          f"{len(gzip.compress(testo))//1024:3d} KiB gzip")
 
 
-def scrivi(nome, obj):
-    testo = json.dumps(obj, separators=(",", ":"))
-    open(f"data_base/{nome}.json", "w").write(testo)
-    gz = len(gzip.compress(testo.encode()))
-    print(f"  {nome:<14} {len(obj['features']):>5} elementi"
-          f"  {len(testo)/1024:8.0f} KB  compresso {gz/1024:7.0f} KB")
-    return len(testo), gz
+def build(sorgente, uscita):
+    uscita.mkdir(parents=True, exist_ok=True)
+    # Costa e mare derivano dalla STESSA terra: niente frange di colori fra
+    # maschera marina e linea di costa, né rilievo dipinto sul mare.
+    terra = union_all(list(geometrie(sorgente, "land", "Polygon", 0.0065)),
+                      grid_size=PRECISIONE)
+    # Fuori dal ritaglio geografico conserva il mare uniforme: la
+    # batimetria del DEM non deve apparire all'improvviso ai margini.
+    mare = set_precision(box(-179.9, -84, 179.9, 84), PRECISIONE).difference(terra)
+    costa = terra.boundary.difference(RIQUADRO.boundary)
+    for nome, geometria, tipo in (("land", terra, "Polygon"), ("sea", mare, "Polygon"),
+                                  ("coast", costa, "LineString")):
+        scrivi(uscita, nome, ((g, {}) for g in parti(geometria, tipo)))
+    for nome, sorg, tipo, toll, filtro in (
+        ("borders", "admin_0_boundary_lines_land", "LineString", 0.004, lambda _: True),
+        ("regions", "admin_1_states_provinces_lines", "LineString", 0.004,
+         lambda p: p.get("ADM0_A3", p.get("adm0_a3")) == "ITA"),
+        ("lakes", "lakes", "Polygon", 0.003, lambda p: rank(p) <= 7),
+        ("rivers", "rivers_lake_centerlines", "LineString", 0.006, lambda p: rank(p) <= 6),
+    ):
+        scrivi(uscita, nome, ((g, {}) for g in geometrie(sorgente, sorg, tipo, toll, filtro)))
+    scrivi(uscita, "places", punti(sorgente))
 
 
-os.makedirs("data_base", exist_ok=True)
-print("fondo vettoriale, dominio ICON-2I:")
-tot = gztot = 0
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source-dir", type=Path, default=Path("."))
+    parser.add_argument("--output", type=Path, default=Path("data_base"))
+    args = parser.parse_args()
+    build(args.source_dir, args.output)
 
-# La costa non si semplifica. Misurato: semplificarla a 445 m risparmia 45 KB
-# compressi su 107 e in cambio squadra il promontorio di Portofino. Su una
-# carta il costo si vede e il risparmio no.
-n, g = scrivi("coast", fc(linee("ne_10m_coastline.geojson", 0), "LineString"))
-tot += n; gztot += g
-
-# La campitura della terra, dallo stesso dato a 10m della linea di costa: cosi'
-# il bordo della campitura E' la linea. Prima veniva da un dato a 50m e lungo
-# tutto il litorale si vedeva una frangia chiara sbordare oltre il tratto nero.
-# Ritagliata al riquadro, altrimenti entrerebbero i continenti interi.
-n, g = scrivi("land", fc(poligoni("ne_10m_land.geojson", 0), "Polygon"))
-tot += n; gztot += g
-
-# Il mare come poligono, ritagliato: serve a rimettere l'azzurro pulito sopra
-# il rilievo, che altrimenti ombreggia anche il mare e lo sporca di grigio.
-n, g = scrivi("sea", fc(poligoni("ne_10m_ocean.geojson", 0), "Polygon"))
-tot += n; gztot += g
-
-# Confini nazionali e regionali.
-n, g = scrivi("borders", fc(linee("ne_10m_admin_0_boundary_lines_land.geojson", 0),
-                            "LineString"))
-tot += n; gztot += g
-n, g = scrivi("regions", fc(linee("ne_10m_admin_1_states_provinces_lines.geojson", 0,
-                                  lambda p: p.get("ADM0_A3") == "ITA"), "LineString"))
-tot += n; gztot += g
-
-# Laghi: solo quelli che si vedono a scala sinottica.
-n, g = scrivi("lakes", fc(poligoni("ne_10m_lakes.geojson", 0.003,
-                                   lambda p: (p.get("scalerank") if p.get("scalerank") is not None else 99) <= 7), "Polygon"))
-tot += n; gztot += g
-
-# Fiumi principali.
-n, g = scrivi("rivers", fc(linee("ne_10m_rivers_lake_centerlines.geojson", 0.004,
-                                 lambda p: (p.get("scalerank") or 12) <= 6), "LineString"))
-tot += n; gztot += g
-
-# Citta': tenute con il loro rango, cosi' il disegno le dirada da solo.
-citta = json.load(open("ne_10m_populated_places.geojson"))
-punti, props = [], []
-for f in citta["features"]:
-    p = f.get("properties") or {}
-    x, y = f["geometry"]["coordinates"][:2]
-    if not dentro_punto(x, y):
-        continue
-    rango = p.get("SCALERANK", p.get("scalerank", 10))
-    if rango is None or rango > 7:
-        continue
-    punti.append([round(x, 4), round(y, 4)])
-    # Il nome in italiano quando c'e': il sito e' italiano, e "Milan" su una
-    # carta dell'Italia e' semplicemente sbagliato.
-    nome = (p.get("NAME_IT") or p.get("name_it")
-            or p.get("NAME") or p.get("name") or "")
-    props.append({"n": nome,
-                  "r": int(rango),
-                  "pop": int(p.get("POP_MAX") or p.get("pop_max") or 0)})
-n, g = scrivi("places", fc(punti, "Point", props))
-tot += n; gztot += g
-
-print(f"  {'TOTALE':<14} {'':>5}          {tot/1024:8.0f} KB  compresso {gztot/1024:7.0f} KB")

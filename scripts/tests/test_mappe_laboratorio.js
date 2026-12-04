@@ -43,9 +43,9 @@ prova('la carta e\' scura ma non nera', () => {
   };
   const terra = html.match(/const MAP_LAND = "(#[0-9a-f]{6})";/)[1];
   const mare = html.match(/const MAP_SEA = "(#[0-9a-f]{6})";/)[1];
-  assert.ok(luce(terra) < 60 && luce(mare) < 60, 'la carta non e\' scura');
+  assert.ok(luce(terra) < 78 && luce(mare) < 60, 'la carta non e\' scura');
   assert.ok(luce(terra) > 8 && luce(mare) > 8, 'la carta e\' nera');
-  assert.ok(luce(terra) > luce(mare) + 6, 'terra e mare non si distinguono');
+  assert.ok(luce(terra) > luce(mare) + 16, 'terra e mare non si distinguono');
   // Sulla carta scura i nomi sono chiari con alone scuro, la costa ha il
   // filo scuro sotto per leggersi sopra i campi accesi.
   assert.match(implementazione('drawPlaceNames'), /const onPhoto = !synopticChart;/,

@@ -148,7 +148,7 @@ prova('il link riapre la stessa carta e non congela l\'ora di oggi', () => {
   const adesso = Date.UTC(2026, 10, 10, 8);
   const catalogo = Array.from({ length: 24 }, (_, i) => ({ validTime: new Date(adesso + (i - 4) * 3600000).toISOString().replace('.000Z', 'Z') }));
   const ctx = { URLSearchParams, String, Math, Number, Infinity, Date: { now: () => adesso },
-    weatherView: 'forecast', activeLayer: 'temp', selectedLevel: 'surface', catalog: catalogo,
+    weatherView: 'forecast', activeModel: 'icon2i', activeLayer: 'temp', selectedLevel: 'surface', catalog: catalogo,
     currentIndex: 4, vistaMossa: false, selectedPoint: null,
     map: { getCenter: () => ({ lat: 41.512, lng: 12.987 }), getZoom: () => 6.44 },
     parseCatalogDate: (v) => new Date(v.validTime) };
@@ -163,6 +163,8 @@ prova('il link riapre la stessa carta e non congela l\'ora di oggi', () => {
   assert.equal(p.get('vista'), '41.51,12.99,6.4');
   assert.equal(p.get('lat'), '41.9000');
   assert.equal(p.get('nome'), 'Roma');
+  ctx.activeModel = "iconeu";
+  assert.equal(ctx.parametriLink().get("modello"), "iconeu");
   // Il ripristino: un'ora che non e' piu' nel run non viene forzata.
   const ripristino = implementazione('ripristinaDaLink');
   assert.match(ripristino, /< 30 \* 60000/, 'un link vecchio viene forzato sulla scadenza piu\' vicina');
