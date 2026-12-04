@@ -196,8 +196,27 @@ def test_missing_diagnostics_are_declared_and_nan_rain_is_not_zero():
     assert rain3["validPct"] == 0.0
 
 
+def test_unanalysed_fronts_are_not_reported_as_zero():
+    common = dict(
+        lead_hours=0, valid_time="2026-08-30T00:00:00Z",
+        latitudes=LAT, longitudes=LON, fields=fields(), rain_stride=3,
+    )
+    missing = build_synoptic_frame(**common, fronts=None)
+    empty = build_synoptic_frame(**common, fronts={
+        "type": "FeatureCollection", "features": [],
+        "properties": {"analysisStatus": "no-robust-fronts"},
+    })
+    assert missing["fronts"]["count"] is None
+    assert empty["fronts"]["count"] == 0
+    run = generate_run_bulletin([missing], run_time="2026-08-30T00:00:00Z")
+    text = " ".join(p for sec in run["analyses"][0]["sections"] for p in sec["paragraphs"])
+    assert "carta ICON-EU" in text
+    assert "Nessun fronte" not in text
+
+
 if __name__ == "__main__":
     test_complete_run()
     test_cape_alone_never_becomes_robust()
     test_missing_diagnostics_are_declared_and_nan_rain_is_not_zero()
+    test_unanalysed_fronts_are_not_reported_as_zero()
     print("Synoptic expert bulletin tests passed")

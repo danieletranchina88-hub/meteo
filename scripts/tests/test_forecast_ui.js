@@ -37,7 +37,7 @@ async function test(name,fn) {await fn();console.log('PASS '+name);}
  });
  await test('fast scrubbing commits only the newest response and matching hour',async()=>{
   const first=deferred(),second=deferred(),commits=[];
-  const context={catalog:[{},{}],loadingToken:0,currentData:{},currentIndex:0,weatherView:'forecast',
+  const context={catalog:[{},{}],loadingToken:0,currentData:{},currentIndex:0,weatherView:'forecast',activeModel:'icon2i',frontFrameStep:null,
     modelSwitchInFlight:false,explicitLoadInFlight:false,rasterPublishToken:0,stepReady:()=>false,rasterRenderToken:0,pendingRasterCallback:null,lastRasterSignature:"",console,document:{getElementById:()=>({})},
     activeExtraKind:()=>null,fetchStep:i=>i===0?first.promise:second.promise,
     ui:{slider:{}},showParticles:false,renderWeather:(_,done)=>done(),
@@ -57,7 +57,7 @@ async function test(name,fn) {await fn();console.log('PASS '+name);}
   assert.equal(commits,0);assert.equal(ctx.currentData.temp,1);
  });
  await test('senza dati 925 la barra oraria avanza senza conservare il raster precedente',async()=>{
-  const ctx={catalog:[{},{}],loadingToken:0,currentData:{},currentIndex:0,activeLayer:'conv925',
+  const ctx={catalog:[{},{}],loadingToken:0,currentData:{},currentIndex:0,activeLayer:'conv925',activeModel:'icon2i',frontFrameStep:null,
     weatherView:'forecast',mapLoaded:true,upperData:{},upperIndex:0,console,
     modelSwitchInFlight:false,explicitLoadInFlight:false,rasterPublishToken:0,rasterRenderToken:0,pendingRasterCallback:null,
     lastRasterSignature:'conv925:ora0',pendingRenderReady:null,stepReady:()=>false,
@@ -91,7 +91,7 @@ async function test(name,fn) {await fn();console.log('PASS '+name);}
  // dati", validita' "--", legenda vuota; con la correzione, "gio 17 set ·
  // 08:00", "+6 h" e la legenda completa.
  await test('il commit del passo sopravvive a un secondo disegno che lo supera',()=>{
-  const ctx={pendingRenderReady:null};
+  const ctx={pendingRenderReady:null,activeModel:'icon2i',frontFrameStep:null};
   vm.createContext(ctx);
   vm.runInContext(implementation('commitRenderReady'),ctx);
   let commits=0;
@@ -109,6 +109,75 @@ async function test(name,fn) {await fn();console.log('PASS '+name);}
  // La stessa invariante sul sorgente: renderWeather deve depositare il commit
  // PRIMA di qualunque uscita anticipata, altrimenti un disegno saltato per una
  // guardia lo perde comunque.
+ await test('fronti solo ICON-EU: la scadenza a schermo non eredita dati, stato o run dal passo precedente',()=>{
+  const ready=[],run='2026-12-04T00:00:00Z',h0='2026-12-04T03:00:00Z',h1='2026-12-04T06:00:00Z';
+  const step = (h, state='fronts-detected') => ({meta:{
+    runTime:run,validTime:h,frontRunTime:run,frontValidTime:h,frontSource:'ICON-EU',
+    frontMethod:'icon2i-resolved-warm-edge-v22',frontAnalysisStatus:state},
+    fronts:{type:'FeatureCollection',features:state==='no-robust-fronts'?[]:[
+      {type:'Feature',geometry:{type:'LineString',coordinates:[[10,42],[11,43]]}}]}});
+  const old=step(h0),empty=step(h1,'no-robust-fronts');
+  const ctx={activeModel:'icon2i',currentData:old,currentIndex:0,watchStep:empty,
+    catalog:[{runTime:run,validTime:h0,hasFronts:true},{runTime:run,validTime:h1,hasFronts:true}],
+    frontFrameStep:old,frontLinkIndex:-1,frontProductCache:new WeakMap(),showFronts:true,weatherView:'forecast',
+    pendingRenderReady:null,requestVectorRender:()=>ready.push('vector'),refreshSelectedPoint:()=>ready.push('point'),updateLayerUi:()=>{},toast:()=>{},programmaLink:()=>{}};
+  vm.createContext(ctx);
+  for(const name of ['frontProduct','checkFrontProduct','frontsAvailable','frontsFrameReady','frontsVisible','commitRenderReady','drawFrontsCanvas','attivaFrontiDaLink','frontQcPath']) vm.runInContext(implementation(name),ctx);
+  assert.equal(ctx.frontsVisible(),false,'un vecchio prodotto non deve comparire su ICON-2I');
+  assert.match(ctx.frontProduct(old,'icon2i',ctx.catalog[0]).message,/Solo su ICON-EU/);
+  ctx.activeModel='iconeu';
+  assert.equal(ctx.frontsVisible(),true);
+  ctx.currentData=empty;ctx.currentIndex=1;
+  assert.equal(ctx.frontsAvailable(),true,'zero fronti è un esito valido');
+  assert.equal(ctx.frontsVisible(),false,'il nuovo overlay aspetta il commit della carta');
+  ctx.commitRenderReady();
+  assert.equal(ctx.frontsVisible(),true);
+  assert.deepEqual(ready,['vector','point']);
+  const check=(data,row=ctx.catalog[1])=>ctx.frontProduct(data,'iconeu',row).available;
+  assert.equal(check({meta:{...empty.meta,frontValidTime:h0}, fronts:empty.fronts}),false);
+  assert.equal(check({meta:{...empty.meta,frontRunTime:'2026-12-03T12:00:00Z'}, fronts:empty.fronts}),false);
+  assert.equal(check({meta:{...empty.meta,frontSource:'ICON-2I'}, fronts:empty.fronts}),false);
+  assert.equal(check({meta:{...empty.meta,frontAnalysisStatus:'unavailable'}, fronts:empty.fronts}),false);
+  assert.equal(check({meta:{...empty.meta,frontAnalysisStatus:'fronts-detected'}, fronts:empty.fronts}),false);
+  assert.equal(check(empty,{...ctx.catalog[1],hasFronts:false}),false);
+  ctx.showFronts=false;ctx.frontLinkIndex=1;ctx.frontFrameStep=old;
+  assert.equal(ctx.attivaFrontiDaLink(),false,'il link non attiva il passo precedente');
+  ctx.commitRenderReady();
+  assert.equal(ctx.frontsVisible(),true,'il link attiva solo la scadenza richiesta');
+  assert.equal(ctx.frontLinkIndex,-1);
+  assert.equal(ctx.frontQcPath({frontQcFile:'runs/2026120400/front_qc.json'}),'runs/2026120400/front_qc.json');
+  assert.equal(ctx.frontQcPath({frontQcFile:'../front_qc.json'}),null);
+  assert.equal(ctx.frontQcPath({frontQcFile:'front_qc.json'}),null);
+  ctx.weatherView='satellite';
+  assert.equal(ctx.frontsVisible(),false);
+  ctx.map={getTerrain:assert.fail};
+  ctx.drawFrontsCanvas(); // nessuna geometria richiesta in vista osservata.
+ });
+
+ await test('occlusioni e moto mostrano solo informazione sostenuta',()=>{
+  const ctx={FRONT_TYPE_NAMES:{cold:'freddo',warm:'caldo',stationary:'stazionario',uncertain:'incerto'}};
+  vm.createContext(ctx);
+  for(const name of ['frontTypeLabel','frontMotionLabel','compassDirection','formatValue']) vm.runInContext(implementation(name),ctx);
+  assert.equal(ctx.frontTypeLabel('occluded',{occlusion:{subtype:'cold-type'}}),'occluso di tipo freddo');
+  assert.equal(ctx.frontTypeLabel('occluded',{occlusion:{subtype:'warm-type'}}),'occluso di tipo caldo');
+  assert.equal(ctx.frontTypeLabel('occluded',{occlusion:{subtype:'undetermined'}}),'occluso (sottotipo indeterminato)');
+  assert.equal(ctx.frontTypeLabel('occluded',{}),'occluso (sottotipo indeterminato)');
+  for (const tipo of ['cold','warm','stationary','uncertain']) assert.equal(ctx.frontTypeLabel(tipo,{}),ctx.FRONT_TYPE_NAMES[tipo]);
+  const moving={consensusMotionKmh:-18,motionBearingDeg:45,classificationCertainty:.72};
+  assert.equal(ctx.frontMotionLabel(moving,'cold'),'traccia verso NE · 18 km/h trasversali');
+  assert.match(ctx.frontMotionLabel({...moving,motionBearingDeg:360},'warm'),/traccia verso N ·/);
+  assert.match(ctx.frontMotionLabel({...moving,consensusMotionKmh:1},'stationary'),/trasversale debole/);
+  for (const props of [{...moving,motionBearingDeg:null},{...moving,consensusMotionKmh:null,motionKmh:17},
+    {...moving,classificationCertainty:.38},{...moving,interpolated:true},{...moving,windMotionConflict:true}]) {
+    assert.equal(ctx.frontMotionLabel(props,'cold'),'moto indeterminato');
+  }
+  assert.equal(ctx.frontMotionLabel(moving,'uncertain'),'moto indeterminato');
+  assert.equal(ctx.frontMotionLabel(moving,'occluded'),'moto indeterminato','non usare la velocità normale per l’occlusione');
+  const occlusion={motion:{bearingDeg:45,speedKmh:18,method:'wrapped-triple-confirmed'}};
+  assert.equal(ctx.frontMotionLabel({occlusion},'occluded'),'occlusione verso NE · 18 km/h');
+  assert.equal(ctx.frontMotionLabel({occlusion:{motion:{...occlusion.motion,bearingDeg:null}}},'occluded'),'moto indeterminato');
+ });
+
  await test('renderWeather deposita il commit prima delle uscite anticipate',()=>{
   const body=implementation('renderWeather');
   const store=body.indexOf('pendingRenderReady = onReady');
@@ -171,7 +240,7 @@ async function test(name,fn) {await fn();console.log('PASS '+name);}
  await test('warm frames encode once and reuse the same PNG without publishing during prewarm',()=>{
   let computes=0,publishes=0,encodes=0;
   const png=new Blob(['raster']);
-  const ctx={console,currentIndex:0,catalog:Array(3).fill({}),activeLayer:'temp',selectedLevel:'surface',activeModel:'icon2i',
+  const ctx={console,currentIndex:0,catalog:Array(3).fill({}),activeLayer:'temp',selectedLevel:'surface',activeModel:'icon2i',frontFrameStep:null,
     weatherView:'forecast',mapLoaded:true,showFusion:false,show3D:false,useNearestCell:false,
     currentData:{meta:{nx:2,ny:2,lo1:10,la1:40,dx:1,dy:1,validTime:'test'},temp:new Float32Array([10,20,30,40])},
     window:{devicePixelRatio:1},weatherFrameEpoch:0,lastRasterSignature:'',terrainCoverageStamp:0,rasterRenderToken:0,pendingRasterCallback:null,pendingRenderReady:null,

@@ -23,7 +23,7 @@ function fixture() {
       iconeu:{label:'ICON-EU', directory:'eu'}
     },
     MODEL_DOMAIN:{west:3,south:33.7,east:22,north:48.9},
-    activeLayer:'wind', selectedLevel:'925', selectedPoint:null, showFusion:true, showFronts:false,
+    activeLayer:'wind', selectedLevel:'925', selectedPoint:null, showFusion:true, showFronts:true, frontFrameStep:{old:true},
     showParticles:false, weatherView:'forecast', modelSwitchInFlight:false,
     loadingToken:3, weatherFrameEpoch:8, rasterPublishToken:0, rasterRenderToken:0,
     map:null, modelRasterPending:false, pendingSliderIndex:2, deferredSliderIndex:3, pendingRasterCallback:null, pendingRenderReady:null, lastRasterSignature:'a',
@@ -40,7 +40,7 @@ function fixture() {
   };
   ctx.activeExtraKind = ()=>'upper';
   for (const name of ['setPlaying','updateModelUi','showLoading','hideLoading','stopParticles','toast',
-    'refreshModelDomain','closeReadout','modelTimelineUi','updateTimeUi','updateLayerUi','updateBulletinUi',
+    'clearVectors','refreshModelDomain','closeReadout','modelTimelineUi','updateTimeUi','updateLayerUi','updateBulletinUi',
     'updateLegend','renderWeather','updateIsobars','updateMapPresentation','updateStationMarkers','requestUpperData',
     'requestStormData','startParticles','requestVectorRender','refreshSelectedPoint','scheduleFrameWarmup','closeDrawerOnMobile']) ctx[name]=()=>{};
   vm.createContext(ctx);

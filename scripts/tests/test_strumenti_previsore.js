@@ -163,8 +163,14 @@ prova('il link riapre la stessa carta e non congela l\'ora di oggi', () => {
   assert.equal(p.get('vista'), '41.51,12.99,6.4');
   assert.equal(p.get('lat'), '41.9000');
   assert.equal(p.get('nome'), 'Roma');
-  ctx.activeModel = "iconeu";
+  ctx.activeModel = "iconeu"; ctx.frontLinkIndex = -1; ctx.showFronts = false;
+  ctx.frontLinkIndex = -1; ctx.showFronts = false;
   assert.equal(ctx.parametriLink().get("modello"), "iconeu");
+  assert.equal(ctx.parametriLink().has("fronti"), false);
+  ctx.showFronts = true; ctx.frontsAvailable = () => true;
+  assert.equal(ctx.parametriLink().get("fronti"), "1");
+  ctx.frontsAvailable = () => false;
+  assert.equal(ctx.parametriLink().has("fronti"), false, "non si condivide un prodotto non disponibile");
   // Il ripristino: un'ora che non e' piu' nel run non viene forzata.
   const ripristino = implementazione('ripristinaDaLink');
   assert.match(ripristino, /< 30 \* 60000/, 'un link vecchio viene forzato sulla scadenza piu\' vicina');

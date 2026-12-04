@@ -7,6 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 import gzip
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -32,6 +33,7 @@ BASE_URL = "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p"
 GRID_NEIGHBOUR_KM = 12.0
 MAX_STEP_BYTES = 2_500_000
 MAX_SNAPSHOT_BYTES = 95_000_000
+FRONT_DATA_VERSION = 1
 NODATA = -32768
 SCALES = {
     "temp": (.05, 0), "rain": (.02, 0), "press": (.1, 1000),
@@ -63,6 +65,9 @@ class Field:
     units: str
     start: int
     end: int
+    run: str | None = None
+    level_kind: str | None = None
+    level: int | None = None
 
 
 def field_url(run, hour, name, level=None):
@@ -97,7 +102,12 @@ def read_native(content: bytes):
         if g("bitmapPresent"):
             a[a == g("missingValue")] = np.nan
         a[~np.isfinite(a)] = np.nan
-        return Field(a, {"uuid": uuid, "n": n}, str(g("units")), utc_step(g("startStep")), utc_step(g("endStep")))
+        date, hhmm = int(g("dataDate")), int(g("dataTime"))
+        if hhmm % 100:
+            raise ValueError(f"Ora iniziale DWD suboraria inattesa: {hhmm}")
+        return Field(a, {"uuid": uuid, "n": n}, str(g("units")),
+                     utc_step(g("startStep")), utc_step(g("endStep")),
+                     f"{date:08d}{hhmm // 100:02d}", str(g("typeOfLevel")), int(g("level")))
     finally:
         ec.codes_release(message)
 
@@ -206,7 +216,7 @@ def rounded(arr, decimals=0):
     return [float(v) if np.isfinite(v) else None for v in np.round(arr, decimals).ravel()]
 
 
-def write_msb1(path, meta, arrays, profile=None):
+def write_msb1(path, meta, arrays, profile=None, fronts=None):
     table, blocks = bytearray(), []
     for key, arr in arrays.items():
         name = key.encode("ascii")
@@ -221,6 +231,8 @@ def write_msb1(path, meta, arrays, profile=None):
     tail_data = {"meta": meta}
     if profile is not None:
         tail_data["profile"] = profile
+    if fronts is not None:
+        tail_data["fronts"] = fronts
     tail = json.dumps(tail_data, separators=(",", ":"), allow_nan=False).encode()
     pad = len(table) % 2
     data_offset = 22 + len(table) + pad
@@ -296,20 +308,91 @@ def pressure_level(fields, level):
     })
 
 
-def export(run, output, hours, workers, fetcher=fetch):
+def front_stage(run, hours, grid, hsurf, stage, tmp, workers, fetcher):
+    """Esegui prima l'analisi del run (servono tutte le ore per il tracking)."""
+    from icon_eu_front_native import analyze
+
+    cache = tmp / "front-map-shared"
+    cache.mkdir()
+    map_urls = {url for hour in range(0, hours + 1, CADENCE) for url in step_urls(run, hour).values()}
+
+    def file(url):
+        return cache / hashlib.sha256(url.encode()).hexdigest()
+
+    def front_fetch(url, optional=False):
+        blob = fetcher(url, optional=optional)
+        if blob and url in map_urls:
+            file(url).write_bytes(blob)
+        return blob
+
+    def map_fetch(url, optional=False):
+        hit = file(url)
+        if hit.is_file():
+            blob = hit.read_bytes()
+            hit.unlink()
+            return blob
+        return fetcher(url, optional=optional)
+
+    try:
+        by_hour, qc = analyze(run, hours, grid, hsurf, field_url=field_url,
+                              read_native=read_native, fetch=front_fetch,
+                              workers=max(workers, 10))
+        send_json(stage / "front_qc.json", qc)
+        available = sum(d["properties"]["analysisStatus"] != "unavailable" for d in by_hour.values())
+        print(f"Fronti ICON-EU: {available}/{len(by_hour)} scadenze analizzate", flush=True)
+        return by_hour, map_fetch
+    except Exception as error:
+        # Non attribuire un fronte ad un altro modello/ciclo e non togliere
+        # i normali layer meteo se il solo sistema frontale fallisce.
+        print(f"::warning::Fronti ICON-EU non disponibili ({error})", flush=True)
+        run_time = datetime.strptime(run, "%Y%m%d%H").strftime("%Y-%m-%dT%H:00:00Z")
+        send_json(stage / "front_qc.json", {"schemaVersion": 1, "model": "ICON-EU",
+                  "runTime": run_time, "analysisStatus": "unavailable", "reason": str(error)})
+        return {}, map_fetch
+
+
+def front_fields(collection, run_time, valid):
+    missing = (None, {"frontSource": "ICON-EU", "frontRunTime": run_time,
+                      "frontValidTime": valid, "frontAnalysisStatus": "unavailable",
+                      "frontAnalysisMessage": "Analisi frontale ICON-EU non disponibile."})
+    if not isinstance(collection, dict) or collection.get("type") != "FeatureCollection":
+        return missing
+    props = collection.get("properties") or {}
+    if (props.get("model") != "ICON-EU" or props.get("source") != "ICON-EU"
+            or props.get("runTime") != run_time or props.get("validTime") != valid
+            or not isinstance(collection.get("features"), list)):
+        return missing
+    if props.get("analysisStatus") not in {"unavailable", "fronts-detected", "no-robust-fronts"}:
+        return missing
+    if not all(isinstance(props.get(name), str) for name in ("method", "level", "analysisMessage")):
+        return missing
+    return (collection, {"frontSource": "ICON-EU", "frontRunTime": run_time,
+                         "frontValidTime": valid, "frontMethod": props["method"],
+                         "frontLevel": props["level"], "frontAnalysisStatus": props["analysisStatus"],
+                         "frontAnalysisMessage": props["analysisMessage"], "frontFusion": False})
+
+
+def export(run, output, hours, workers, fetcher=fetch, *, with_fronts=False):
     start = datetime.strptime(run, "%Y%m%d%H").replace(tzinfo=timezone.utc)
-    url_prefix = f"runs/{run}"
     output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
-        stage = Path(tmp) / url_prefix
+        stage = Path(tmp) / "snapshot"
         stage.mkdir(parents=True)
         with ThreadPoolExecutor(max_workers=3) as setup_pool:
             latitude, longitude, hsurf = setup_pool.map(
                 lambda name: read_native(fetcher(field_url(run, 0, name))), ("CLAT", "CLON", "HSURF"))
         grid = regrid(latitude, longitude)
         terrain = grid.apply(hsurf)
+        by_hour, map_fetch = front_stage(run, hours, grid, hsurf, stage, Path(tmp), workers, fetcher) if with_fronts else ({}, fetcher)
         catalog, previous = [], None
         run_time = start.strftime("%Y-%m-%dT%H:00:00Z")
+        front_version = 0
+        if with_fronts and any(
+            front_fields(by_hour.get(hour), run_time, (start + timedelta(hours=hour)).strftime("%Y-%m-%dT%H:00:00Z"))[1]
+            ["frontAnalysisStatus"] != "unavailable" for hour in range(0, hours + 1, CADENCE)
+        ):
+            front_version = FRONT_DATA_VERSION
+        url_prefix = f"runs/{run}" + (f"-fronts-v{front_version}" if front_version else "")
         terrain_file = "downscaling_terrain.json.gz"
         gzip_json(stage / terrain_file, {"runTime": run_time, "meta": terrain.meta,
                   "terrainHeight": rounded(terrain.values, 1), "source": "DWD ICON-EU HSURF"})
@@ -317,7 +400,7 @@ def export(run, output, hours, workers, fetcher=fetch):
             for hour in range(0, hours + 1, CADENCE):
                 def get(item):
                     key, url = item
-                    blob = fetcher(url, optional=key in OPTIONAL or key in PROFILE_OPTIONAL)
+                    blob = map_fetch(url, optional=key in OPTIONAL or key in PROFILE_OPTIONAL)
                     return key, grid.apply(read_native(blob)) if blob else None
                 fields = {k:v for k,v in pool.map(get, step_urls(run, hour).items()) if v is not None}
                 if any(f.end != hour for f in fields.values()):
@@ -341,7 +424,10 @@ def export(run, output, hours, workers, fetcher=fetch):
                     meta["gustWindowHours"] = hour - fields["gust"].start
                 step_file, upper_file = f"step_{hour}.bin.gz", f"upper_{hour}.json.gz"
                 profile = vertical_profile(fields)
-                write_msb1(stage / step_file, meta, arrays, profile)
+                fronts, front_meta = front_fields(by_hour.get(hour), run_time, valid)
+                if with_fronts:
+                    meta.update(front_meta)
+                write_msb1(stage / step_file, meta, arrays, profile, fronts)
                 levels = {str(level): pressure_level(fields, level) for level in AIR_LEVELS}
                 gzip_json(stage / upper_file, dict(levels=levels, runTime=run_time,
                                                    validTime=valid, primaryThermalField="thetaW"))
@@ -353,6 +439,10 @@ def export(run, output, hours, workers, fetcher=fetch):
                            hasVerticalProfile=bool(profile and "z" in profile), rainWindowHours=CADENCE,
                            upperLevels=list(levels),
                            surfaceFields=list(arrays) if hour > 0 else [name for name in arrays if name != "rain"])
+                if with_fronts:
+                    row.update(frontDataVersion=front_version,
+                               hasFronts=front_meta["frontAnalysisStatus"] != "unavailable",
+                               frontQcFile=f"{url_prefix}/front_qc.json")
                 storm = {}
                 for source, target in (("cape", "cape"), ("freezing", "freezingLevel")):
                     if source not in fields:
@@ -386,13 +476,14 @@ def main():
     parser.add_argument("--output", type=Path, default=Path("data_weather_eu"))
     parser.add_argument("--hours", type=int, default=MAX_HOURS)
     parser.add_argument("--workers", type=int, default=6)
+    parser.add_argument("--without-fronts", action="store_true", help="solo per prove dell’esportazione mappe")
     args = parser.parse_args()
     if not 0 <= args.hours <= MAX_HOURS or args.hours % CADENCE or not 1 <= args.workers <= 12:
         parser.error("hours deve essere multiplo di 3 fra 0 e 72; workers fra 1 e 12")
     if args.run and not re.fullmatch(r"\d{8}(?:00|06|12|18)", args.run):
         parser.error("run non valido")
     run = args.run or latest_run(datetime.now(timezone.utc), args.hours)
-    export(run, args.output, args.hours, args.workers)
+    export(run, args.output, args.hours, args.workers, with_fronts=not args.without_fronts)
 
 
 if __name__ == "__main__":

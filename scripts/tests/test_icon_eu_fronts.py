@@ -3,9 +3,9 @@
 Lo script scarica dal DWD e gira il motore: qui non si scarica nulla.  Si
 provano le parti che decidono che cosa finisce sulla mappa -- quale run, quali
 file, come si ricava l'umidita', come si ritaglia una linea senza perderne il
-tipo -- e l'abbinamento con le scadenze di ICON-2I, ripiego compreso.
+tipo -- nel precedente strumento di analisi offline. La pubblicazione
+attuale non abbina più i fronti al run ICON-2I.
 """
-import json
 import os
 import sys
 import tempfile
@@ -101,46 +101,17 @@ moncone = dict(linea, geometry={"type": "LineString",
                                 "coordinates": [[-9.0, 45.0], [-5.0, 45.0]]})
 prova("un moncone sotto 200 km non si pubblica", eu.clip_feature(moncone) == [])
 
-# 5) Abbinamento con ICON-2I per ora di validita', e ripiego.
-import process_data
-
-run_2i = datetime(2026, 11, 12, 12, tzinfo=timezone.utc)
-
-
-def scrivi(cartella, run_time, ore):
-    percorso = os.path.join(cartella, "eu.json")
-    with open(percorso, "w", encoding="utf-8") as f:
-        json.dump({"schemaVersion": 1, "model": "ICON-EU", "runTime": run_time,
-                   "method": "prova", "hours": ore}, f)
-    return percorso
-
-
-buona = {"type": "FeatureCollection", "features": [linea],
-         "properties": {"analysisStatus": "fronts-detected"}}
-persa = {"type": "FeatureCollection", "features": [],
-         "properties": {"analysisStatus": "unavailable"}}
-with tempfile.TemporaryDirectory() as cartella:
-    percorso = scrivi(cartella, "2026-11-12T00:00:00Z",
-                      {"2026-11-12T12:00:00Z": buona, "2026-11-12T13:00:00Z": persa})
-    ore, info = process_data.load_icon_eu_fronts(run_2i, percorso)
-    prova("run ICON-EU di 12 ore prima: abbinato per ora di validita'",
-          list(ore) == ["2026-11-12T12:00:00Z"] and info["runLagHours"] == 12.0)
-    prova("un'ora non analizzata non si spaccia per 'nessun fronte'",
-          "2026-11-12T13:00:00Z" not in ore)
-    prova("la chiave e' quella che usa la pipeline",
-          process_data.iso_z(run_2i) in ore)
-    percorso = scrivi(cartella, "2026-11-11T00:00:00Z", {"2026-11-12T12:00:00Z": buona})
-    prova("run ICON-EU di 36 ore prima: scartato, si usa ICON-2I",
-          process_data.load_icon_eu_fronts(run_2i, percorso) == ({}, None))
-    percorso = scrivi(cartella, "2026-11-13T00:00:00Z", {"2026-11-13T00:00:00Z": buona})
-    prova("run ICON-EU successivo a ICON-2I: scartato",
-          process_data.load_icon_eu_fronts(run_2i, percorso) == ({}, None))
-    prova("file assente: ripiego silenzioso su ICON-2I",
-          process_data.load_icon_eu_fronts(run_2i, os.path.join(cartella, "no.json")) == ({}, None))
-    with open(os.path.join(cartella, "rotto.json"), "w") as f:
-        f.write("{")
-    prova("file rotto: ripiego su ICON-2I",
-          process_data.load_icon_eu_fronts(run_2i, os.path.join(cartella, "rotto.json")) == ({}, None))
+# 5) Separazione operativa: l'Italia usa il lettore delle quote, non
+# innesca il motore e non importa fronti di run di un altro prodotto.
+root = Path(__file__).resolve().parents[2]
+it = (root / "scripts" / "process_data.py").read_text(encoding="utf-8")
+workflow_it = (root / ".github" / "workflows" / "update_meteo.yml").read_text(encoding="utf-8")
+prova("la pipeline italiana non calcola o importa fronti",
+      "load_icon_eu_fronts(" not in it and ".analyze(" not in it
+      and "python scripts/icon_eu_fronts.py --" not in workflow_it)
+prova("le carte in quota restano disponibili senza calcolare fronti",
+      "icon_upper_air.upper_air(step_hours)" in it
+      and '"frontAnalysisStatus": "not-applicable"' in it)
 
 print("\nESITO: " + ("SUPERATO" if ok else "DA RIVEDERE"))
 sys.stdout.flush()

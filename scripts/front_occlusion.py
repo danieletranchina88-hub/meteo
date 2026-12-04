@@ -16,6 +16,7 @@ clearly an occluding wave, nothing is relabelled.
 from __future__ import annotations
 
 import numpy as np
+from scipy.interpolate import RegularGridInterpolator
 
 EARTH_KM_PER_DEG = 111.32
 
@@ -177,6 +178,8 @@ def detect_occlusion(
                     continue
                 occlusions.append({
                     "featureIndex": ci,
+                    "warmFeatureIndex": wi,
+                    "warmTripleIndex": iw,
                     "segment": (lo, hi),
                     "tripleIndex": ic,
                     "lowIndex": near_low_idx,
@@ -191,3 +194,139 @@ def detect_occlusion(
             if ci in used_features:
                 break
     return occlusions
+
+
+def _branch_pairs(branch, distances=(75.0, 115.0, 155.0)):
+    """Sample both sides of the genuine branch away from the triple point."""
+    branch = np.asarray(branch, dtype=float)
+    if branch.ndim != 2 or len(branch) < 2:
+        return np.empty((0, 2, 2))
+    lon_scale = EARTH_KM_PER_DEG * np.cos(np.deg2rad(np.mean(branch[:, 1])))
+    scale = np.array([lon_scale, EARTH_KM_PER_DEG])
+    xy = (branch - branch[0]) * scale
+    keep = np.r_[True, np.linalg.norm(np.diff(xy, axis=0), axis=1) > 0.05]
+    xy = xy[keep]
+    arc = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(xy, axis=0), axis=1))]
+    pairs = []
+    for distance in distances:
+        if arc[-1] < distance + 13.0:
+            continue
+        def at(d):
+            return np.array([np.interp(d, arc, xy[:, i]) for i in range(2)])
+        tangent = at(distance + 12.0) - at(distance - 12.0)
+        norm = np.linalg.norm(tangent)
+        if norm < 3.0:
+            continue
+        normal = np.array([-tangent[1], tangent[0]]) / norm
+        for offset in (45.0, 65.0):
+            pairs.append((at(distance) + np.array([-1.0, 1.0])[:, None] * offset * normal)
+                         / scale + branch[0])
+    return np.asarray(pairs, dtype=float).reshape(-1, 2, 2)
+
+
+def classify_occlusion_subtype(cold_branch, warm_branch, levels, longitudes, latitudes):
+    """Diagnose the two cool reservoirs on an already-confirmed occlusion.
+
+    Negative Δθv (behind cold minus ahead of warm) -> cold-type; positive
+    -> warm-type. At equal pressure θv compares density while accounting
+    for moisture. θw identifies the warm sector, but humidity alone must
+    not choose the subtype. Require repeated branch samples, actual
+    cross-front thermal evidence, and agreement at both 925 and 850 hPa.
+    NaN terrain/missing samples remain missing; don't extrapolate.
+    """
+    branch_pairs = [_branch_pairs(cold_branch), _branch_pairs(warm_branch)]
+    contrasts, support = {}, {}
+    for level in (925, 850):
+        fields = levels.get(level)
+        if fields is None:
+            continue
+        # The interpolator takes latitude first; NaN corners are deliberately
+        # not used for a cross-front sample.
+        axes = (np.asarray(latitudes), np.asarray(longitudes))
+        sample_v = RegularGridInterpolator(axes, fields[0], bounds_error=False)
+        sample_w = RegularGridInterpolator(axes, fields[1], bounds_error=False)
+        reservoirs = []
+        for pairs in branch_pairs:
+            if len(pairs) < 4:
+                break
+            v, w = sample_v(pairs[..., ::-1]), sample_w(pairs[..., ::-1])
+            finite = np.isfinite(v).all(axis=1) & np.isfinite(w).all(axis=1)
+            direction = np.sign(w[:, 1] - w[:, 0])
+            meaningful = finite & (np.abs(w[:, 1] - w[:, 0]) >= 0.8)
+            signs = direction[meaningful]
+            if len(signs) < 4:
+                break
+            side = np.sign(np.median(signs))
+            if side == 0 or np.mean(signs == side) < 0.75:
+                break
+            warm_side = 1 if side > 0 else 0
+            cool_side = 1 - warm_side
+            evidenced = meaningful & (direction == side) & (v[:, warm_side] - v[:, cool_side] >= 0.5)
+            if np.count_nonzero(evidenced) < 4:
+                break
+            reservoirs.append((float(np.median(v[evidenced, cool_side])),
+                               int(np.count_nonzero(evidenced))))
+        if len(reservoirs) == 2:
+            contrasts[str(level)] = round(reservoirs[0][0] - reservoirs[1][0], 2)
+            support[str(level)] = [s for _, s in reservoirs]
+
+    low, middle = contrasts.get("925"), contrasts.get("850")
+    subtype = "undetermined"
+    if low is not None and middle is not None and abs(low) >= 1.0 and abs(middle) >= 0.65 and low * middle > 0:
+        subtype = "cold-type" if low < 0 else "warm-type"
+    return {"subtype": subtype, "temperatureContrastK": contrasts,
+            "supportPairs": support, "subtypeMethod": "theta-v-reservoirs-925-850-with-theta-w-sector"}
+
+
+def _tracked_arc(lines, junctions, hours):
+    """Use two time intervals and two tracked cues; reject growing/turning arcs."""
+    lon_scale = EARTH_KM_PER_DEG * np.cos(np.deg2rad(np.mean(np.asarray(junctions)[:, 1])))
+    scale = np.array([lon_scale, EARTH_KM_PER_DEG])
+    centres, lengths = [], []
+    for line in lines:
+        xy = np.asarray(line, dtype=float) * scale
+        arc = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(xy, axis=0), axis=1))]
+        lengths.append(arc[-1])
+        centres.append(np.array([np.mean(np.interp(np.linspace(0, arc[-1], 21), arc, xy[:, i]))
+                                 for i in range(2)]))
+    if min(lengths) < 70.0 or max(lengths) > 1.65 * min(lengths):
+        return None
+    dt = np.diff(hours)[:, None]
+    rates = np.concatenate((np.diff(centres, axis=0) / dt,
+                            np.diff(np.asarray(junctions) * scale, axis=0) / dt))
+    speed = np.linalg.norm(rates, axis=1)
+    if np.min(speed) < 4.0 or np.max(speed) > 100.0 or np.max(speed) > 2.5 * np.min(speed):
+        return None
+    directions = rates / speed[:, None]
+    if np.min(directions @ directions.T) < np.cos(np.deg2rad(50)):
+        return None
+    east, north = np.median(rates, axis=0)
+    return {
+        "bearingDeg": round(float(np.rad2deg(np.arctan2(east, north))) % 360.0, 1) % 360.0,
+        "speedKmh": round(float(np.hypot(east, north)), 1),
+        "method": "wrapped-arc-and-triple-point-consensus",
+    }
+
+
+def attach_occlusion_motion(by_hour):
+    """Estimate translation from the wrapped arc itself, not its cold parent."""
+    groups = {}
+    for hour, entries in by_hour.items():
+        for coordinates, props in entries:
+            if props.get("frontType") != "occluded" or props.get("interpolated"):
+                continue
+            occ = props.get("occlusion") or {}
+            key = (props.get("trackId"), occ.get("coldTrackId"), occ.get("warmTrackId"))
+            if any(not isinstance(item, int) or item < 0 for item in key) or "triplePoint" not in occ:
+                continue
+            groups.setdefault(key, {}).setdefault(hour, []).append((coordinates, occ))
+    for group in groups.values():
+        hours = sorted(group)
+        for previous, current, following in zip(hours, hours[1:], hours[2:]):
+            keys = (previous, current, following)
+            if current - previous > 3 or following - current > 3 or any(len(group[k]) != 1 for k in keys):
+                continue
+            lines, metadata = zip(*(group[k][0] for k in keys))
+            motion = _tracked_arc(lines, [item["triplePoint"] for item in metadata], keys)
+            if motion is not None:
+                metadata[1]["motion"] = motion

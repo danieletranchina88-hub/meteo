@@ -1,8 +1,8 @@
 # Benchmark indipendente dei fronti
 
 Questa cartella definisce il processo con cui misurare, calibrare e confrontare
-l'algoritmo dei fronti. I campi ICON-2I e le sue versioni smussate **non sono
-verità osservata**: servono a generare la previsione. Anche GFS può essere usato
+l'algoritmo dei fronti. I campi ICON-EU (e ICON-2I per gli esperimenti
+storici) **non sono verità osservata**: servono a generare la previsione. Anche GFS può essere usato
 come controllo indipendente in modalità shadow, ma non come etichetta.
 
 ## Cosa archiviare
@@ -31,8 +31,8 @@ benchmarks/fronts/archive/
   manifest.json
 ```
 
-L'azione GitHub archivia inoltre `front_qc.json` per ogni esecuzione operativa
-come artifact a rotazione. Per un archivio pluriennale, copiare periodicamente
+Il workflow europeo scrive il controllo qualità `front_qc.json` separato
+per ciclo. Il catalogo ICON-EU indica il percorso nel campo `frontQcFile`. Per un archivio pluriennale, copiare periodicamente
 gli artifact in uno storage versionato e immutabile.
 
 ## Separazione temporale
@@ -118,7 +118,7 @@ almeno 200 casi e 500 previsioni del test indipendente.
 ## Uso del secondo modello
 
 GFS 0.25° è il confronto operativo consigliato perché è indipendente da
-ICON-2I e dispone di un archivio ampio. Va interpolato sulla stessa area e
+ICON-EU e dispone di un archivio ampio. Va interpolato sulla stessa area e
 confrontato alle stesse ore/quote. In prima fase produce soltanto diagnostiche
 shadow (accordo di posizione, gradiente e tipo): non deve cancellare un fronte
 ICON né promuoverne uno. Il suo peso potrà essere deciso solo dai risultati

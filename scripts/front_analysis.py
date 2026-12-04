@@ -337,7 +337,11 @@ class SynopticFrontAnalyzer:
         self.tendency_window_hours = max(1, int(tendency_window_hours))
         filters = filters or {}
 
-        def open_field(path: str, name: str) -> xr.Dataset:
+        def open_field(path: str | xr.Dataset, name: str) -> xr.Dataset:
+            # L'adattatore DWD v1 ha già decodificato e validato i GRIB
+            # nativi: usa il medesimo motore senza riscrivere un GRIB.
+            if isinstance(path, xr.Dataset):
+                return path
             backend_kwargs: dict = {"indexpath": ""}
             if filters.get(name):
                 backend_kwargs["filter_by_keys"] = filters[name]

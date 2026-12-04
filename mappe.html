@@ -1005,6 +1005,12 @@
         cursor: not-allowed;
       }
 
+      /* Il motivo del blocco si legge anche su touch, senza tooltip. */
+      .toggle-row.disabled[data-toggle="fronts"] > span:first-child { opacity: 1; }
+      .toggle-row.disabled[data-toggle="fronts"] { opacity: 1; }
+      .toggle-row.disabled[data-toggle="fronts"] .switch { opacity: 0.42; }
+      #front-source-label { line-height: 1.33; white-space: normal; }
+
       .scientific-note {
         margin: 0;
         color: #8ea8ba;
@@ -1147,6 +1153,7 @@
 
       .front-guide-title.cold { color: #5aa7ee; }
       .front-guide-title.warm { color: #ef6a7c; }
+      .front-guide-title.occluded { color: #c9a5f2; }
       .front-guide-title small {
         display: block;
         font-weight: 400;
@@ -2574,8 +2581,8 @@
               <span>sovrapposta al campo</span>
             </div>
             <div class="toggle-list">
-              <button class="toggle-row" type="button" data-toggle="fronts" aria-pressed="false">
-                <span><b>Fronti</b><small id="front-source-label">ICON-2I · OFA θw 925/850/700 hPa</small></span><span class="switch"></span>
+              <button class="toggle-row disabled" type="button" data-toggle="fronts" aria-label="Fronti sinottici" aria-describedby="front-source-label" aria-pressed="false" disabled>
+                <span><b>Fronti sinottici</b><small id="front-source-label">Solo su ICON-EU · seleziona il modello europeo</small></span><span class="switch" aria-hidden="true"></span>
               </button>
               <button class="toggle-row" type="button" data-toggle="isobars" aria-pressed="false">
                 <span><b>Isobare e A/B</b><small>passo 2 hPa · principali ogni 8</small></span><span class="switch"></span>
@@ -2734,7 +2741,10 @@
                                     <tr><th>Nubi</th><td>cirri → strati → nembostrati</td><td>strati bassi</td><td>schiarite con strati</td></tr>
                                       <tr><th>Fenomeni</th><td>pioggia debole e diffusa</td><td>pioggia fine e fitta</td><td>in esaurimento</td></tr>
                                       </table>
-                                      <p class="front-guide-note">Direzione del vento, nubi e precipitazioni dipendono dall'assetto sinottico e dall'orografia: le tabelle non sono regole deterministiche. Le linee sono diagnostiche del modello indicato sulla mappa. Il tratteggio segnala un fronte probabile o un tratto ricostruito, i cerchi indicano un tipo indeterminato.</p>
+                                      <p class="front-guide-title occluded">Fronte occluso <small>(simboli viola per entrambi i sottotipi)</small></p>
+                                      <p class="front-guide-note">La scheda del tratto indica «di tipo freddo», «di tipo caldo» o «sottotipo indeterminato». Il sottotipo non modifica il colore della linea.</p>
+                                      <p class="front-guide-note"><strong>Stazionario:</strong> triangoli blu e semicerchi rossi su lati opposti. <strong>Tipo indeterminato:</strong> cerchi grigi. Se il moto è sostenuto dalla diagnosi, la scheda distingue la direzione stimata della traccia dalla velocità trasversale della linea.</p>
+                                      <p class="front-guide-note">Direzione del vento, nubi e precipitazioni dipendono dall'assetto sinottico e dall'orografia: le tabelle non sono regole deterministiche. Le linee si ricavano dai dati DWD ICON-EU con il motore diagnostico del sito: non sono un’analisi ufficiale osservata. Il tratteggio segnala un fronte probabile o un tratto ricostruito, i cerchi indicano un tipo indeterminato.</p>
                                     </details>
           </section>
 
@@ -4107,6 +4117,10 @@
       let obsFetchPromise = null;
       let showStations = false;
       let showFronts = false;
+      // Il canvas e la lettura del punto usano solo la scadenza già presentata.
+      let frontFrameStep = null;
+      let frontLinkIndex = -1;
+      const frontProductCache = new WeakMap();
       let showTerrain = true;
       let show3D = false;
       // La base predefinita e' ora quella fotorealistica richiesta: la carta
@@ -4775,9 +4789,45 @@
         uncertain: "incerto"
       };
 
+      function frontTypeLabel(tipo, props) {
+        if (tipo !== "occluded") return FRONT_TYPE_NAMES[tipo] || FRONT_TYPE_NAMES.uncertain;
+        const sottotipo = props?.occlusion?.subtype;
+        return sottotipo === "cold-type" ? "occluso di tipo freddo"
+          : sottotipo === "warm-type" ? "occluso di tipo caldo"
+          : "occluso (sottotipo indeterminato)";
+      }
+
+      function frontMotionLabel(props, tipo) {
+        if (tipo === "occluded") {
+          // L'arco e il punto triplo si seguono separatamente. Una velocità
+          // normale di un fronte caldo/freddo non è il moto di un'occlusione.
+          const moto = props.occlusion?.motion;
+          if (!props.interpolated && typeof moto?.method === "string" && moto.method
+              && Number.isFinite(moto.bearingDeg) && moto.bearingDeg >= 0 && moto.bearingDeg <= 360
+              && Number.isFinite(moto.speedKmh) && moto.speedKmh > 0) {
+            return "occlusione verso " + compassDirection(moto.bearingDeg % 360) + " · "
+              + formatValue(moto.speedKmh, moto.speedKmh < 5 ? 1 : 0, "km/h");
+          }
+          return "moto indeterminato";
+        }
+        const speed = props.consensusMotionKmh, bearing = props.motionBearingDeg;
+        // La direzione della traccia è verso (atan2(est, nord)); il consenso
+        // è velocità normale alla linea, non il modulo del vettore del centro.
+        if (tipo === "uncertain" || props.interpolated || props.windMotionConflict
+            || !Number.isFinite(speed) || !Number.isFinite(bearing)
+            || bearing < 0 || bearing > 360
+            || !Number.isFinite(props.classificationCertainty) || props.classificationCertainty < 0.55) {
+          return "moto indeterminato";
+        }
+        if (Math.abs(speed) < 5) return "moto trasversale debole (<5 km/h)";
+        return "traccia verso " + compassDirection(bearing % 360) + " · "
+          + Math.round(Math.abs(speed)) + " km/h trasversali";
+      }
+
       // La versione da una riga: solo quando il fronte e' abbastanza vicino da
       // riguardare il punto, e solo tipo piu' distanza.
       function nearestFrontSummary(gx, gy) {
+        if (!frontsFrameReady()) return "";
         const text = nearestFrontText(gx, gy);
         if (!text || /nessun/i.test(text)) return "";
         const distance = text.match(/(\d+)\s*km/);
@@ -4787,8 +4837,11 @@
       }
 
       function nearestFrontText(gx, gy) {
-        const features = currentData && currentData.fronts && currentData.fronts.features;
-        if (!features || !features.length) return "nessuno sulla mappa";
+        const prodotto = frontProduct(currentData, activeModel, catalog[currentIndex]);
+        if (!prodotto.available) return prodotto.message;
+        if (!frontsFrameReady()) return "Preparazione della scadenza…";
+        const features = prodotto.features;
+        if (!features.length) return "Nessun fronte robusto a questa scadenza";
 
         const meta = currentData.meta;
         const lon = meta.lo1 + gx * meta.dx;
@@ -4809,35 +4862,27 @@
             const qx = ax + t * dx, qy = ay + t * dy;
             const distance = Math.hypot(px - qx, py - qy);
             if (!best || distance < best.distance) {
-              // Lato del punto rispetto alla linea: il lato caldo è a sinistra.
-              const cross = dx * (py - ay) - dy * (px - ax);
-              best = { distance: distance, feature: feature, warmSide: cross > 0, index: i, t: t };
+              best = { distance: distance, feature: feature, index: i, t: t };
             }
           }
         });
 
         if (!best || best.distance > 300) return "nessuno entro 300 km";
 
-        const props = best.feature.properties;
-        // Un fronte lungo cambia carattere lungo la linea (freddo dietro
-        // l'onda, caldo davanti): tipo e velocita' sono quelli del tratto
-        // piu' vicino al punto, non la media di duemila chilometri.
+        const props = best.feature.properties || {};
+        // Il tipo appartiene al tratto più vicino, ma il moto si stima
+        // sull'identità tracciata, non sull'orientamento locale del simbolo.
         const tratto = trattoDelFronte(best.feature, best.index, best.t);
-        const tipoVicino = tratto && FRONT_TYPE_NAMES[tratto.type] ? tratto.type : props.frontType;
-        const typeName = FRONT_TYPE_NAMES[tipoVicino] || tipoVicino;
-        const velocita = (tratto && tratto.motionKmh) ?? props.consensusMotionKmh ?? props.motionKmh;
-        const motion = velocita == null ? NaN : Number(velocita);
-        let movement = "moto indeterminato";
-        if (tipoVicino !== "uncertain" && Number.isFinite(motion) && Math.abs(motion) < 5) {
-          movement = "quasi stazionario";
-        } else if (tipoVicino !== "uncertain" && Number.isFinite(motion)) {
-          const approaching = (motion > 0 && best.warmSide) || (motion < 0 && !best.warmSide);
-          movement = (approaching ? "in avvicinamento" : "in allontanamento") +
-            " (" + Math.abs(Math.round(motion)) + " km/h)";
-        }
+        const tipoVicino = tratto && FRONT_TYPE_NAMES[tratto.type] ? tratto.type
+          : FRONT_TYPE_NAMES[props.frontType] ? props.frontType : "uncertain";
+        const typeName = frontTypeLabel(tipoVicino, props);
+        const movement = frontMotionLabel(props, tipoVicino);
         const characterNames = { anafront: "anafronte", katafront: "katafronte" };
         const character = characterNames[props.frontalCharacter] || "";
         let text = typeName + (character ? " " + character : "") + " a " + Math.round(best.distance) + " km · " + movement;
+        if (tipoVicino === "occluded" && Number.isFinite(props.occlusion?.temperatureContrastK)) {
+          text += " · ΔT diagnostico " + formatValue(props.occlusion.temperatureContrastK, 1, "K");
+        }
         if (props.lifetimeH) text += " · vita " + props.lifetimeH + " h";
         const existence = Number(props.existenceConfidence);
         const typeConfidence = props.typeConfidence == null ? NaN : Number(props.typeConfidence);
@@ -5856,6 +5901,9 @@
           explicitLoadInFlight = false;
           if (weatherView !== "forecast") setWeatherView("forecast");
           stopParticles();
+          frontFrameStep = null;
+          frontLinkIndex = -1;
+          clearVectors();
           modelRasterPending = Boolean(map?.getLayer("weather-layer"));
           if (modelRasterPending) map.setLayoutProperty("weather-layer", "visibility", "none");
           activeModel = nextModel;
@@ -5868,7 +5916,8 @@
           upperIndex = stormIndex = -1;
           expertBulletinPromise = null;
           showFusion = activeModel === "icon2i" && showFusion;
-          if (!frontsAvailable()) showFronts = false;
+          // Un cambio di modello non eredita una sovrapposizione dal modello precedente.
+          showFronts = false;
           if (!hasLayerData(activeLayer)) {
             selectedLevel = "surface";
             // Se manca solo l'anomalia, conserva la carta termica in quota.
@@ -5938,6 +5987,7 @@
           if (kind !== activeExtraKind() || weatherView !== "forecast") return;
           if (kind === "upper") { upperData = values[1]; upperIndex = index; }
           if (kind === "storm") { stormData = values[1]; stormIndex = index; }
+          if (activeModel === "iconeu" && frontFrameStep !== nextData && showFronts) clearVectors();
           currentData = nextData;
           currentIndex = index;
           ui.slider.value = String(index);
@@ -10293,23 +10343,47 @@
         parent.appendChild(card);
       }
 
+      function frontQcPath(voce) {
+        const path = voce?.frontQcFile;
+        // Indirizzo relativo pubblicato dal catalogo versionato del run.
+        return typeof path === "string" && /^(?:[\w-]+\/)+front_qc\.json$/.test(path) ? path : null;
+      }
+
       document.getElementById("agents-open").addEventListener("click", async function () {
         const dialog = document.getElementById("meteorological-agents");
         const content = document.getElementById("agents-content");
         if (dialog.open) return;
         dialog.showModal();
         content.textContent = "Verifica dello stato del run…";
-        const directory = MODEL_INFO[activeModel].directory;
+        const modello = activeModel;
+        const directory = MODEL_INFO[modello].directory;
+        const ciclo = currentData?.meta?.runTime;
+        const qcPath = modello === "iconeu" ? frontQcPath(catalog[currentIndex]) : null;
         const results = await Promise.allSettled([
-          loadAgentResource("front_qc.json", directory),
-          loadDownscalingProduct(directory, currentData && currentData.meta.runTime),
+          qcPath ? loadAgentResource(qcPath, directory) : null,
+          loadDownscalingProduct(directory, ciclo),
           loadAgentResource("live/observations.json", "data_weather")
         ]);
+        if (!dialog.open) return;
+        if (modello !== activeModel || ciclo !== currentData?.meta?.runTime) {
+          content.textContent = "Il run è cambiato: riapri la diagnostica per consultare lo stato attuale.";
+          return;
+        }
         content.replaceChildren();
-        const front = results[0].status === "fulfilled" ? results[0].value : null;
-        const summary = front && front.analysisSummary;
-        agentCard(content, "Analisi dei fronti · diagnosi fisica e supporto ML", summary ? (summary.mlFusion === true ? "Fusione ML presente nel run" : "Diagnosi fisica operativa") : "Stato non disponibile",
-          summary ? "Run " + front.runTime + ". " + (summary.analysisMessage || "") + " Il modello ML conferma la diagnosi fisica e il tracciamento temporale; non scrive testo e non sostituisce l’analisi." : "Diagnostica del run non raggiungibile.");
+        const risposta = results[0].status === "fulfilled" ? results[0].value : null;
+        const front = risposta?.model === "ICON-EU" && Date.parse(risposta.runTime) === Date.parse(ciclo)
+          ? risposta : null;
+        const summary = front?.analysisSummary;
+        if (modello !== "iconeu") {
+          agentCard(content, "Fronti sinottici", "Esclusivi di ICON-EU",
+            "Passa al modello europeo per vedere la diagnosi e il controllo del run DWD.");
+        } else {
+          agentCard(content, "Fronti sinottici · dati ICON-EU DWD",
+            summary ? (summary.mlFusion === true ? "Diagnosi fisica con supporto ML" : "Controllo della diagnosi fisica") : "Diagnostica del run non disponibile",
+            summary ? formatRun(front) + ". " + (summary.analysisMessage || "")
+              + " Diagnosi del sito, non un’analisi ufficiale osservata."
+              : "Non è disponibile un controllo di qualità per il ciclo europeo visualizzato.");
+        }
         const local = results[1].status === "fulfilled" ? results[1].value : null;
         const observed = results[2].status === "fulfilled" ? results[2].value : null;
         const mh = observed && Array.isArray(observed.sourceStatus)
@@ -10684,6 +10758,7 @@
         ui.levelSelect.disabled = !levelRelevant || !levelAvailable;
         ui.levelSelect.value = selectedLevel;
 
+        const prodottoFronti = frontProduct(currentData, activeModel, catalog[currentIndex]);
         const states = {
           flow: showParticles,
           vectors: showVectors,
@@ -10702,7 +10777,7 @@
           strikehaptic: strikeHapticOn,
           fusion: showFusion,
           stations: showStations,
-          fronts: showFronts,
+          fronts: showFronts && prodottoFronti.available,
           terrain: showTerrain,
           satellite: showSatellite,
           threed: show3D,
@@ -10713,10 +10788,7 @@
 
         document.querySelectorAll("[data-toggle]").forEach(function (button) {
           const active = Boolean(states[button.dataset.toggle]);
-          const frontUnavailable = button.dataset.toggle === "fronts" && (
-            !currentData || !currentData.meta || !currentData.meta.frontMethod
-            || currentData.meta.frontAnalysisStatus === "unavailable"
-          );
+          const frontUnavailable = button.dataset.toggle === "fronts" && !prodottoFronti.available;
           button.classList.toggle("active", active);
           button.classList.toggle("disabled", frontUnavailable);
           button.disabled = frontUnavailable;
@@ -10755,22 +10827,15 @@
 
         const frontSourceLabel = document.getElementById("front-source-label");
         if (frontSourceLabel) {
-          const source = currentData && currentData.meta && currentData.meta.frontSource;
-          const level = currentData && currentData.meta && currentData.meta.frontLevel;
-          const method = currentData && currentData.meta && currentData.meta.frontMethod;
-          // I fronti sono di scala sinottica: vengono da ICON-EU, che
-          // contiene il fronte intero; ICON-2I e' il ripiego dichiarato.
-          frontSourceLabel.textContent = source === "ICON-2I"
-            ? (currentData.meta.frontFusion
-              ? "ICON-2I · OFA θw 925/850/700 + conferma ML"
-              : "ICON-2I · OFA θw 925/850/700 hPa")
-            : source === "ICON-EU"
-              ? "ICON-EU · scala sinottica · θw 925/850/700 hPa"
-              : "modello " + (source || "sinottico") + " · " + (level || "850 hPa");
-          if (method) {
-            frontSourceLabel.title = "Metodo " + method
-              + " · singolo run deterministico · analisi oggettiva, non osservata";
+          if (prodottoFronti.available) {
+            frontSourceLabel.textContent = prodottoFronti.features.length
+              ? "ICON-EU · DWD · " + formatRun({runTime: prodottoFronti.runTime})
+              : "ICON-EU · DWD · nessun fronte robusto";
+            frontSourceLabel.title = formatRun({runTime: prodottoFronti.runTime}) + " · validità "
+              + prodottoFronti.validTime + " · " + prodottoFronti.method
+              + " · diagnosi del sito, non analisi ufficiale DWD";
           } else {
+            frontSourceLabel.textContent = prodottoFronti.message;
             frontSourceLabel.removeAttribute("title");
           }
         }
@@ -10916,11 +10981,54 @@
         closeDrawerOnMobile();
       }
 
+      function frontProduct(data, modello, voce) {
+        if (modello !== "iconeu" || !data || !voce) return checkFrontProduct(data, modello, voce);
+        // I passi preparati e le righe catalogo sono immutabili: niente
+        // validazione di tutti i vertici a ogni ridisegno o sonda.
+        const memoria = frontProductCache.get(data);
+        if (memoria?.voce === voce) return memoria.product;
+        const product = checkFrontProduct(data, modello, voce);
+        frontProductCache.set(data, {voce, product});
+        return product;
+      }
+
+      function checkFrontProduct(data, modello, voce) {
+        if (modello !== "iconeu") {
+          return {available: false, message: "Solo su ICON-EU · seleziona il modello europeo"};
+        }
+        const meta = data?.meta;
+        const fronts = data?.fronts;
+        const mancante = {available: false, message: "Fronti ICON-EU non disponibili a questa scadenza"};
+        if (!meta || !voce || meta.frontSource !== "ICON-EU") return mancante;
+        const tempo = testo => typeof testo === "string" && /(?:Z|\+00:00)$/.test(testo) ? Date.parse(testo) : NaN;
+        const runTime = meta.frontRunTime ?? meta.runTime;
+        const run = tempo(runTime), validita = tempo(meta.frontValidTime);
+        if (!Number.isFinite(run) || !Number.isFinite(validita) || run > validita
+            || run !== tempo(meta.runTime) || run !== tempo(voce.runTime)
+            || validita !== tempo(meta.validTime) || validita !== tempo(voce.validTime)) return mancante;
+        const stato = meta.frontAnalysisStatus;
+        if (voce.hasFronts === false || !["fronts-detected", "no-robust-fronts"].includes(stato)
+            || !meta.frontMethod || fronts?.type !== "FeatureCollection" || !Array.isArray(fronts.features)) {
+          return mancante;
+        }
+        const features = fronts.features.filter(f => f?.geometry?.type === "LineString"
+          && Array.isArray(f.geometry.coordinates) && f.geometry.coordinates.length >= 2
+          && f.geometry.coordinates.every(c => Array.isArray(c) && Number.isFinite(c[0]) && Number.isFinite(c[1])));
+        // Un prodotto rilevato ma vuoto/corrotto non va presentato come assenza meteorologica.
+        if (stato === "fronts-detected" ? !features.length || features.length !== fronts.features.length : fronts.features.length) return mancante;
+        return {available: true, features, method: meta.frontMethod, runTime, validTime: meta.frontValidTime};
+      }
+
       function frontsAvailable() {
-        return Boolean(
-          currentData && currentData.meta && currentData.meta.frontMethod
-          && currentData.meta.frontAnalysisStatus !== "unavailable"
-        );
+        return frontProduct(currentData, activeModel, catalog[currentIndex]).available;
+      }
+
+      function frontsFrameReady() {
+        return Boolean(weatherView === "forecast" && frontFrameStep === currentData && frontsAvailable());
+      }
+
+      function frontsVisible() {
+        return showFronts && frontsFrameReady();
       }
 
       function setLayer(nextLayer) {
@@ -11265,28 +11373,14 @@
             updateLayerUi();
           }
         } else if (name === "fronts") {
-          if (
-            !currentData || !currentData.meta.frontMethod
-            || currentData.meta.frontAnalysisStatus === "unavailable"
-          ) {
-            toast(
-              currentData && currentData.meta && currentData.meta.frontAnalysisMessage
-                ? currentData.meta.frontAnalysisMessage
-                : "Fronti stimati non disponibili per questa scadenza"
-            );
-            return;
-          }
+          const prodotto = frontProduct(currentData, activeModel, catalog[currentIndex]);
+          if (!prodotto.available) { toast(prodotto.message); return; }
           showFronts = !showFronts;
           requestVectorRender();
           if (showFronts) {
-            const source = currentData.meta.frontSource || "modello numerico";
-            const level = currentData.meta.frontLevel || "850 hPa";
-            const count = currentData.fronts && currentData.fronts.features
-              ? currentData.fronts.features.length : 0;
-            toast(count
-              ? "OFA fisica " + source + " · 850/925 hPa · stima, non analisi ufficiale"
-              : (currentData.meta.frontAnalysisMessage
-                || "Nessun fronte sinottico abbastanza robusto in questa ora"));
+            toast(prodotto.features.length
+              ? "Fronti stimati · dati ICON-EU DWD · " + formatRun({runTime: prodotto.runTime})
+              : "ICON-EU · nessun fronte robusto a questa scadenza");
           }
         } else if (name === "synoptic") {
           setSynopticChart(!synopticChart);
@@ -12107,7 +12201,15 @@
       function commitRenderReady() {
         const ready = pendingRenderReady;
         pendingRenderReady = null;
+        const passoFrontiNuovo = activeModel === "iconeu" && frontFrameStep !== currentData;
+        frontFrameStep = activeModel === "iconeu" ? currentData : null;
+        const frontiDaLink = activeModel === "iconeu" && attivaFrontiDaLink();
         if (ready) ready();
+        else if (frontiDaLink || (passoFrontiNuovo && showFronts)) {
+          if (frontiDaLink) updateLayerUi();
+          requestVectorRender();
+          refreshSelectedPoint();
+        }
       }
 
       function renderWeather(prewarm, onReady) {
@@ -14896,8 +14998,8 @@
       }
 
       function drawFrontsCanvas() {
-        if (!showFronts || !currentData || !map || !currentData.fronts) return;
-        const features = currentData.fronts.features || [];
+        if (!map || !frontsVisible()) return;
+        const features = frontProduct(currentData, activeModel, catalog[currentIndex]).features;
         // Stessa ragione delle isoterme: in 3D map.project interroga il DEM a
         // ogni vertice. I fronti pubblicati sono la loro traccia al suolo,
         // quindi seguono il rilievo.
@@ -18212,8 +18314,13 @@
       ];
 
       function frontiDisponibili() {
-        return Boolean(currentData && currentData.meta && currentData.meta.frontMethod
-          && currentData.meta.frontAnalysisStatus !== "unavailable");
+        return frontsAvailable();
+      }
+
+      function notaCarta(carta) {
+        if (!carta.fronti) return carta.nota;
+        return carta.nota.replace("fronti", frontiDisponibili() ? "fronti ICON-EU"
+          : activeModel === "icon2i" ? "fronti solo su ICON-EU" : "fronti non disponibili");
       }
 
       // La carta attiva e' quella che coincide con lo stato: se si cambia
@@ -18250,7 +18357,7 @@
           stopParticles();
         }
         setLayer(carta.campo);
-        toast("Carta " + carta.nome + " · " + carta.nota);
+        toast("Carta " + carta.nome + " · " + notaCarta(carta));
       }
 
       function aggiornaCartePronte() {
@@ -18265,7 +18372,7 @@
             const bottone = document.createElement("button");
             bottone.type = "button";
             bottone.dataset.carta = carta.id;
-            bottone.title = carta.nota + " (tasto " + (indice + 1) + ")";
+            bottone.title = notaCarta(carta) + " (tasto " + (indice + 1) + ")";
             bottone.textContent = carta.nome;
             bottone.addEventListener("click", function () { applicaCarta(carta.id); });
             barra.appendChild(bottone);
@@ -18278,7 +18385,8 @@
           const voce = CARTE_PRONTE.find(function (carta) { return carta.id === attiva; });
           nomeAttiva.textContent = voce ? voce.nome : "";
         }
-        barra.querySelectorAll("[data-carta]").forEach(function (bottone) {
+        barra.querySelectorAll("[data-carta]").forEach(function (bottone, indice) {
+          bottone.title = notaCarta(CARTE_PRONTE[indice]) + " (tasto " + (indice + 1) + ")";
           const accesa = bottone.dataset.carta === attiva;
           bottone.classList.toggle("active", accesa);
           bottone.setAttribute("aria-pressed", accesa ? "true" : "false");
@@ -18413,6 +18521,9 @@
         const parametri = new URLSearchParams();
         if (weatherView !== "forecast") return parametri;
         if (activeModel !== "icon2i") parametri.set("modello", activeModel);
+        if (activeModel === "iconeu" && (frontLinkIndex >= 0 || (showFronts && frontsAvailable()))) {
+          parametri.set("fronti", "1");
+        }
         if (activeLayer !== "temp") parametri.set("campo", activeLayer);
         if (selectedLevel !== "surface") parametri.set("quota", selectedLevel);
         const voce = catalog[currentIndex];
@@ -18452,8 +18563,21 @@
         }, 400);
       }
 
+      function attivaFrontiDaLink() {
+        if (frontLinkIndex !== currentIndex || frontFrameStep !== currentData) return false;
+        frontLinkIndex = -1;
+        if (!frontsAvailable()) {
+          toast("Fronti ICON-EU non disponibili alla scadenza del link");
+          programmaLink();
+          return false;
+        }
+        showFronts = true;
+        return true;
+      }
+
       function ripristinaDaLink(query) {
         try {
+          if (activeModel === "iconeu" && query.get("fronti") === "1") frontLinkIndex = currentIndex;
           const quota = query.get("quota");
           const campo = query.get("campo");
           if (quota === "925" || quota === "850") setLevel(quota);
@@ -18476,6 +18600,7 @@
               // Un'ora fuori dal run corrente (link vecchio) non si forza
               // sulla scadenza piu' vicina: resta "adesso", e lo si dice.
               if (trovata && Math.abs(trovata.getTime() - istante.getTime()) < 30 * 60000) {
+                if (frontLinkIndex >= 0) frontLinkIndex = indice;
                 vaiAllaScadenza(indice);
               } else {
                 toast("L'ora del link non è più nel run disponibile: mostro l'ora attuale");
@@ -18484,6 +18609,11 @@
           }
         } finally {
           linkRipristinato = true;
+          if (activeModel === "iconeu" && attivaFrontiDaLink()) {
+            updateLayerUi();
+            requestVectorRender();
+            refreshSelectedPoint();
+          }
         }
       }
 

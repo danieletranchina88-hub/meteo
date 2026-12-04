@@ -9,6 +9,9 @@ on:
       - '.github/workflows/update_icon_eu_maps.yml'
       - 'scripts/process_icon_eu_maps.py'
       - 'scripts/tests/test_icon_eu_maps.py'
+      - 'scripts/tests/test_icon_eu_front_native.py'
+      - 'scripts/icon_eu_front_native.py'
+      - 'scripts/front*.py'
       - 'scripts/icon_eu_fronts.py'
       - 'scripts/thermodynamics.py'
   pull_request:
@@ -16,6 +19,9 @@ on:
       - '.github/workflows/update_icon_eu_maps.yml'
       - 'scripts/process_icon_eu_maps.py'
       - 'scripts/tests/test_icon_eu_maps.py'
+      - 'scripts/tests/test_icon_eu_front_native.py'
+      - 'scripts/icon_eu_front_native.py'
+      - 'scripts/front*.py'
       - 'scripts/icon_eu_fronts.py'
       - 'scripts/thermodynamics.py'
 
@@ -35,8 +41,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install numpy scipy eccodes
-      - run: python scripts/tests/test_icon_eu_maps.py
+      - run: python -m pip install numpy scipy eccodes xarray contourpy
+      - run: |
+          python scripts/tests/test_icon_eu_maps.py
+          python scripts/tests/test_icon_eu_front_native.py
+          python scripts/tests/test_front_occlusion.py
 
   pubblica:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
@@ -50,8 +59,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install numpy scipy eccodes
+      - run: python -m pip install numpy scipy eccodes xarray contourpy
       - name: Prepara la previsione europea DWD
+        env:
+          OPENBLAS_NUM_THREADS: '1'
+          OMP_NUM_THREADS: '1'
         run: python scripts/process_icon_eu_maps.py --output "$RUNNER_TEMP/iconeu/data_weather_eu"
       - name: Pubblica solo sul ramo snapshot ICON-EU
         env:
@@ -61,20 +73,32 @@ jobs:
           branch=icon-eu-data
           previous=$(git ls-remote origin "refs/heads/$branch" | cut -f1)
           stage="$RUNNER_TEMP/iconeu"
-          new_run=$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))[0]["runTime"])' "$stage/data_weather_eu/catalog.json")
+          describe_catalog='
+          import json, re, sys
+          rows = json.load(sys.stdin)
+          first = rows[0]
+          path = re.fullmatch(r"runs/(\d{10}(?:-fronts-v\d+)?)/step_\d+\.bin\.gz", first["file"])
+          if not path:
+              raise SystemExit("Percorso di catalogo non previsto")
+          print(first["runTime"], int(first.get("frontDataVersion", 0)),
+                sum(row.get("hasFronts") is True for row in rows), path.group(1))
+          '
+          new_description=$(python -c "$describe_catalog" < "$stage/data_weather_eu/catalog.json")
+          read -r new_run new_format new_fronts new_dir <<< "$new_description"
           if [ -n "$previous" ]; then
             git fetch --depth 1 origin "$branch"
             [ "$(git rev-parse FETCH_HEAD)" = "$previous" ]
-            old_run=$(git show "FETCH_HEAD:data_weather_eu/catalog.json" | python -c 'import json,sys; print(json.load(sys.stdin)[0]["runTime"])')
-            if [[ "$new_run" < "$old_run" || "$new_run" == "$old_run" ]]; then
+            old_description=$(git show "FETCH_HEAD:data_weather_eu/catalog.json" | python -c "$describe_catalog")
+            read -r old_run old_format old_fronts previous_dir <<< "$old_description"
+            if [[ "$new_run" < "$old_run" ]] ||
+               { [[ "$new_run" == "$old_run" ]] && (( new_format <= old_format || new_fronts == 0 )); }; then
               echo "Il ramo ha già pubblicato $old_run; mantengo lo snapshot."
               exit 0
             fi
-            # Conserva solo il precedente ciclo: un client con catalogo in
-            # cache può terminarne la lettura. Non si conserva la cronologia
-            # degli step compressi, né si tocca il ramo gh-pages.
-            previous_id=$(date -u -d "$old_run" +%Y%m%d%H)
-            git archive FETCH_HEAD "data_weather_eu/runs/$previous_id" | tar -x -C "$stage"
+            # Anche nello stesso ciclo un nuovo formato ha URL distinti.
+            # Conserva il vecchio percorso per i client con catalogo in cache.
+            [ "$previous_dir" != "$new_dir" ]
+            git archive FETCH_HEAD "data_weather_eu/runs/$previous_dir" | tar -x -C "$stage"
           fi
           cd "$stage"
           git init -q -b "$branch"

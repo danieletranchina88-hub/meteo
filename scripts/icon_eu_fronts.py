@@ -1,35 +1,10 @@
 #!/usr/bin/env python3
-"""Fronti sinottici da ICON-EU (DWD open data).
+"""Strumento storico per i GRIB ICON-EU del vecchio archivio regolare DWD.
 
-Perche' un secondo modello solo per i fronti
---------------------------------------------
-Un fronte e' un oggetto di scala sinottica: mille, duemila chilometri.  Il
-dominio di ICON-2I ne contiene quasi sempre solo un pezzo, e a 2,2 km il
-gradiente termico si frantuma in tratti che il motore scarta perche' troppo
-corti.  Misurato sul run dell'11/11/2026 00Z, stesso motore: ICON-2I pubblica
-1 fronte per 5 ore, ICON-EU ne pubblica 10 lungo tutte le 73 ore, e il fronte
-principale coincide con l'analisi al suolo del DWD.  ICON-2I resta il modello
-di tutto il resto (pioggia, vento, temperatura): qui si prende da ICON-EU
-soltanto cio' che ICON-EU sa fare meglio.
-
-Che cosa fa
------------
-1. sceglie l'ultimo run 00Z/12Z di ICON-EU pubblicato per intero;
-2. scarica i campi orari che servono al motore (T, umidita', vento a
-   925/850/700 hPa, vento e geopotenziale a 500, omega a 700, PMSL, PS,
-   vento a 10 m, orografia) e li riunisce in un GRIB per variabile, la forma
-   che ``IconSynopticFrontAnalyzer`` gia' legge per ICON-2I;
-3. gira lo stesso motore su un dominio europeo;
-4. scrive un JSON con i fronti di ogni ora, indicizzati per ORA DI VALIDITA':
-   ``process_data.py`` li abbina alle proprie scadenze anche quando i due
-   modelli non hanno lo stesso run.
-
-ICON-EU non pubblica l'umidita' specifica sui livelli di pressione: si ricava
-da RELHUM e T dello stesso livello (Magnus sull'acqua, la definizione che il
-DWD usa per RELHUM).
-
-Se qualcosa manca lo script esce con codice 0 e senza file: la pipeline
-ripiega sui fronti di ICON-2I e lo dichiara.
+Non è invocato dalla pubblicazione del sito. Per il flusso DWD nativo v1,
+usare `process_icon_eu_maps.py`; il relativo adattatore
+riusa qui la conversione RELHUM → umidità specifica e il taglio geometrico.
+I nomi dei file e il dominio ridotto restano per le prove storiche.
 """
 
 from __future__ import annotations
@@ -475,7 +450,7 @@ def main(argv=None) -> int:
         counts = [len(item["features"]) for item in result["hours"].values()]
         print(f"ICON-EU: fronti in {sum(bool(c) for c in counts)}/{len(counts)} "
               f"ore, {sum(counts)} linee, {time.time() - started:.0f} s.", flush=True)
-    except Exception as error:  # la pipeline ripiega su ICON-2I
+    except Exception as error:  # analisi storica non prodotta
         print(f"ICON-EU: analisi non riuscita ({error}).", flush=True)
         if os.path.exists(args.output):
             os.remove(args.output)
