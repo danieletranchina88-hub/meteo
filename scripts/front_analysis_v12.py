@@ -448,6 +448,7 @@ class IconSynopticFrontAnalyzer(SynopticFrontAnalyzer):
         surface_pressure_path: str | None = None,
         omega_700_path: str | None = None,
         ml_guidance=None,
+        use_threshold_climatology: bool = True,
         **kwargs,
     ) -> None:
         requested_method = kwargs.get("method")
@@ -486,7 +487,8 @@ class IconSynopticFrontAnalyzer(SynopticFrontAnalyzer):
         (
             self._threshold_climatology,
             self._threshold_climatology_status,
-        ) = threshold_climatology_status(run_month)
+        ) = (threshold_climatology_status(run_month) if use_threshold_climatology
+             else (None, "not-configured-for-source"))
 
         if lower_temperature_path and lower_humidity_path:
             added = []
@@ -1971,6 +1973,7 @@ class IconSynopticFrontAnalyzer(SynopticFrontAnalyzer):
             removed_interpolations
         )
         self.analysis_summary["splitPublishedIdentities"] = identity_splits
+        focc.attach_occlusion_motion(by_hour)
         motion_qc = ftop.published_motion_statistics(by_hour)
         self.analysis_summary["publishedMotionQc"] = motion_qc
         self.analysis_summary["unresolvedPublishedTransitions"] = (
@@ -2055,7 +2058,7 @@ class IconSynopticFrontAnalyzer(SynopticFrontAnalyzer):
         for hour, entries in by_hour.items():
             if len(entries) < 2:
                 continue
-            features = [{"coordinates": coords, "frontType": props["frontType"]}
+            features = [{"coordinates": coords, "frontType": props["frontType"], "trackId": props.get("trackId")}
                         for coords, props in entries]
             pressure = self._pressure_hpa(hour)
             occlusions = focc.detect_occlusion(
@@ -2063,6 +2066,21 @@ class IconSynopticFrontAnalyzer(SynopticFrontAnalyzer):
             )
             if not occlusions:
                 continue
+            subtype_levels = {}
+            for level, q_name in ((925, "q925"), (850, "q")):
+                if q_name not in self.datasets:
+                    continue
+                try:
+                    thermodynamics = self._thermodynamics(hour, level)
+                    mask = self._level_valid_mask(hour, level * 100.0)
+                    q = self._field(q_name, hour)
+                    theta_v = thermodynamics["theta"] * (1.0 + 0.608 * q)
+                    subtype_levels[level] = (
+                        np.where(mask, theta_v, np.nan),
+                        np.where(mask, thermodynamics["theta_w"], np.nan),
+                    )
+                except (KeyError, ValueError):
+                    continue
             for occ in occlusions:
                 fi = occ["featureIndex"]
                 coords, props = entries[fi]
@@ -2097,7 +2115,25 @@ class IconSynopticFrontAnalyzer(SynopticFrontAnalyzer):
                     "type": "occluded",
                     "certainty": 1.0,
                 }]
+                # Do not let the new wrapped arc inherit the motion of the
+                # trailing cold front: that is a different boundary segment.
+                for field in ("motionKmh", "geoMotionKmh", "consensusMotionKmh",
+                              "motionBearingDeg", "ofaSpeedKmh", "tendencyMotionKmh", "airmassMotionKmh"):
+                    occ_props[field] = None
+                occ_props["motionVotes"] = {}
+                warm = features[occ["warmFeatureIndex"]]["coordinates"]
+                j = occ["warmTripleIndex"]
+                low = occ["low"]
+                endpoints = focc._haversine_km(low["lon"], low["lat"], warm[[0, -1], 0], warm[[0, -1], 1])
+                warm_branch = warm[j::-1] if endpoints[0] > endpoints[1] else warm[j:]
+                cold_branch = cold_part[::-1] if triple <= low_idx else cold_part
+                subtype = focc.classify_occlusion_subtype(
+                    cold_branch, warm_branch, subtype_levels, self.longitudes, self.latitudes
+                )
                 occ_props["occlusion"] = {
+                    **subtype,
+                    "coldTrackId": props.get("trackId"),
+                    "warmTrackId": features[occ["warmFeatureIndex"]]["trackId"],
                     "lowPressureHpa": round(occ["low"]["pressure"], 1),
                     "triplePoint": occ["triplePoint"],
                     "wrapKm": occ["wrapKm"],
@@ -2106,6 +2142,10 @@ class IconSynopticFrontAnalyzer(SynopticFrontAnalyzer):
                     "fronte freddo che raggiunge il fronte caldo attorno al "
                     f"minimo barico ({round(occ['low']['pressure'])} hPa)",
                     "settore caldo ristretto al punto di tripla giunzione",
+                    {
+                        "cold-type": "il serbatoio dietro il fronte freddo è più denso a 925 e 850 hPa",
+                        "warm-type": "il serbatoio davanti al fronte caldo è più denso a 925 e 850 hPa",
+                    }.get(subtype["subtype"], "sottotipo termico non determinabile con prove concordi"),
                 ] + [
                     reason for reason in props.get("explanation", [])
                     if "persistente" in reason
@@ -2215,7 +2255,7 @@ class IconSynopticFrontAnalyzer(SynopticFrontAnalyzer):
                                 track["uncertaintyIndex"])), 2
             ),
             "trackDiagnostics": _json_mapping(track.get("diagnostics", {}), 4),
-            "motionKmh": round(float(classification.get("geoMotionKmh", 0.0)), 1),
+            "motionKmh": _json_number(classification.get("geoMotionKmh"), 1),
             "geoMotionKmh": _json_number(classification.get("geoMotionKmh"), 1),
             "consensusMotionKmh": _json_number(classification.get("consensusMotionKmh"), 1),
             "motionBearingDeg": _json_number(

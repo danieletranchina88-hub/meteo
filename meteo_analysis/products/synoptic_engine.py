@@ -279,7 +279,10 @@ def _extreme_location(
 
 
 def _front_summary(fronts: dict | None) -> dict[str, Any]:
-    features = (fronts or {}).get("features", []) if isinstance(fronts, dict) else []
+    analyzed = isinstance(fronts, dict) and (fronts.get("properties") or {}).get(
+        "analysisStatus"
+    ) not in {"unavailable", "not-applicable", "partially-unavailable"}
+    features = (fronts.get("features") or []) if analyzed else []
     types = Counter()
     supports = []
     uncertainties = []
@@ -321,7 +324,7 @@ def _front_summary(fronts: dict | None) -> dict[str, Any]:
         return round(float(np.median(values)), 2) if values else None
 
     return {
-        "count": len(features),
+        "count": len(features) if analyzed else None,
         "types": dict(types),
         "existenceSupportMedian": (
             round(float(np.median(supports)) * 100.0, 1) if supports else None
@@ -807,7 +810,9 @@ def _analysis_for_frame(frames: list[dict], index: int) -> dict[str, Any]:
             )
     else:
         synoptic_parts.append("MSLP non disponibile: configurazione barica non determinabile.")
-    if front.get("count"):
+    if front.get("count") is None:
+        synoptic_parts.append("I fronti sinottici sono analizzati separatamente sulla carta ICON-EU.")
+    elif front.get("count"):
         synoptic_parts.append(
             f"L’analisi frontale multilivello pubblica {front['count']} strutture "
             f"({_front_names(front.get('types', {}))}); supporto d’esistenza mediano "
@@ -1034,7 +1039,7 @@ def _analysis_for_frame(frames: list[dict], index: int) -> dict[str, Any]:
             "status": "disponibile",
             "validTime": target["validTime"],
             "minimumPressureHpa": target_p.get("value") if target_p else None,
-            "frontCount": target["fronts"].get("count", 0),
+            "frontCount": target["fronts"].get("count"),
             "convectiveSignal": target_conv["status"],
             "convectiveArea": target_conv["area"],
         })
@@ -1048,8 +1053,12 @@ def _analysis_for_frame(frames: list[dict], index: int) -> dict[str, Any]:
             f"minimo MSLP {item['minimumPressureHpa']:.1f} hPa; "
             if item.get("minimumPressureHpa") is not None else "MSLP non disponibile; "
         )
+        front_text = (
+            f"{item['frontCount']} fronti pubblicati; "
+            if item["frontCount"] is not None else ""
+        )
         evolution_text.append(
-            f"+{item['hours']} h: {pressure_text}{item['frontCount']} fronti pubblicati; "
+            f"+{item['hours']} h: {pressure_text}{front_text}"
             f"segnale convettivo {item['convectiveSignal']} su {item['convectiveArea']}."
         )
 

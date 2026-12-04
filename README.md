@@ -51,9 +51,14 @@ Le palette colori sono state progettate seguendo standard meteorologici internaz
 - Bianco (stabile) → Giallo → Arancione → Rosso (molto instabile)
 - Soglie: <1000 debole, 1000-2500 moderato, >2500 forte
 
-### Classificazione e Tracking dei Fronti (Nuovo in v2.1.0)
+### Fronti sinottici e tracciamento
 
-Il sistema ora include classificazione completa e tracking temporale dei fronti:
+I fronti operativi sono calcolati dal sito **solo su ICON-EU**, con i dati
+[DWD](https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/) e il motore
+fisico multilivello. ICON-2I non mostra fronti né viene usato come ripiego.
+Per sorgenti, interpretazione e limiti vedi [il metodo](docs/algoritmo_fronti.md).
+
+Tipi e segnali diagnostici (le condizioni non sono regole operative isolate):
 
 #### Classificazione Tipo Fronte
 - **Freddo**: Avvezione termica ≤ -1.5 K/(3h), trough di pressione

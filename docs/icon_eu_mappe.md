@@ -48,3 +48,12 @@ Se non c'è supporto verticale, la mappa applica il lapse rate standard
 (−6,5 °C/km) solo per scarti di quota non oltre 250 m; altrimenti resta
 il dato del modello. Niente traslazione con il DEM per vento, raffica,
 pioggia, nubi o umidità. Il DEM non rende la previsione valida al metro.
+
+
+## Fronti sinottici
+
+Le linee frontali sono pubblicate solo sulle carte ICON-EU. La previsione
+europea e i suoi fronti appartengono allo stesso run DWD e alla stessa
+ora di validità. ICON-2I conserva i consueti campi in quota e la
+diagnostica convettiva, senza miscelare le linee frontali di un altro
+modello. Per metodo e limiti vedi [Analisi oggettiva dei fronti](algoritmo_fronti.md).

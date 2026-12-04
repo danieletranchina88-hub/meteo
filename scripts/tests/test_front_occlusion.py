@@ -75,5 +75,75 @@ print(f"C) onda aperta (non occlusa): {len(occ_c)} occlusioni (atteso 0)")
 if occ_c:
     print("   FAIL: onda aperta scambiata per occlusione"); ok = False
 
+# D) Sottotipi fisici: i due serbatoi freddi sono a nord di due
+# rami semplificati; il settore caldo è a sud, da entrambi i lati.
+branches = (np.array([[12.0, 44.0], [8.5, 44.0]]),
+            np.array([[12.0, 44.0], [16.2, 44.0]]))
+
+def reservoirs(behind, ahead):
+    theta_v = np.where(LATG < 44.0, 306.0, np.where(LONG < 12.0, behind, ahead))
+    theta_w = np.where(LATG < 44.0, 292.0, np.where(LONG < 12.0, 285.0, 283.0))
+    return theta_v, theta_w
+
+for name, lower, middle, expected in (
+    ("occlusione fredda", (292.0, 297.0), (294.0, 297.0), "cold-type"),
+    ("occlusione calda", (298.0, 294.0), (300.0, 296.0), "warm-type"),
+    ("livelli in disaccordo", (292.0, 297.0), (300.0, 296.0), "undetermined"),
+    ("contrasto troppo debole", (295.8, 296.0), (297.0, 298.0), "undetermined"),
+):
+    diagnosis = focc.classify_occlusion_subtype(
+        *branches, {925: reservoirs(*lower), 850: reservoirs(*middle)}, LON, LAT
+    )
+    print(f"D) {name}: {diagnosis['subtype']} {diagnosis['temperatureContrastK']}")
+    if diagnosis["subtype"] != expected:
+        ok = False
+
+t850, w850 = reservoirs(294.0, 297.0)
+t925, w925 = reservoirs(292.0, 297.0)
+t925[LATG > 44.0] = np.nan  # livello sotto il terreno o non disponibile
+missing = focc.classify_occlusion_subtype(
+    *branches, {925: (t925, w925), 850: (t850, w850)}, LON, LAT
+)
+if missing["subtype"] != "undetermined" or "925" in missing["temperatureContrastK"]:
+    print("   FAIL: inferenza su un serbatoio non osservabile dal modello"); ok = False
+
+# La topologia passa al prodotto senza appropriarsi della direzione
+# del fronte freddo genitore; senza profili il sottotipo resta ignoto.
+from front_analysis_v12 import IconSynopticFrontAnalyzer
+
+analyzer = IconSynopticFrontAnalyzer.__new__(IconSynopticFrontAnalyzer)
+analyzer.datasets = {}
+analyzer.longitudes, analyzer.latitudes = LON, LAT
+analyzer._pressure_hpa = lambda hour: pressure
+events = {0: [(cold, {"frontType": "cold", "motionKmh": 29.0, "motionBearingDeg": 90.0}),
+              (warm, {"frontType": "warm"})]}
+counter = analyzer._apply_occlusions(events)
+wrapped = [props for _, props in events[0] if props["frontType"] == "occluded"]
+if (counter != 1 or len(wrapped) != 1 or wrapped[0]["occlusion"]["subtype"] != "undetermined"
+        or wrapped[0]["motionKmh"] is not None or wrapped[0]["motionBearingDeg"] is not None):
+    print("   FAIL: metadati dell’occlusione ereditati o ambigui"); ok = False
+
+# Moto EST a ~16 km/h: il centro dell’arco e la tripla giunzione
+# confermano la stessa traslazione. Una tripla incoerente non dà un vettore.
+arc = np.array([[11.0, 43.1], [11.3, 43.7], [11.9, 44.1], [12.4, 44.4]])
+def cases(bad=False):
+    return {i: [(arc + [i * 0.20, 0.0], {
+        "frontType": "occluded", "trackId": 177, "occlusion": {
+            "coldTrackId": 101, "warmTrackId": 102,
+            "triplePoint": [11.0 + i * (-0.20 if bad else 0.20), 43.1]
+        }
+    })] for i in range(3)}
+moving = cases()
+focc.attach_occlusion_motion(moving)
+vector = moving[1][0][1]["occlusion"].get("motion") or {}
+if not (85 < vector.get("bearingDeg", -1) < 95 and 14 < vector.get("speedKmh", -1) < 18):
+    print("   FAIL: la traslazione confermata non viene ricostruita"); ok = False
+if "motion" in moving[0][0][1]["occlusion"]:
+    print("   FAIL: manca il controllo ai bordi temporali"); ok = False
+conflict = cases(bad=True)
+focc.attach_occlusion_motion(conflict)
+if "motion" in conflict[1][0][1]["occlusion"]:
+    print("   FAIL: moto pubblicato nonostante giunzione incoerente"); ok = False
+
 print("\nESITO:", "SUPERATO" if ok else "DA RIVEDERE")
 raise SystemExit(0 if ok else 1)

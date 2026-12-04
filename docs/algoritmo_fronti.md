@@ -1,4 +1,50 @@
-# Analisi oggettiva dei fronti ICON-2I (v20-auditable)
+# Analisi oggettiva dei fronti sinottici
+
+## Prodotto operativo: solo ICON-EU
+
+Le linee frontali dell’Atlante compaiono solo selezionando **ICON-EU**.
+Il motore fisico a più quote è lo stesso impiegato dall’analisi sinottica
+precedente; i campi provengono esclusivamente da
+[DWD Open Data, ICON-EU](https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/).
+La copertura europea è adatta a seguire perturbazioni che entrano nel
+Mediterraneo; una griglia più fitta sul solo dominio italiano non compensa
+la parte di fronte che rimane fuori dominio.
+
+Run e ora di validità dei fronti devono coincidere con quelli della
+scadenza mostrata. L’assenza di strutture che superano i controlli si
+distingue da un’analisi mancante o non valida. Non si ripiega su ICON-2I
+e non si sovrappongono fronti di run diversi. La linea è una stima
+modellistica, non un fronte osservato o l’analisi ufficiale del DWD;
+i punteggi non sono probabilità di correttezza.
+
+Il rilevamento e il tracciamento lavorano sulle ore DWD consecutive, sulla
+griglia europea ricampionata a 0,125°; la mappa pubblica una scadenza ogni
+3 ore. La classificazione usa gradiente e struttura della θw, campi di
+vento su più livelli, tendenze e spostamento della traccia; la pressione
+al suolo esclude i livelli sotterranei. Nessuna soglia tarata su ICON-2I
+o guida ML viene trasferita automaticamente a ICON-EU.
+
+Le occlusioni richiedono un minimo barico e un ramo che avvolge il minimo
+dalla tripla giunzione. Il sottotipo confronta la temperatura potenziale
+virtuale dei due serbatoi freschi (dietro al fronte freddo e davanti al
+fronte caldo) dopo aver delimitato il settore caldo con θw. Si assegna
+**tipo freddo** o **tipo caldo** solo se i confronti ripetuti a 925 e 850 hPa
+sono sufficienti e concordi. Altrimenti resta **sottotipo indeterminato**.
+L'eventuale moto dell'occlusione richiede uno spostamento coerente sia del
+ramo avvolto sia della tripla giunzione in due intervalli consecutivi.
+Non viene preso in prestito dal fronte freddo.
+
+Per campi e pubblicazione vedi [Carte ICON-EU](icon_eu_mappe.md); per limiti
+misurati, il [confronto pilota con le carte DWD](verifica_fronti_icon_eu.md).
+
+---
+
+## Documentazione storica della configurazione ICON-2I (v20 e successive)
+
+Le sezioni seguenti descrivono lo sviluppo e le verifiche storiche del
+motore. Sorgente, dominio, griglia, cadenza e statistiche ICON-2I citati in
+questa parte **non** descrivono il prodotto operativo ICON-EU.
+
 
 ## Scopo e limite fondamentale
 

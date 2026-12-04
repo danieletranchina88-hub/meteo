@@ -13,7 +13,6 @@ import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta, timezone
 
-from front_analysis_v12 import FRONT_METHOD as ICON_FRONT_METHOD
 from front_analysis_v12 import FrontalAnalysisV12
 
 # Add meteo_analysis imports
@@ -37,7 +36,6 @@ from meteo_analysis.hazards.storms import (
     updraft_from_omega,
 )
 from meteo_analysis.hazards.convection import (
-    front_distance_km,
     horizontal_convergence,
     normalize_cin,
     relative_humidity_from_specific_humidity,
@@ -75,8 +73,6 @@ from meteo_analysis.core.vertical_profile import (
     temperature_profile,
     wet_bulb_c,
 )
-from meteo_analysis.ml.icon2i import Icon2IStore
-from meteo_analysis.ml.model import FrontModel
 from meteo_analysis.climatology.t850 import anomalia_per_payload
 from meteo_analysis.verification.archive import (
     build_run_manifest,
@@ -86,7 +82,6 @@ from meteo_analysis.verification.archive import (
 from meteo_analysis.verification.object_storage import RawGribArchive
 from meteo_analysis.verification.meteohub import fetch_site_observations
 from meteo_analysis.verification.stations import StationForecastArchive
-from ml_fronts import predict_store as predict_ml_fronts
 
 # --- CONFIGURAZIONE ---
 DATASET_ID = "ICON_2I_SURFACE_PRESSURE_LEVELS"
@@ -387,84 +382,12 @@ def record_source_asset(
     inventory.append(record)
 
 
-ICON_EU_FRONTS_FILE = os.environ.get("ICON_EU_FRONTS", "icon_eu_fronts.json")
-# Un run di ICON-EU piu' vecchio di cosi' rispetto a ICON-2I non descrive piu'
-# la stessa atmosfera: meglio i fronti di ICON-2I che fronti di ieri.
-ICON_EU_MAX_RUN_LAG_HOURS = 18
+def prepare_icon_upper_air(run_dt, source_inventory=None, raw_archive=None):
+    """Load ICON-2I pressure fields for upper-air charts and diagnostics only.
 
-
-def load_icon_eu_fronts(run_dt, path=None):
-    """Fronti sinottici di ICON-EU prodotti da ``icon_eu_fronts.py``.
-
-    Restituisce ``(per_ora_di_validita, informazioni)`` oppure ``({}, None)``
-    quando il file manca, e' illeggibile o appartiene a un run troppo vecchio
-    o successivo a quello di ICON-2I: in tutti questi casi la pipeline usa i
-    fronti di ICON-2I, come prima.  L'abbinamento e' per ora di validita',
-    quindi funziona anche quando i due modelli non hanno lo stesso run.
-    """
-    path = path or ICON_EU_FRONTS_FILE
-    if not os.path.exists(path):
-        print("2a-bis. Fronti ICON-EU non disponibili: uso ICON-2I.", flush=True)
-        return {}, None
-    try:
-        with open(path, encoding="utf-8") as handle:
-            payload = json.load(handle)
-        eu_run = datetime.strptime(
-            payload["runTime"], "%Y-%m-%dT%H:%M:%SZ"
-        ).replace(tzinfo=timezone.utc)
-        hours = payload["hours"]
-        if payload.get("schemaVersion") != 1 or not isinstance(hours, dict):
-            raise ValueError("schema non riconosciuto")
-    except Exception as error:
-        print(f"2a-bis. Fronti ICON-EU illeggibili ({error}): uso ICON-2I.", flush=True)
-        return {}, None
-    reference = run_dt if run_dt.tzinfo else run_dt.replace(tzinfo=timezone.utc)
-    lag_hours = (reference - eu_run).total_seconds() / 3600.0
-    if lag_hours < 0 or lag_hours > ICON_EU_MAX_RUN_LAG_HOURS:
-        print(
-            f"2a-bis. Fronti ICON-EU del run {payload['runTime']} non "
-            f"abbinabili a ICON-2I ({lag_hours:+.0f} h): uso ICON-2I.",
-            flush=True,
-        )
-        return {}, None
-    usable = {
-        valid_time: collection
-        for valid_time, collection in hours.items()
-        if isinstance(collection, dict)
-        and isinstance(collection.get("features"), list)
-        and (collection.get("properties") or {}).get("analysisStatus")
-        not in (None, "unavailable")
-    }
-    info = {
-        "model": payload.get("model", "ICON-EU"),
-        "runTime": payload["runTime"],
-        "method": payload.get("method"),
-        "runLagHours": round(lag_hours, 1),
-        "analysisGridKm": payload.get("analysisGridKm"),
-        "analysisBounds": payload.get("analysisBounds"),
-        "publishBox": payload.get("publishBox"),
-        "analysisSummary": payload.get("analysisSummary", {}),
-        "pipelineByHour": payload.get("pipelineByHour", {}),
-    }
-    print(
-        f"2a-bis. Fronti ICON-EU: run {payload['runTime']}, "
-        f"{len(usable)} ore utilizzabili.",
-        flush=True,
-    )
-    return usable, info
-
-
-def prepare_icon_front_analyzer(run_dt, source_inventory=None, raw_archive=None):
-    """Build the ICON-2I-only, hourly, multilayer frontal analysis.
-
-    T/QV/U/V at 850 hPa are mandatory because they define the objective
-    frontal geometry. T/QV and U/V at 925 hPa test whether both the air-mass
-    boundary and the cross-front flow survive closer to the surface. T/QV/U/V
-    at 700 hPa measure vertical coherence and tilt; omega is a secondary
-    ascent diagnostic. The 700--500 hPa wind supplies a weak steering prior,
-    FI500 describes the parent synoptic wave, true surface pressure masks
-    below-ground 925-hPa samples, and consecutive 10 m winds supply a
-    temporal WND check.
+    Use the validated field readers and isobaric terrain mask shared with the
+    front engine, but do not execute frontal detection or import geometries
+    from another run. The independent ICON-EU workflow owns all front lines.
     """
     run_tag = run_dt.strftime("%Y%m%d%H")
     common = f"ICON_2I_SURFACE_PRESSURE_LEVELS_{run_tag}"
@@ -542,7 +465,7 @@ def prepare_icon_front_analyzer(run_dt, source_inventory=None, raw_archive=None)
                     name=name,
                     url=url,
                     path=destination,
-                    role="front-physics",
+                    role="upper-air",
                     required=name not in optional_fields,
                     raw_archive=raw_archive,
                 )
@@ -550,48 +473,6 @@ def prepare_icon_front_analyzer(run_dt, source_inventory=None, raw_archive=None)
                     f"   {name}: {os.path.getsize(destination) / 1048576:.1f} MB",
                     flush=True,
                 )
-
-        ml_guidance = None
-        model_path = os.path.join("models", "front_model.json.gz.b64")
-        ml_path_map = {
-            "t850": paths.get("temperature"),
-            "q850": paths.get("humidity"),
-            "u850": paths.get("u_wind"),
-            "v850": paths.get("v_wind"),
-            "t700": paths.get("temperature_700"),
-            "q700": paths.get("humidity_700"),
-            "u500": paths.get("u_wind_500"),
-            "v500": paths.get("v_wind_500"),
-            "fi500": paths.get("geopotential_500"),
-            "u10": paths.get("u_wind_10"),
-            "v10": paths.get("v_wind_10"),
-            "pmsl": paths.get("pressure"),
-        }
-        if os.path.exists(model_path) and all(ml_path_map.values()):
-            ml_store = None
-            try:
-                ml_store = Icon2IStore(ml_path_map, run_tag)
-                ml_model = FrontModel.load(model_path)
-                common_hours = set.intersection(*[
-                    ml_store.available_hours(name) for name in ml_path_map
-                ])
-                ml_guidance = predict_ml_fronts(
-                    ml_store,
-                    ml_model,
-                    hours=range(min(common_hours), max(common_hours) + 1, 3),
-                    output_dir=os.path.join(TEMP_DIR, "fronts_ml"),
-                )
-                print(
-                    "   Fusione ML pronta: griglia 0.20°, passo 3 h "
-                    "interpolato solo come conferma.",
-                    flush=True,
-                )
-            except Exception as error:
-                print(f"   ML frontale disabilitato: {error}", flush=True)
-                ml_guidance = None
-            finally:
-                if ml_store is not None:
-                    ml_store.close()
 
         analyzer = FrontalAnalysisV12(
             paths["temperature"],
@@ -615,44 +496,23 @@ def prepare_icon_front_analyzer(run_dt, source_inventory=None, raw_archive=None)
             surface_v_wind_path=paths.get("v_wind_10"),
             surface_pressure_path=paths.get("surface_pressure"),
             omega_700_path=paths.get("omega_700"),
-            # 4.4-km analysis grid: the physics still uses 45--100 km
-            # smoothing, while curves and junctions retain twice the spatial
-            # detail of the previous 8.8-km front grid.
             downsample=2,
             bounds=(3.0, 22.0, 33.7, 48.9),
-            method=ICON_FRONT_METHOD,
             source="ICON-2I",
-            tendency_window_hours=3,
-            ml_guidance=ml_guidance,
         )
         if len(analyzer.available_hours) < 70:
             analyzer.close()
             raise ValueError(
                 f"solo {len(analyzer.available_hours)} scadenze ICON-2I disponibili"
             )
-        # Il primo accesso esegue e valida l'intera sequenza oraria. Meglio
-        # interrompere il deploy che pubblicare silenziosamente un layer
-        # frontale tecnicamente vuoto o parziale.
-        analyzer.analyze(analyzer.available_hours[0])
-        summary = analyzer.analysis_summary or {}
-        published = int(summary.get("publishedTracks", 0))
-        print(
-            "   Analisi ICON-2I pronta: "
-            f"{len(analyzer.available_hours)} ore, "
-            + (
-                f"{published} tracce pubblicabili."
-                if published else
-                "nessun fronte sinottico robusto: pubblico un'analisi vuota valida."
-            ),
-            flush=True,
-        )
+        print(f"   Campi in quota ICON-2I pronti: {len(analyzer.available_hours)} scadenze.", flush=True)
         return analyzer
     except Exception as error:
         if raw_archive is not None and raw_archive.enabled:
             raise RuntimeError(
-                "archivio raw non completo durante l'analisi frontale"
+                "archivio raw dei campi in quota non completo"
             ) from error
-        print(f"   Analisi frontale ICON-2I non disponibile: {error}", flush=True)
+        print(f"   Campi in quota ICON-2I non disponibili: {error}", flush=True)
         return None
 
 
@@ -1359,7 +1219,7 @@ def download_surface_fields_direct(run_dt, source_inventory=None, raw_archive=No
 
     Used only when get_latest_run_files() finds the catalog stuck behind the
     directory. Same per-variable, per-level file layout already relied on by
-    prepare_icon_hazard_fields and prepare_icon_front_analyzer.
+    prepare_icon_hazard_fields and prepare_icon_upper_air.
     """
     run_tag = run_dt.strftime("%Y%m%d%H")
     common = f"ICON_2I_SURFACE_PRESSURE_LEVELS_{run_tag}"
@@ -1842,10 +1702,7 @@ def process_data():
     source_inventory = []
     catalog = []
     step_errors = []
-    front_qc_hours = []
     hazard_qc_hours = []
-    front_analysis_summary = {}
-    front_pipeline_diagnostics = {}
     bulletin_history = {}
     synoptic_frames = []
     synoptic_errors = []
@@ -1862,18 +1719,14 @@ def process_data():
     icon_cloud_fields = None
     print("2d. Nubi 3D non generate: il sito pubblica solo copertura e satellite 2D.", flush=True)
 
-    icon_front_analyzer = prepare_icon_front_analyzer(
+    icon_upper_air = prepare_icon_upper_air(
         run_dt, source_inventory=source_inventory, raw_archive=raw_archive
     )
-    if icon_front_analyzer is None:
+    if icon_upper_air is None:
         raise RuntimeError(
-            "analisi frontale ICON-2I obbligatoria non disponibile; "
+            "campi in quota ICON-2I obbligatori non disponibili; "
             "mantengo l'ultima pubblicazione valida"
         )
-    # I fronti sono di scala sinottica: quando c'e', li si prende da ICON-EU,
-    # che contiene il fronte intero.  ICON-2I resta il ripiego ora per ora.
-    icon_eu_fronts, icon_eu_front_info = load_icon_eu_fronts(run_dt)
-    front_source_hours = {"ICON-EU": 0, "ICON-2I": 0}
     icon_hazard_fields = prepare_icon_hazard_fields(
         run_dt, source_inventory=source_inventory, raw_archive=raw_archive
     )
@@ -2134,67 +1987,23 @@ def process_data():
                 # EXPORT JSON
                 valid_dt = run_dt + timedelta(hours=step_hours)
                 iso_date = iso_z(valid_dt)
-                fronts = {"type": "FeatureCollection", "features": []}
-                front_method = None
-                front_source = None
-                front_level = None
-                front_valid_time = None
-
-                eu_collection = icon_eu_fronts.get(iso_date)
-                if eu_collection is not None:
-                    fronts = eu_collection
-                    front_method = (
-                        icon_eu_front_info.get("method") or ICON_FRONT_METHOD
-                    )
-                    front_source = "ICON-EU"
-                    front_level = "850 hPa"
-                    front_valid_time = iso_date
-                    front_source_hours["ICON-EU"] += 1
-                elif icon_front_analyzer is not None:
-                    try:
-                        fronts = icon_front_analyzer.analyze(step_hours)
-                        front_method = ICON_FRONT_METHOD
-                        front_source = "ICON-2I"
-                        front_level = "850 hPa"
-                        front_valid_time = iso_date
-                        front_source_hours["ICON-2I"] += 1
-                    except Exception as front_error:
-                        print(
-                            f" front-{step_hours}h:{front_error}",
-                            end="",
-                            flush=True,
-                        )
-
-                front_properties = (
-                    fronts.get("properties", {})
-                    if isinstance(fronts, dict) else {}
-                )
-                front_analysis_status = front_properties.get(
-                    "analysisStatus", "unavailable"
-                )
-                front_analysis_message = front_properties.get(
-                    "analysisMessage",
-                    "Analisi frontale non disponibile per questa ora.",
-                )
+                # I fronti non sono calcolati né mescolati in ICON-2I.
+                # Nulla significa non analizzato, non assenza di fronti.
+                fronts = None
 
                 header = {
                     "nx": nx, "ny": ny, "lo1": lo1, "la1": la1, "lo2": lo2, "la2": la2,
                     "dx": dx, "dy": dy, "runTime": iso_z(run_dt), "validTime": iso_date, "refTime": iso_date, "leadHours": step_hours,
                     "feelsLikeMethod": FEELS_LIKE_METHOD,
-                    "frontMethod": front_method,
-                    "frontSource": front_source,
-                    "frontLevel": front_level,
-                    "frontValidTime": front_valid_time,
-                    "frontAnalysisStatus": front_analysis_status,
-                    "frontAnalysisMessage": front_analysis_message,
-                    "frontFusion": bool(front_properties.get("mlFusion")),
+                    "frontAnalysisStatus": "not-applicable",
+                    "frontAnalysisMessage": "Analisi frontale pubblicata solo su ICON-EU.",
                     "rainAccumulation": "forecast-step",
                 }
 
                 # --- DIAGNOSTICA CONVETTIVA REALE ---
                 # CAPE e CIN provengono dai campi nativi ICON-2I.  La
-                # convergenza deriva da u/v a 10 m e la distanza è misurata
-                # dalle linee frontali effettivamente pubblicate.
+                # convergenza deriva da u/v a 10 m. Non si aggiunge una
+                # distanza frontale da un modello o da un run diverso.
                 convection_prob = None
                 convection_summary = {
                     "status": "unavailable",
@@ -2230,12 +2039,11 @@ def process_data():
                         convergence_10m = horizontal_convergence(
                             u_val, v_val, lat, lon, smoothing_km=10.0
                         )
-                        nearest_front_km = front_distance_km(lat, lon, fronts)
                         omega_payload = (
-                            icon_front_analyzer.diagnostic_field(
+                            icon_upper_air.diagnostic_field(
                                 step_hours, "omega700"
                             )
-                            if icon_front_analyzer is not None else None
+                            if icon_upper_air is not None else None
                         )
                         omega_700 = interpolate_native_field(
                             omega_payload, lat, lon
@@ -2334,12 +2142,12 @@ def process_data():
                 )
                 try:
                     t925 = interpolate_native_field(
-                        icon_front_analyzer.diagnostic_field(step_hours, "t925"),
+                        icon_upper_air.diagnostic_field(step_hours, "t925"),
                         lat,
                         lon,
                     )
                     t850 = interpolate_native_field(
-                        icon_front_analyzer.diagnostic_field(step_hours, "t850"),
+                        icon_upper_air.diagnostic_field(step_hours, "t850"),
                         lat,
                         lon,
                     )
@@ -2612,7 +2420,7 @@ def process_data():
                 try:
                     def front_field(name):
                         return interpolate_native_field(
-                            icon_front_analyzer.diagnostic_field(step_hours, name),
+                            icon_upper_air.diagnostic_field(step_hours, name),
                             lat,
                             lon,
                         )
@@ -2807,7 +2615,6 @@ def process_data():
                     ),
                     "nlg_bulletin": nlg_bulletin,
                     "nlg_bulletin_details": nlg_details,
-                    "fronts": fronts
                 }
 
                 out_name = f"step_{step_hours}.bin.gz"
@@ -2844,9 +2651,9 @@ def process_data():
                 # ispezione dei fronti: file separato, scaricato dal sito
                 # solo quando l'utente attiva la vista 850 hPa.
                 upper = None
-                if icon_front_analyzer is not None:
+                if icon_upper_air is not None:
                     try:
-                        upper = icon_front_analyzer.upper_air(step_hours)
+                        upper = icon_upper_air.upper_air(step_hours)
                         if upper is not None:
                             upper["runTime"] = iso_z(run_dt)
                             upper["validTime"] = iso_date
@@ -2928,15 +2735,6 @@ def process_data():
                         },
                     )
                     catalog.append({ "file": out_name, "label": f"{valid_dt.strftime('%d/%m %H:00')} UTC", "hour": step_hours, "runTime": iso_z(run_dt), "validTime": iso_date, "leadHours": step_hours, "storm": storm_available })
-                    front_qc_hours.append({
-                        "leadHours": step_hours,
-                        "validTime": iso_date,
-                        "frontSource": front_source,
-                        "analysisStatus": front_analysis_status,
-                        "analysisMessage": front_analysis_message,
-                        "frontCount": len(fronts.get("features", [])),
-                        "fronts": fronts.get("features", []),
-                    })
                     hazard_qc_hours.append({
                         "leadHours": step_hours,
                         "validTime": iso_date,
@@ -2946,7 +2744,6 @@ def process_data():
                         ),
                         "convectionMessage": convection_message,
                         "convectionSummary": convection_summary,
-                        "frontCount": len(fronts.get("features", [])),
                         "capeMaximum": (
                             round(float(np.nanmax(cape_ml)), 1)
                             if cape_ml is not None and np.isfinite(cape_ml).any()
@@ -3000,15 +2797,8 @@ def process_data():
 
         print(" -> Done")
 
-    if icon_front_analyzer is not None:
-        front_analysis_summary = dict(
-            icon_front_analyzer.analysis_summary or {}
-        )
-        front_pipeline_diagnostics = {
-            str(hour): dict(values)
-            for hour, values in icon_front_analyzer._pipeline_diag.items()
-        }
-        icon_front_analyzer.close()
+    if icon_upper_air is not None:
+        icon_upper_air.close()
     if icon_hazard_fields is not None:
         icon_hazard_fields.close()
     if icon_cloud_fields is not None:
@@ -3033,7 +2823,7 @@ def process_data():
         synoptic_frames = [
             synoptic_by_hour[hour] for hour in sorted(synoptic_by_hour)
         ]
-        expected_hours = set(icon_front_analyzer.available_hours)
+        expected_hours = set(icon_upper_air.available_hours)
         actual_hours = {int(item["hour"]) for item in catalog}
         missing_hours = sorted(expected_hours - actual_hours)
         if step_errors or missing_hours:
@@ -3064,23 +2854,6 @@ def process_data():
         write_json_gzip_atomic(
             f"{TEMP_DIR}/expert_bulletin.json.gz",
             expert_bulletin,
-        )
-        front_qc_hours.sort(key=lambda item: item["leadHours"])
-        write_json_atomic(
-            f"{TEMP_DIR}/front_qc.json",
-            {
-                "schemaVersion": 1,
-                "runTime": iso_z(run_dt),
-                "model": "ICON-2I",
-                "method": ICON_FRONT_METHOD,
-                "analysisSummary": front_analysis_summary,
-                "pipelineByHour": front_pipeline_diagnostics,
-                # Da quale modello vengono i fronti pubblicati, ora per ora:
-                # ICON-EU quando disponibile, altrimenti ICON-2I.
-                "frontSourceHours": front_source_hours,
-                "iconEu": icon_eu_front_info,
-                "hours": front_qc_hours,
-            },
         )
         hazard_qc_hours.sort(key=lambda item: item["leadHours"])
         convection_qc_failures = []
@@ -3178,7 +2951,6 @@ def process_data():
             catalog=catalog,
             source_assets=source_inventory,
             algorithms={
-                "fronts": ICON_FRONT_METHOD,
                 "storms": STORM_METHOD,
                 "convection": CONVECTION_METHOD,
                 "expertBulletin": SYNOPTIC_ENGINE_METHOD,

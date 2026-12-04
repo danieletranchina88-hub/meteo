@@ -113,7 +113,7 @@ concurrency:
 
 jobs:
   # Che cosa ha toccato questo push? Una modifica a un CSS non ha bisogno di
-  # riscaricare 1,7 GB di GRIB e rifare l'analisi dei fronti su 73 scadenze:
+  # riscaricare i GRIB ICON-2I e ricalcolare 73 scadenze:
   # i dati su gh-pages sono gia' quelli giusti e verrebbero ripubblicati
   # identici. Misurato sul run 1199: 30 dei 32 minuti erano process_data.py.
   #
@@ -520,17 +520,6 @@ jobs:
           node scripts/tests/test_terrain_science.js
           node scripts/tests/test_workflow.js
 
-      # I fronti sono di scala sinottica: il dominio di ICON-2I ne contiene
-      # un pezzo e a 2,2 km il gradiente si frantuma. Li si prende da ICON-EU
-      # (DWD open data, nessuna chiave), stesso motore su dominio europeo.
-      # Facoltativo per costruzione: se il DWD non risponde o il run non e'
-      # completo il file non viene scritto e process_data.py usa i fronti di
-      # ICON-2I, dichiarandolo ora per ora in front_qc.json.
-      - name: Fronti sinottici da ICON-EU (DWD)
-        timeout-minutes: 25
-        continue-on-error: true
-        run: python scripts/icon_eu_fronts.py --hours 78 --output icon_eu_fronts.json
-
       - name: Run ICON-2I processor
         env:
           # Storage is intentionally opt-in.  With no bucket secret the
@@ -579,15 +568,6 @@ jobs:
           name: icon2i-verification-${{ github.run_id }}
           path: verification_archive/
           if-no-files-found: error
-          retention-days: 90
-
-      - name: Archivia diagnostica QC dei fronti
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: front-qc-${{ github.run_id }}
-          path: data_weather/front_qc.json
-          if-no-files-found: warn
           retention-days: 90
 
       # La pubblicazione e' un commit orfano: le ore passate dell'ambiente
