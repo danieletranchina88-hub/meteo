@@ -151,3 +151,29 @@ il precedente ritaglio sull'Italia: conserva l'intero dominio disponibile.
 I file orari vengono pubblicati come JSON compresso gzip e trasformati in
 array numerici compatti nel browser, così l'estensione geografica non richiede
 un degrado della risoluzione.
+
+## Diagnostica orizzontale a 925 hPa nelle Mappe
+
+Due campi diagnostici deterministici si calcolano nel browser riutilizzando
+il payload ICON-2I a 925 hPa, senza richieste aggiuntive per le formule:
+
+| Campo | Formula | Unità e segno |
+|---|---|---|
+| Avvezione termica | `−(u ∂T/∂x + v ∂T/∂y)` | °C/h; positivo = trasporto caldo |
+| Convergenza | `−div(V)` con divergenza orizzontale sulla sfera | 10⁻⁵ s⁻¹; positivo = convergenza |
+
+Differenze centrate sulla griglia pubblicata per l'ispezione del modello:
+le distanze longitudinali si accorciano a nord e il flusso meridiano della
+divergenza è pesato con il coseno della latitudine. Non si aggiungono
+valori ai bordi o nelle celle con uno stencil incompleto; il payload
+esclude il rilievo di modello superiore a 650 m a 925 hPa. Il campo
+mancante non è un valore zero. Se il livello è assente, la scadenza resta
+consultabile senza sovrapporre un raster vecchio.
+
+L'avvezione orizzontale non comprende cambiamenti diabatici o verticali;
+la convergenza non è né velocità ascensionale né probabilità di temporale.
+Le due carte non aumentano la risoluzione o l'accuratezza del modello.
+
+Riferimenti: documentazione Unidata MetPy per
+[avvezione](https://unidata.github.io/MetPy/latest/api/generated/metpy.calc.advection.html)
+e [divergenza](https://unidata.github.io/MetPy/latest/api/generated/metpy.calc.divergence.html).

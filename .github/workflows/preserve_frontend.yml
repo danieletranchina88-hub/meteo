@@ -46,7 +46,7 @@ jobs:
             const percorsi = [
               'index.html', 'mappe.html', 'meteograms.html', 'radar.html',
               'point_bulletin.js', 'local_downscaling.js',
-              'forecast-cache.js', 'modern-ui.js', 'modern-ui.css',
+              'forecast-cache.js', 'meteo-diagnostics.js', 'modern-ui.js', 'modern-ui.css',
               'meteograms-ui.css'
             ];
             for (const nome of fs.readdirSync('data_base')) {
