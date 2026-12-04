@@ -33,3 +33,31 @@ a 50, 75 e 100 km e 1 a 150 km (freddo, tipo corretto). Le geometrie e
 classi non cambiano fra le versioni in queste ore. Questo pilota non
 dimostra un aumento di accuratezza sinottica. Il rilevamento dei tratti
 analizzati dal DWD rimane in particolare il limite da affrontare.
+
+## Sensibilità alla scala sinottica (solo offline)
+
+A parità di input, ho provato anche 125 km e 170 km al posto di 150 km
+nella localizzazione, applicando la stessa scala alla correzione verso
+il bordo caldo. Il codice operativo non è stato cambiato da questa prova.
+
+| Scala gaussiana | Linee emesse | Corrispondenze a 50 / 75 / 100 / 150 km |
+|---|---:|---:|
+| 125 km | 7 | 1 / 1 / 1 / 1 |
+| 150 km | 5 | 0 / 0 / 0 / 1 |
+| 170 km | 5 | 0 / 0 / 0 / 0 |
+
+A 100 km, 125 km recupera il freddo atlantico del 4 dicembre alle 12 UTC
+ma produce 6 assi senza riscontro,
+contro 5 a 150 km. È un'ipotesi da ritestare su episodi non usati qui,
+non un motivo per modificare l'intera soglia sinottica. I manifest
+`manifest-scale-125.json` e `manifest-scale-170.json` riproducono il
+confronto: si possono passare allo stesso comando di verifica.
+
+Un controllo dei candidati prima del tracciamento mostra il collo di
+bottiglia: il 3 dicembre alle 18 UTC, vicino alla linea dell'Europa
+centrale, c'è un candidato con sovrapposizione 0,80 a 100 km, ma il
+motore non trova conferme termiche e dinamiche sufficienti. Il 4 dicembre
+alle 12 UTC, il candidato atlantico a 150 km è ammesso ma copre soltanto
+una parte della linea (sovrapposizione bidirezionale 0,57 a 100 km);
+la linea occlusa orientale ha riscontro solo parziale. Abbassare
+indiscriminatamente il filtro di pubblicazione non risolve il secondo caso.
