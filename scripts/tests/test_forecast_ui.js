@@ -38,7 +38,7 @@ async function test(name,fn) {await fn();console.log('PASS '+name);}
  await test('fast scrubbing commits only the newest response and matching hour',async()=>{
   const first=deferred(),second=deferred(),commits=[];
   const context={catalog:[{},{}],loadingToken:0,currentData:{},currentIndex:0,weatherView:'forecast',
-    explicitLoadInFlight:false,rasterPublishToken:0,stepReady:()=>false,rasterRenderToken:0,pendingRasterCallback:null,lastRasterSignature:"",console,document:{getElementById:()=>({})},
+    modelSwitchInFlight:false,explicitLoadInFlight:false,rasterPublishToken:0,stepReady:()=>false,rasterRenderToken:0,pendingRasterCallback:null,lastRasterSignature:"",console,document:{getElementById:()=>({})},
     activeExtraKind:()=>null,fetchStep:i=>i===0?first.promise:second.promise,
     ui:{slider:{}},showParticles:false,renderWeather:(_,done)=>done(),
     updateTimeUi:()=>commits.push(context.currentIndex),toast:()=>{},showLoading:()=>{},hideLoading:()=>{}};
@@ -49,7 +49,7 @@ async function test(name,fn) {await fn();console.log('PASS '+name);}
  });
  await test('changing field while an hour downloads discards the obsolete request',async()=>{
   const gate=deferred();let kind=null,commits=0;
-  const ctx={catalog:[{}],loadingToken:0,currentData:{temp:1},currentIndex:0,weatherView:'forecast',console,
+  const ctx={catalog:[{}],modelSwitchInFlight:false,loadingToken:0,currentData:{temp:1},currentIndex:0,weatherView:'forecast',console,
     rasterPublishToken:0,stepReady:()=>false,rasterRenderToken:0,pendingRasterCallback:null,lastRasterSignature:'',document:{getElementById:()=>({})},activeExtraKind:()=>kind,fetchStep:()=>gate.promise,
     hideLoading:()=>{},toast:()=>{},renderWeather:()=>commits++};
   vm.createContext(ctx);vm.runInContext(implementation('loadStep'),ctx);
@@ -59,7 +59,7 @@ async function test(name,fn) {await fn();console.log('PASS '+name);}
  await test('senza dati 925 la barra oraria avanza senza conservare il raster precedente',async()=>{
   const ctx={catalog:[{},{}],loadingToken:0,currentData:{},currentIndex:0,activeLayer:'conv925',
     weatherView:'forecast',mapLoaded:true,upperData:{},upperIndex:0,console,
-    explicitLoadInFlight:false,rasterPublishToken:0,rasterRenderToken:0,pendingRasterCallback:null,
+    modelSwitchInFlight:false,explicitLoadInFlight:false,rasterPublishToken:0,rasterRenderToken:0,pendingRasterCallback:null,
     lastRasterSignature:'conv925:ora0',pendingRenderReady:null,stepReady:()=>false,
     document:{getElementById:()=>({})},activeExtraKind:()=>'upper',fetchStep:async()=>({meta:{}}),
     fetchExtra:async()=>{throw Error('upper non disponibile');},
@@ -145,7 +145,7 @@ async function test(name,fn) {await fn();console.log('PASS '+name);}
   const source={updateImage:o=>aggiornamenti.push(o.url)};
   const ctx={map:{getSource:()=>source},console,setTimeout:fn=>fn(),
    URL:{revokeObjectURL:u=>revocati.push(u)},
-   rasterPublishToken:2,rasterObjectUrl:'',lastRasterSignature:'firma',
+   modelRasterPending:false,rasterPublishToken:2,rasterObjectUrl:'',lastRasterSignature:'firma',
    preparaDissolvenza:()=>null,ricordaRaster:()=>{},avviaDissolvenza:()=>{}};
   vm.createContext(ctx);vm.runInContext(implementation('publishWeatherRaster'),ctx);
   const coords=[[0,1],[1,1],[1,0],[0,0]];

@@ -1,7 +1,7 @@
 """Stampa la sorgente canonica delle palette operative della mappa.
 
 Uso: ``python scripts/generate_palettes.py``. L'output e' JavaScript pronto
-da confrontare o copiare negli array omonimi di ``index.html``.
+da confrontare o copiare negli array omonimi di ``mappe.html``.
 
 Le rampe sono esplicite e dipendono dal significato del campo: neutro e
 trasparente quando il fenomeno non esiste, sequenziale per intensita',
@@ -31,7 +31,7 @@ out = {}
 # estremo. Le posizioni degli ancoraggi fanno parte della scala quanto i colori.
 #
 # Il salto fra 273,15 K e 274 K -- celeste ghiaccio [150,225,250] e verde
-# [55,180,120] in meno di un kelvin -- e' la linea del gelo e va conservato.
+# [32,155,112] in meno di un kelvin -- e' la linea del gelo e va conservato.
 # Perche' cada davvero a zero, le fasce discrete del sito vanno campionate al
 # centro e non al bordo inferiore: vedi ``sampleAtMidpoint`` in index.html.
 TEMPERATURE_KELVIN = [
@@ -43,8 +43,9 @@ TEMPERATURE_KELVIN = [
     (265.0, [45, 150, 230]),
     (269.0, [85, 190, 240]),
     (273.15, [150, 225, 250]),
-    (274.0, [55, 180, 120]),
-    (279.15, [110, 200, 90]),
+    (274.0, [32, 155, 112]),
+    (276.15, [72, 180, 112]),
+    (279.15, [121, 205, 103]),
     (285.15, [190, 220, 70]),
     (291.15, [250, 210, 60]),
     (297.15, [248, 150, 40]),
@@ -64,22 +65,26 @@ out["TEMP_ANCHORS"] = [
 # per cui i due livelli esistono.
 #
 # Vince la scala delle raffiche, e non per gusto: i suoi bordi sono i gradi
-# Beaufort in km/h -- 12, 20, 29, 39, 50, 62, 75, 89, 103, 118 -- e la scala
+# Beaufort in km/h -- 1, 6, 12, 20, 29, 39, 50, 62, 75, 89, 103, 118 -- e la scala
 # Beaufort e' definita sul vento MEDIO, non sulla raffica. Era gia' la scala
 # giusta per il vento medio, applicata al campo sbagliato. Ogni cambio di
 # colore e' un cambio di grado, e le tre soglie che si devono riconoscere
 # senza leggere la legenda (50 km/h vento forte, 75 burrasca forte, 103
 # tempesta violenta) cadono su salti cromatici volutamente ampi.
 #
-# I colori, scelti il 02/11/2026, vanno dal blu della calma al verde acqua dei
-# venti moderati; dai 50 km/h la scala passa a giallo, arancio, rosso e viola.
+# Calma e brezze sono distinte da 0 a 12 km/h; dai 50 km/h la scala
+# passa a giallo, arancio, rosso e viola. Sul fondo carta e col velo
+# di valle attivo, la distanza CAM02-UCS minima da 0 a 12 è 7,83
+# (7,00 simulando deuter-, prot- e tritanomalia con severità 100).
 #
 out["WIND_SPEED_STOPS"] = [
-    {"v": 0, "c": [44, 72, 130]},
-    {"v": 12, "c": [52, 110, 170]},
-    {"v": 20, "c": [60, 150, 190]},
-    {"v": 29, "c": [70, 185, 175]},
-    {"v": 39, "c": [120, 200, 120]},
+    {"v": 0, "c": [42, 62, 91]},
+    {"v": 1, "c": [50, 90, 139]},
+    {"v": 6, "c": [61, 130, 180]},
+    {"v": 12, "c": [65, 157, 196]},
+    {"v": 20, "c": [80, 190, 195]},
+    {"v": 29, "c": [118, 209, 137]},
+    {"v": 39, "c": [145, 202, 95]},
     {"v": 50, "c": [220, 215, 80]},
     {"v": 62, "c": [245, 170, 60]},
     {"v": 75, "c": [235, 110, 50]},
@@ -160,13 +165,13 @@ out["RAIN_STOPS"] = [
 ]
 
 out["CLOUD_ANCHORS"] = [
-    {"v": 0, "c": [96, 160, 220], "a": 0.72},
-    {"v": 10, "c": [120, 175, 226], "a": 0.76},
-    {"v": 30, "c": [170, 200, 232], "a": 0.82},
-    {"v": 50, "c": [205, 220, 236], "a": 0.88},
-    {"v": 70, "c": [225, 231, 238], "a": 0.92},
-    {"v": 90, "c": [200, 206, 214], "a": 0.95},
-    {"v": 100, "c": [160, 168, 178], "a": 0.97},
+    {"v": 0, "c": [69, 105, 142], "a": 0},
+    {"v": 10, "c": [88, 123, 155], "a": 0.24},
+    {"v": 30, "c": [130, 162, 190], "a": 0.53},
+    {"v": 50, "c": [175, 197, 216], "a": 0.72},
+    {"v": 70, "c": [218, 227, 233], "a": 0.87},
+    {"v": 90, "c": [247, 249, 246], "a": 0.98},
+    {"v": 100, "c": [247, 249, 246], "a": 0.98},
 ]
 
 out["RH_ANCHORS"] = [

@@ -205,6 +205,7 @@ function setWeatherView(view) {
   const ricerca = document.getElementById('place-search');
   const vista = document.getElementById('view-switch');
   const testa = document.getElementById('app-header');
+  const modello = document.querySelector('.model-context');
   const centro = document.createElement('div');
   centro.id = 'testa-centro';
   const carteApri = document.createElement('button');
@@ -244,10 +245,12 @@ function setWeatherView(view) {
     if (largo.matches) {
       testa.insertBefore(centro, document.getElementById('header-actions'));
       centro.append(ricerca, vista, carteApri, carte);
+      if (modello) centro.insertBefore(modello, carte);
     } else {
       segnaposto.parentNode.insertBefore(ricerca, segnaposto);
       segnaposto.parentNode.insertBefore(vista, segnaposto);
       document.querySelector('.drawer-content').prepend(carte);
+      if (modello) segnaposto.parentNode.insertBefore(modello, segnaposto);
       centro.remove();
     }
   }

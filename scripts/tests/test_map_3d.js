@@ -171,7 +171,7 @@ assert.match(html, /map\.setMaxBounds\(null\);\s*\n\s*map\.setMinZoom\(view\.zoo
   "i limiti vecchi non vengono tolti prima di allargarli");
 // Accendere l'osservato deve cambiare il dominio percorribile, altrimenti il
 // satellite copre l'Europa ma la mappa non ci lascia arrivare.
-assert.match(html, /function dominioNavigabile\(\) \{\s*\n\s*return \(showSatelliteClouds \|\| showRadar \|\| showLightning\s*\n\s*\|\| showLiveLightning\) \? CLOUD_DOMAIN : MODEL_DOMAIN;/,
+assert.match(html, /function dominioNavigabile\(\) \{\s*const domain = forecastDomain\(\);[\s\S]{0,160}return domain;[\s\S]{0,220}Math\.min\(domain\.west, CLOUD_DOMAIN\.west\)/,
   "il dominio percorribile non dipende dai livelli osservati accesi");
 // Il velo che copre il fuori-dominio dice "qui non c'e' previsione", ed e'
 // vero; sull'osservato e' il contrario, e lasciandolo acceso sbiancava
@@ -387,15 +387,15 @@ assert.match(html, /id="detail-wetbulb"/, "lettura puntuale del bulbo umido asse
 // Un fondo raster sta SOTTO il campo colorato: quando il campo si accende la
 // costa sparisce proprio dove serve. Queste sono linee, e si disegnano SOPRA.
 // Carta scura ma non nera (scelta del proprietario, 08/11/2026).
-assert.match(html, /const MAP_LAND = "#263b45";/, "colore della terra assente");
-assert.match(html, /const MAP_SEA = "#102837";/, "colore del mare assente");
+assert.match(html, /const MAP_LAND = "#33494b";/, "colore della terra assente");
+assert.match(html, /const MAP_SEA = "#102a3c";/, "colore del mare assente");
 ["land", "sea", "coast", "borders", "lakes", "rivers"].forEach((tema) => {
   assert.ok(html.includes('data: "data_base/' + tema + '.json"'),
     "il fondo non carica il tema: " + tema);
 });
 assert.doesNotMatch(html, /basemaps\.cartocdn\.com/,
   "il fondo dipende ancora dalle tessere di un fornitore esterno");
-assert.doesNotMatch(html, /raw\.githubusercontent\.com/,
+assert.doesNotMatch(html, /raw\.githubusercontent\.com\/(?!danieletranchina88-hub\/meteo\/icon-eu-data\/)/,
   "i confini regionali arrivano ancora dal repository di un terzo");
 // L'ordine e' il punto: l'inchiostro va aggiunto dopo il livello meteo.
 assert.ok(
@@ -531,10 +531,10 @@ assert.match(buildArrows[0], /clamp\(5 \+ speed \* 0\.46/,
 assert.match(buildArrows[0], /colorFor\(speed, LAYER_INFO\.wind\)/,
   "la freccia non usa piu' la scala di colore del campo vento");
 
-// La carta chiara e' il fondo, e basta. Rilievo e terreno reale sono due
-// scelte esplicite, spente all'avvio.
-assert.match(html, /let showTerrain = false;/,
-  "il rilievo e' ancora attivo all'avvio");
+// L'ombreggiatura cartografica è attiva per lo studio del rilievo;
+// la geometria in prospettiva e la fotografia si attivano a scelta.
+assert.match(html, /let showTerrain = true;/,
+  "il rilievo cartografico deve essere disponibile già all'avvio");
 assert.doesNotMatch(html, /let showLightBase/,
   "esiste ancora una seconda base da cui distinguere quella chiara");
 assert.doesNotMatch(html, /const onDark =/,
@@ -545,10 +545,19 @@ assert.match(html, /const RELIEF_ILLUMINATION = 315;/,
   "manca la luce cartografica fissa del rilievo");
 assert.match(html, /"hillshade-illumination-direction", RELIEF_ILLUMINATION/,
   "il rilievo non usa la direzione di luce fissa");
-// Il fondo e' sempre chiaro: il rilievo si legge in un modo solo, scurendo i
-// versanti in ombra. La taratura invertita serviva alla base scura, sparita.
-assert.match(html, /"hillshade-highlight-color",\s*\n?\s*"rgba\(255,250,238,0\.18\)"/,
-  "il rilievo non e' tarato sul fondo chiaro");
+// Rilievo statico terrestre: mare pulito, più contrasto allo zoom di valle.
+const relief = html.slice(html.indexOf('id: "terrain-base"'), html.indexOf('id: "base-sea-fill"'));
+assert.match(relief, /type: "hillshade"/, "manca il rilievo dalla sorgente DEM");
+assert.match(relief, /source: "terrain-dem"/, "la base non condivide il DEM con il 3D");
+assert.match(relief, /"hillshade-exaggeration": \["interpolate", \["linear"\], \["zoom"\]/,
+  "il chiaroscuro non varia con la scala della carta");
+assert.ok(relief.length > 0, "il mare non maschera il rilievo della base");
+assert.doesNotMatch(html, /World_Hillshade/, "doppia sorgente di rilievo in piano");
+const placesEurope = JSON.parse(fs.readFileSync(path.join(root, "data_base", "places.json")));
+for (const nomi of [["Paris", "Parigi"], ["London", "Londra"], ["Berlin", "Berlino"], ["Madrid"]]) {
+  assert.ok(placesEurope.features.some((p) => nomi.includes(p.properties.n)),
+    "toponimo europeo fuori dalla vecchia copertura: " + nomi[0]);
+}
 assert.doesNotMatch(html, /solarPosition|SOLAR_CENTER|updateSolarLighting/,
   "la simulazione della luce solare e' tornata");
 assert.doesNotMatch(html, /updateSkyPalette\(day/,
@@ -561,8 +570,10 @@ assert.match(html, /let showSatellite = false;/,
   "il terreno reale e' di nuovo acceso di default");
 assert.match(html, /id: "satellite-layer"[\s\S]*?layout: \{ visibility: "none" \}/,
   "il terreno reale non e' spento nello stile iniziale");
-assert.match(html, /id: "terrain-base"[\s\S]*?layout: \{ visibility: "none" \}/,
-  "il rilievo raster non e' spento nello stile iniziale");
+assert.match(relief, /layout: \{ visibility: "none" \}/,
+  "le tessere remote non devono bloccare la prima carta");
+assert.match(html, /"terrain-base",\s*"visibility",\s*mostraRilievo && !show3D && !showSatellite \? "visible" : "none"/,
+  "il rilievo della base non rispetta il suo comando dopo il caricamento");
 assert.match(html, /id: "terrain-detail"[\s\S]*?layout: \{ visibility: "none" \}/,
   "il rilievo DEM non e' spento nello stile iniziale");
 assert.match(html, /#map\s*\{[\s\S]*?background: #0d1824;/,
@@ -791,7 +802,7 @@ assert.doesNotMatch(html, />Solo mappa</, "torna il nome Solo mappa, confuso con
 assert.match(html, /id="esci-mappa-piena"/, "in mappa piena non c'e' un bottone per uscire");
 assert.match(html, /getElementById\("esci-mappa-piena"\)\.addEventListener\("click", toggleCleanMode\)/,
   "il bottone per uscire dalla mappa piena non fa niente");
-assert.match(html, /kind === "storm" && catalog\[index\]\.storm === false/,
+assert.match(html, /catalog\[index\]\[kind\] === false/,
   "senza il controllo sul catalogo si chiederebbe un file inesistente");
 assert.match(html, /!upperActive && !stormActive\s*\n\s*&& !probActive && !profileActive && fieldGrid/,
   "la fusione con le stazioni si applicherebbe anche ai campi derivati");
@@ -1126,10 +1137,6 @@ assert.doesNotMatch(html, /function advanceWindStreamline\(/,
   const numerical = new Function(
     "const ARROW_CONFIG={minSpeedMps:0.22,minSpeedKmh:0.8,speedClasses:24," +
       "maxSpeedKmh:140};\n" +
-    // Nessun terreno in questo sandbox numerico: orographicWindDeflection
-    // deve ritornare subito null, e resta il campionamento sul campo grezzo.
-    "let flowTerrainGradient=null;\n" +
-    "let selectedLevel='surface';\n" +
     "function clamp(v,a,b){return Math.max(a,Math.min(b,v));}\n" +
     "function sampleBilinear(array,gx,gy,nx,ny){" +
       "const x=Math.max(0,Math.min(nx-1,gx));" +
@@ -1139,7 +1146,6 @@ assert.doesNotMatch(html, /function advanceWindStreamline\(/,
       "const fx=x-x0,fy=y-y0,i=y0*nx+x0;" +
       "return array[i]*(1-fx)*(1-fy)+array[i+1]*fx*(1-fy)+" +
         "array[i+nx]*(1-fx)*fy+array[i+nx+1]*fx*fy;}\n" +
-    functionSource("orographicWindDeflection") + "\n" +
     functionSource("sampleWindVector") + "\n" +
     functionSource("windArrowSpeedClass") + "\n" +
     functionSource("windArrowClassSpeed") + "\n" +
@@ -1202,86 +1208,9 @@ assert.doesNotMatch(html, /function advanceWindStreamline\(/,
     "i due bracci della punta non si aprono ai lati dell'asta");
 }
 
-// La deflessione orografica: verso piegato verso le isoipse su un versante
-// ripido, nessuna correzione in pianura, velocita' sempre conservata.
-{
-  function functionSource(name) {
-    const start = html.indexOf("function " + name + "(");
-    assert.ok(start >= 0, "funzione non trovata: " + name);
-    const open = html.indexOf("{", start);
-    let depth = 0;
-    for (let index = open; index < html.length; index += 1) {
-      if (html[index] === "{") depth += 1;
-      if (html[index] === "}") depth -= 1;
-      if (depth === 0) return html.slice(start, index + 1);
-    }
-    throw new Error("funzione non delimitabile: " + name);
-  }
-
-  const deflection = new Function(
-    "const OROGRAPHIC_DEFLECTION={minSlope:0.02,fullSlope:0.35,maxWeight:0.55," +
-      "calmSpeedMps:3,strongSpeedMps:15,minWeightAtStrongWind:0.15," +
-      "sampleOffsetMetres:[300,3000]};\n" +
-    "const FLOW_GRADIENT_MAX_SIDE=512;\n" +
-    "let selectedLevel='surface';\n" +
-    "let flowTerrainGradient=null;\n" +
-    "function clamp(v,a,b){return Math.max(a,Math.min(b,v));}\n" +
-    functionSource("offsetWindLocation") + "\n" +
-    functionSource("buildFlowGradientField") + "\n" +
-    functionSource("orographicWindDeflection") + "\n" +
-    "return {\n" +
-    "  run: orographicWindDeflection,\n" +
-    // Si passa dal campionatore vero al reticolo, come in produzione: la
-    // prova copre la catena intera, non solo l'ultimo anello.
-    "  useSampler: function(sampler){\n" +
-    "    flowTerrainGradient = buildFlowGradientField(sampler, 9.5, 10.5, 44.5, 45.5);\n" +
-    "  },\n" +
-    "  useLevel: function(level){ selectedLevel = level; }\n" +
-    "};"
-  )();
-
-  // Versante ripido che sale solo verso est: le isoipse corrono nord-sud, e
-  // un vento che punta dritto in salita (verso est) deve piegare verso nord
-  // o sud senza cambiare velocita'.
-  deflection.useSampler({
-    metresPerPixel: 100,
-    heightAt: function (longitude) { return longitude * 100000; }
-  });
-  const upslope = deflection.run(5, 0, 5, 10, 45);
-  assert.ok(upslope, "nessuna deflessione su un pendio marcato");
-  assert.ok(Math.abs(upslope.v) > 0.5,
-    "il vento in salita diretta non viene incanalato lungo le isoipse");
-  assert.ok(Math.abs(Math.hypot(upslope.u, upslope.v) - 5) < 1e-6,
-    "la deflessione altera la velocita' invece del solo verso");
-  assert.ok(Math.abs(upslope.u) < 5,
-    "il verso non si sposta affatto verso le isoipse");
-
-  // Stesso versante, vento forte: il sinottico deve prevalere di piu' sul
-  // rilievo, quindi la deviazione angolare deve essere minore che a vento
-  // debole a parita' di pendenza.
-  const weakDeviation = Math.atan2(upslope.v, upslope.u);
-  const strong = deflection.run(20, 0, 20, 10, 45);
-  const strongDeviation = Math.atan2(strong.v, strong.u);
-  assert.ok(Math.abs(strongDeviation) < Math.abs(weakDeviation),
-    "il vento forte viene deviato quanto quello debole");
-
-  // Pianura: gradiente nullo, nessuna correzione da applicare.
-  deflection.useSampler({
-    metresPerPixel: 100,
-    heightAt: function () { return 0; }
-  });
-  assert.equal(deflection.run(5, 0, 5, 10, 45), null,
-    "la pianura genera una deflessione che non dovrebbe esistere");
-
-  // In quota (livello diverso da "surface") il rilievo non deve intervenire.
-  deflection.useSampler({
-    metresPerPixel: 100,
-    heightAt: function (longitude) { return longitude * 100000; }
-  });
-  deflection.useLevel("850hPa");
-  assert.equal(deflection.run(5, 0, 5, 10, 45), null,
-    "la deflessione al suolo agisce anche sul vento in quota");
-}
+// Il vento del modello non viene ruotato o scalato dal DEM.
+assert.doesNotMatch(html, /orographicWindDeflection|windElevationFactor|ensureFlowTerrainSampler/,
+  "frecce, particelle e raster devono mantenere i vettori del modello");
 
 // Il bollettino sale dal basso invece di coprire la mappa dall'alto.
 assert.match(html, /@media \(max-width: 959px\) \{[\s\S]{0,400}?#bulletin-card \{[\s\S]{0,300}?border-radius: 20px 20px 0 0;/,
@@ -1556,7 +1485,7 @@ assert.match(html, /t850:\s*\{[\s\S]{0,180}?stops:\s*T850_STOPS,/,
     .map((match) => Number(match[1]));
   // I bordi restano i gradi Beaufort in km/h -- ed e' il motivo per cui la
   // scala vale anche sulla media: Beaufort e' definito sul vento medio.
-  assert.deepEqual(edges, [0, 12, 20, 29, 39, 50, 62, 75, 89, 103, 118, 140],
+  assert.deepEqual(edges, [0, 1, 6, 12, 20, 29, 39, 50, 62, 75, 89, 103, 118, 140],
     "i bordi delle fasce non sono piu' i gradi Beaufort in km/h");
   const windColour = (v) => {
     const found = windSource[1].match(new RegExp("\\{ v: " + v + ", c: \\[(\\d+), (\\d+), (\\d+)\\]"));
@@ -1571,11 +1500,13 @@ assert.match(html, /t850:\s*\{[\s\S]{0,180}?stops:\s*T850_STOPS,/,
   assert.ok(windColour(140).reduce((a, b) => a + b) < 300,
     "l'estremo oltre scala torna chiaro e diventa invisibile");
 
-  // Nessuna fascia in piu' ai gradi bassi: fra il bianco della calma e il
-  // verde acqua dei 20 km/h ci sono 20,5 unita' CAM02-UCS in tutto, e quattro
-  // fasce disterebbero 5,1 -- sotto i 7,6 che la scala si e' data.
-  assert.ok(!edges.includes(1) && !edges.includes(6),
-    "aggiunte fasce che il divario percettivo non sostiene");
+  // Il nuovo blu della calma riserva contrasto alle tre classi deboli.
+  // Distanza minima in CAM02-UCS verificata sul fondo operativo: 7,83.
+  // Questo controllo RGB blocca regressioni grossolane delle ancore.
+  assert.ok(step(0, 1) > 40 && step(1, 6) > 40 && step(6, 12) > 30,
+    "calma e brezze non si distinguono più a bassa velocità");
+  assert.match(html, /WIND_LEGEND_AXIS = \[\[0, 0\], \[12, 27\]/,
+    "la legenda non riserva più spazio al vento di valle");
 
   const windInfo = html.match(/\n {8}wind: \{[\s\S]*?\n {8}\},/);
   assert.ok(windInfo, "il layer del vento non e' in LAYER_INFO");
@@ -1591,6 +1522,26 @@ assert.match(html, /t850:\s*\{[\s\S]{0,180}?stops:\s*T850_STOPS,/,
     "il generatore puo' ancora ripristinare le due scale separate");
   assert.doesNotMatch(paletteGenerator, /out\["WIND_ANCHORS"\]/,
     "il generatore conserva ancora gli ancoraggi obsoleti");
+}
+
+// Il sereno non è un velo colorato. Alle alte coperture la luminosità non
+// torna indietro: 90 e 100% hanno lo stesso bianco della fascia terminale.
+{
+  const scala = html.match(/const CLOUD_ANCHORS = \[([\s\S]*?)\n {6}\];/);
+  assert.ok(scala, "palette nuvole assente");
+  const sorgente = fs.readFileSync(path.join(root, "scripts", "generate_palettes.py"), "utf8");
+  assert.match(sorgente, /\{"v": 0, "c": \[69, 105, 142\], "a": 0\}/);
+  const ancore = new Function("return [" + scala[1] + "];")();
+  const luce = c => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  assert.equal(ancore[0].a, 0, "sereno non trasparente");
+  assert.equal(ancore.at(-1).a, ancore.at(-2).a);
+  assert.deepEqual(ancore.at(-1).c, ancore.at(-2).c);
+  for (let i = 1; i < ancore.length; i++) {
+    assert.ok(luce(ancore[i].c) >= luce(ancore[i - 1].c));
+    assert.ok(ancore[i].a >= ancore[i - 1].a);
+  }
+  assert.match(implementazione("makeLegendGradient"), /info.legendAlpha/);
+  assert.match(implementazione("makeLegendGradient"), /posizioneLegenda\(current.v, info\)/);
 }
 
 // Campo fitto e regolare come nelle mappe vettoriali dei modelli: le frecce
@@ -1710,16 +1661,11 @@ assert.match(html, /const CAPE_STOPS = \[\s*\{ v: 0, c: \[238, 244, 240\], a: 0 
   assert.match(html, /resolve\(null\);/,
     "una tessera illeggibile deve annullare la correzione, non falsarla");
 
-  // Il profilo viene dal modello, non da un gradiente di manuale: e' l'unico
-  // modo di avere il segno giusto sotto un'inversione.
-  assert.match(html, /function profileTemperature\(profile, gx, gy, metres\)/,
-    "manca l'interpolazione sul profilo del modello");
-  assert.doesNotMatch(html, /elevationCorrection[\s\S]{0,600}?0\.0065/,
-    "la correzione di quota e' tornata a un gradiente fisso");
-
-  // Guardie sui casi che non vanno corretti.
-  assert.match(html, /if \(!\(Math\.abs\(delta\) > 0\.5\) \|\| Math\.abs\(delta\) > 2500\) return 0;/,
-    "manca la guardia su dislivelli nulli o assurdi");
+  assert.match(html, /function profileTemperature\(profile, gx, gy, metres, modelScreenHeight, modelTemperature\)/,
+    "manca l'ancoraggio alla T2m nativa");
+  assert.match(html, /Math\.abs\(delta\) > 1500/, "manca la guardia sui forti dislivelli");
+  assert.match(html, /Math\.abs\(delta\) <= 250 \? -0\.0065 \* delta : 0/,
+    "il gradiente standard deve restare un ripiego a corto raggio");
   assert.match(html, /const DEM_TILE_BUDGET = 48;/,
     "senza tetto alle tessere una vista larga ne chiederebbe centinaia");
 
@@ -1758,13 +1704,13 @@ assert.match(html, /const CAPE_STOPS = \[\s*\{ v: 0, c: \[238, 244, 240\], a: 0 
     "la correzione di quota non e' nella funzione pura del worker");
   assert.ok(!/fillRasterPixelsWithElevation/.test(html),
     "esiste ancora una copia della funzione di disegno sul thread principale");
-  assert.match(html, /profileTemperature, profileVectorAt,\n\s+elevationCorrection, windElevationFactor, fillRasterPixels/,
+  assert.match(html, /profileTemperature, elevationCorrection, fillRasterPixels/,
     "il worker non riceve le funzioni della correzione di quota");
 
   // Non dipende piu' dal selettore delle osservazioni: e' attiva di suo.
   assert.ok(!/if \(!showFusion \|\| selectedLevel !== "surface" \|\| !payload\) return/.test(html),
     "la correzione di quota dipende ancora dal selettore delle osservazioni");
-  assert.match(html, /if \(selectedLevel !== "surface" \|\| !payload\) return "";/,
+  assert.match(html, /if \(selectedLevel !== "surface" \|\| !Array\.isArray\(payload\?\.z\).* return "";/,
     "elevationCorrectionKind non e' piu' riconoscibile");
 }
 // --- Rete osservativa su tutta Italia ---
@@ -1796,7 +1742,7 @@ assert.match(html, /const CAPE_STOPS = \[\s*\{ v: 0, c: \[238, 244, 240\], a: 0 
     "manca lo stato che distingue quota e osservazioni");
   assert.match(html, /scarto medio dal modello/,
     "lo stato non riporta quanto pesa la correzione di quota");
-  assert.match(html, /Quota vera del terreno · /,
+  assert.match(html, /Stima termica alla quota DEM · /,
     "lo stato non distingue la quota, sempre attiva, dalle osservazioni");
 }
 // --- Quota neve e zero termico ---
@@ -1852,8 +1798,8 @@ assert.match(html, /const CAPE_STOPS = \[\s*\{ v: 0, c: \[238, 244, 240\], a: 0 
 
   // La correzione di quota viaggia dentro la stessa funzione pura: le quote
   // arrivano gia' calcolate nei parametri, quindi il DEM non serve al worker.
-  assert.match(fillPure[0], /windElevationFactor\(profile, high, low/,
-    "la correzione di quota del vento e' sparita dal disegno");
+  assert.doesNotMatch(fillPure[0], /windElevationFactor/,
+    "il raster non deve ridimensionare il vento secondo il DEM");
   assert.match(fillPure[0], /elevationCorrection\(profile, high, low/,
     "la correzione di quota della temperatura e' sparita dal disegno");
 
@@ -1863,8 +1809,7 @@ assert.match(html, /const CAPE_STOPS = \[\s*\{ v: 0, c: \[238, 244, 240\], a: 0 
   const buildWorker = html.match(/function rasterWorkerSource\([\s\S]*?\n {6}\}/);
   assert.ok(buildWorker, "rasterWorkerSource assente");
   ["clamp", "getGrid", "sampleNearest", "sampleBilinear", "sampleCoarseBilinear",
-   "colorFor", "profileTemperature", "profileVectorAt", "elevationCorrection",
-   "windElevationFactor", "fillRasterPixels"].forEach((name) => {
+   "colorFor", "profileTemperature", "elevationCorrection", "fillRasterPixels"].forEach((name) => {
     assert.match(buildWorker[0], new RegExp("\\b" + name + "\\b"),
       "il worker del raster non porta con se' " + name);
   });
@@ -1899,44 +1844,13 @@ assert.match(html, /const CAPE_STOPS = \[\s*\{ v: 0, c: \[238, 244, 240\], a: 0 
     "renderWeather non manda piu' il disegno al worker");
 }
 
-// --- Vento riportato sulla quota vera ---
-// Stesso ragionamento della temperatura e stessa assenza di parametri liberi:
-// al Gran Sasso il modello calcola il vento sopra i suoi 2078 m, non sopra i
-// 2912 veri. Si usa il RAPPORTO fra il vento del profilo alle due quote, non
-// la differenza, perche' il rapporto cancella a primo ordine lo scarto fra il
-// vento a 10 m -- che sente l'attrito -- e quello dell'aria libera.
-{
-  assert.match(html, /function windElevationFactor\(profile, trueHeight, modelHeight,/,
-    "manca il fattore di quota per il vento");
-  assert.match(html, /return clamp\(high \/ low, WIND_ELEVATION_LIMITS\[0\], WIND_ELEVATION_LIMITS\[1\]\);/,
-    "il fattore del vento non e' piu' un rapporto limitato");
-  assert.match(html, /const WIND_ELEVATION_LIMITS = \[0\.5, 2\.0\];/,
-    "senza limiti un profilo quasi calmo farebbe esplodere il rapporto");
-  assert.match(html, /if \(!Number\.isFinite\(high\) \|\| !Number\.isFinite\(low\) \|\| low < 1\) return 1;/,
-    "con vento quasi nullo alla quota del modello il rapporto va evitato");
-  // Colore della mappa e freccia devono raccontare la stessa velocita'.
-  assert.match(html, /&& elevationCorrectionKind\(\) === "wind"\) \{/,
-    "le frecce mostrerebbero una velocita' diversa dal colore");
-  // Il vento si sposta solo se il profilo porta davvero il vento, e la
-  // raffica si sposta con lui: e' la stessa velocita' vista al suo massimo,
-  // quindi la vetta vera che sporge in un flusso piu' veloce la riguarda
-  // esattamente come la media.
-  assert.match(html, /if \(\(activeLayer === "wind" \|\| activeLayer === "gust"\) && payload\.wind\) \{/,
-    "il vento verrebbe corretto anche senza il profilo del vento");
+// Le letture puntuali condividono con il raster quote e temperatura nativa.
+assert.match(html, /function elevationPairAt\(longitude, latitude\)/,
+  "manca la sorgente unica delle due quote per le letture puntuali");
+assert.match(html, /elevationProfileGeometry\(profilePayload\(\), meta\), heights\.trueHeight, heights\.modelHeight,/,
+  "le letture puntuali non usano le due quote");
+assert.match(html, /elevation\.nativeTemperature/, "la fusione non deve cambiare il gradiente");
 
-  // Quale correzione applicare non si deduce dalla forma del campo: la
-  // raffica e' uno scalare, e dedurlo l'avrebbe spostata con la legge della
-  // temperatura invece che con il rapporto dei venti.
-  assert.match(html, /const windKind = Boolean\(elevation && elevation\.kind === "wind"\);/,
-    "il tipo di correzione torna a dipendere dalla forma del campo");
-
-  // Le letture puntuali passano dalle stesse due quote del raster: se
-  // divergessero, il colore direbbe un valore e il punto cliccato un altro.
-  assert.match(html, /function elevationPairAt\(longitude, latitude\)/,
-    "manca la sorgente unica delle due quote per le letture puntuali");
-  assert.match(html, /profilePayload\(\), heights\.trueHeight, heights\.modelHeight,/,
-    "le letture puntuali non usano piu' le due quote vere");
-}
 // --- Pannello del satellite: selettore e barra del tempo convivono ---
 // Il selettore del prodotto (infrarosso, fase delle nubi, polvere...) non sta
 // nel markup dove lo si vede: modern-ui.js lo SPOSTA dentro

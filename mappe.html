@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#0a1b2a" />
     <meta name="color-scheme" content="light" />
-    <title>Sicilia Meteo · Console ICON-2I</title>
+    <title>Sicilia Meteo · Carte ICON-2I e ICON-EU</title>
     <!-- Il satellite parte da EUMETView: la connessione (DNS + TLS) si apre
          subito, invece che al primo clic su "Satellite". -->
     <link rel="preconnect" href="https://view.eumetsat.int" crossorigin />
@@ -2337,7 +2337,13 @@
       </div>
     </header>
 
-    <div class="model-context surface"><span class="context-label">MODELLO DETERMINISTICO</span><strong>ICON-2I <span>≈ 2,2 km</span></strong><span>Italia · Agenzia ItaliaMeteo / MeteoHub</span></div>
+    <div class="model-context surface">
+      <div class="model-switch-row" role="group" aria-label="Modello di previsione">
+        <button type="button" class="active" data-model="icon2i" aria-pressed="true" title="Italia · circa 2,2 km">ICON-2I</button>
+        <button type="button" data-model="iconeu" aria-pressed="false" title="Europa · DWD">ICON-EU</button>
+      </div>
+      <span id="model-context-detail" hidden>Italia · MeteoHub · ≈ 2,2 km</span>
+    </div>
     <div id="place-search" class="surface"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"></circle><path d="m15 15 5 5"></path></svg><input id="place-query" type="search" placeholder="Cerca una località" aria-label="Cerca una località" autocomplete="off" /><div id="place-results" hidden></div></div>
     <nav id="quick-layers" aria-label="Campi principali"></nav>
     <div id="view-switch" class="surface" aria-label="Vista della mappa"><button id="forecast-view" type="button" aria-pressed="true">Previsioni</button><button id="satellite-view" type="button" aria-pressed="false">Satellite</button></div>
@@ -2432,8 +2438,11 @@
             </div>
             <div class="model-grid">
             <button class="model-card active" type="button" data-model="icon2i" aria-pressed="true">
-              <b>ICON-2I</b><small>Dominio completo · circa 2,2 km</small>
-              </button>
+              <b>ICON-2I</b><small>Italia · griglia nativa ≈ 2,2 km</small>
+            </button>
+            <button class="model-card" type="button" data-model="iconeu" aria-pressed="false">
+              <b>ICON-EU</b><small>Europa · DWD · scadenze ogni 3 ore</small>
+            </button>
             </div>
           </section>
 
@@ -2446,22 +2455,22 @@
               <button class="layer-card map-only" type="button" data-layer="none" aria-pressed="false">
                 <span class="layer-swatch"></span><span><b>Solo carta</b><small>nessun campo o analisi sovrapposta</small></span>
               </button>
-              <button class="layer-card active" type="button" data-layer="temp" style="--swatch: linear-gradient(#6ec85a,#fad23c,#e13c28)">
+              <button class="layer-card active" type="button" data-layer="temp" style="--swatch: linear-gradient(#55bef0,#20a06e,#fad23c,#e13c28)">
                 <span class="layer-swatch"></span><span><b>Temperatura</b><small>a 2 metri</small></span>
               </button>
               <button class="layer-card" type="button" data-layer="feels" style="--swatch: linear-gradient(#ffcd3a,#e24078)">
                 <span class="layer-swatch"></span><span><b>Percepita</b><small>caldo · freddo · comfort</small></span>
               </button>
-              <button class="layer-card" type="button" data-layer="wind" style="--swatch: linear-gradient(90deg,#2c4882,#46b9af,#dcd750,#d2373c,#50146e)">
+              <button class="layer-card" type="button" data-layer="wind" style="--swatch: linear-gradient(90deg,#2a3e5b,#3d82b4,#50bec3,#dcd750,#d2373c,#50146e)">
                 <span class="layer-swatch"></span><span><b>Vento</b><small>a 10 metri</small></span>
               </button>
-              <button class="layer-card" type="button" data-layer="gust" style="--swatch: linear-gradient(90deg,#cee8e2,#6cbeb0,#60b076,#d6c74a,#de6a2f,#a01c4a,#6e1e6e)">
+              <button class="layer-card" type="button" data-layer="gust" style="--swatch: linear-gradient(90deg,#2a3e5b,#3d82b4,#50bec3,#dcd750,#d2373c,#50146e)">
                 <span class="layer-swatch"></span><span><b>Raffiche</b><small>a 10 metri · scala Beaufort</small></span>
               </button>
               <button class="layer-card" type="button" data-layer="rain" style="--swatch: linear-gradient(90deg,#cde4fa,#699be8,#3c48c0,#aa28a0,#dc286e,#78003c)">
                 <span class="layer-swatch"></span><span><b>Precipitazioni</b><small>accumulo del passo</small></span>
               </button>
-              <button class="layer-card" type="button" data-layer="cloud" style="--swatch: linear-gradient(90deg,#60a0dc,#cddcec,#a0a8b2)">
+              <button class="layer-card" type="button" data-layer="cloud" style="--swatch: linear-gradient(90deg,#33494b,#829cbe,#f7f9f6)">
                 <span class="layer-swatch"></span><span><b>Nuvolosità</b><small>copertura totale</small></span>
               </button>
               <button class="layer-card" type="button" data-layer="rh" style="--swatch: linear-gradient(90deg,#8c5028,#eedaa1,#2da0ac,#1c4ea0)">
@@ -2966,8 +2975,9 @@
         { v: -8.15, c: [45, 150, 230] },
         { v: -4.15, c: [85, 190, 240] },
         { v: 0, c: [150, 225, 250] },
-        { v: 0.85, c: [55, 180, 120] },
-        { v: 6, c: [110, 200, 90] },
+        { v: 0.85, c: [32, 155, 112] },
+        { v: 3, c: [72, 180, 112] },
+        { v: 6, c: [121, 205, 103] },
         { v: 12, c: [190, 220, 70] },
         { v: 18, c: [250, 210, 60] },
         { v: 24, c: [248, 150, 40] },
@@ -3004,11 +3014,13 @@
       // rosso e viola: le soglie che fanno danni -- 50, 75, 103 km/h -- cadono
       // tutte nella meta' calda della scala e si riconoscono senza legenda.
       const WIND_SPEED_STOPS = [
-        { v: 0, c: [44, 72, 130] },
-        { v: 12, c: [52, 110, 170] },
-        { v: 20, c: [60, 150, 190] },
-        { v: 29, c: [70, 185, 175] },
-        { v: 39, c: [120, 200, 120] },
+        { v: 0, c: [42, 62, 91] },
+        { v: 1, c: [50, 90, 139] },
+        { v: 6, c: [61, 130, 180] },
+        { v: 12, c: [65, 157, 196] },
+        { v: 20, c: [80, 190, 195] },
+        { v: 29, c: [118, 209, 137] },
+        { v: 39, c: [145, 202, 95] },
         { v: 50, c: [220, 215, 80] },
         { v: 62, c: [245, 170, 60] },
         { v: 75, c: [235, 110, 50] },
@@ -3017,6 +3029,10 @@
         { v: 118, c: [120, 30, 130] },
         { v: 140, c: [80, 20, 110] }
       ];
+
+      // La legenda dedica più spazio al vento debole, senza spostare
+      // classi o soglie del raster. Colori, sonda e indicatori seguono lo stesso asse.
+      const WIND_LEGEND_AXIS = [[0, 0], [12, 27], [50, 65], [140, 100]];
 
       // Probabilita'. Una grandezza sola, quindi una scala sola, usata da
       // tutti i livelli probabilistici: cosi' il 60% ha lo stesso colore che
@@ -3109,14 +3125,16 @@
       const SNOW_WETBULB_SNOW = 0.5;
       const SNOW_WETBULB_RAIN = 1.5;
 
+      // Il sereno lascia vedere la carta; la copertura cresce verso il bianco
+      // senza inversioni di luminosità e senza trasformare il mare in azzurro pieno.
       const CLOUD_ANCHORS = [
-        { v: 0, c: [96, 160, 220], a: 0.72 },
-        { v: 10, c: [120, 175, 226], a: 0.76 },
-        { v: 30, c: [170, 200, 232], a: 0.82 },
-        { v: 50, c: [205, 220, 236], a: 0.88 },
-        { v: 70, c: [225, 231, 238], a: 0.92 },
-        { v: 90, c: [200, 206, 214], a: 0.95 },
-        { v: 100, c: [160, 168, 178], a: 0.97 }
+        { v: 0, c: [69, 105, 142], a: 0 },
+        { v: 10, c: [88, 123, 155], a: 0.24 },
+        { v: 30, c: [130, 162, 190], a: 0.53 },
+        { v: 50, c: [175, 197, 216], a: 0.72 },
+        { v: 70, c: [218, 227, 233], a: 0.87 },
+        { v: 90, c: [247, 249, 246], a: 0.98 },
+        { v: 100, c: [247, 249, 246], a: 0.98 }
       ];
       const CLOUD_STOPS = buildDiscreteBands(CLOUD_ANCHORS, 0, 100, 10);
 
@@ -3426,8 +3444,9 @@
           stops: WIND_SPEED_STOPS,
           discrete: true,
           decimals: 0,
-          ticks: [12, 20, 29, 39, 50, 62, 75, 89, 103],
-          note: "Stessa scala delle raffiche, cosi' il confronto fra i due livelli si legge nel colore: i bordi delle fasce sono i gradi Beaufort in km/h, che sulla media sono la loro definizione. Frecce istantanee integrate dalle componenti u/v.",
+          ticks: [0, 6, 12, 20, 29, 39, 50, 62, 75, 89, 103],
+          legendAxis: WIND_LEGEND_AXIS,
+          note: "Stessa scala delle raffiche, cosi' il confronto fra i due livelli si legge nel colore: i bordi delle fasce sono i gradi Beaufort in km/h, che sulla media sono la loro definizione. Tre fasce sotto 12 km/h per leggere calma e brezze. Frecce dalle componenti u/v.",
           opacity: 0.93,
           terrainOpacity: 0.29
         },
@@ -3437,7 +3456,8 @@
           stops: WIND_SPEED_STOPS,
           discrete: true,
           decimals: 0,
-          ticks: [20, 39, 50, 62, 75, 89, 103, 118],
+          ticks: [0, 6, 12, 20, 39, 50, 62, 75, 89, 103, 118],
+          legendAxis: WIND_LEGEND_AXIS,
           note: "Il picco del vento nell'intervallo, non la media: è il valore che rompe rami e ombrelloni. Stessa scala del vento medio, così la differenza fra i due livelli si vede nel colore. I bordi delle fasce sono i gradi Beaufort, così 50 km/h (vento forte), 75 (burrasca forte) e 103 (tempesta violenta) si riconoscono a colpo d'occhio.",
           opacity: 0.93,
           terrainOpacity: 0.29
@@ -3556,8 +3576,9 @@
           discrete: true,
           decimals: 0,
           ticks: [0, 20, 40, 60, 80, 100],
-          note: "Copertura totale in fasce nette ogni 10%.",
-          opacity: 0.88,
+          note: "Copertura totale in fasce del 10%. Sotto il 10% la carta resta visibile; il bianco indica il 90–100%.",
+          legendAlpha: true,
+          opacity: 1,
           terrainOpacity: 0.27
         },
         wetbulb: {
@@ -3729,9 +3750,9 @@
         },
         wind: {
           nature: "Campo vettoriale prognostico ICON-2I",
-          method: "|V| = √(U²+V²); frecce sul versore U/V campionato in bilineare, con lunghezza, spessore e punta proporzionali alla velocità; verso deflesso verso le isoipse del DEM dove il pendio è marcato e il vento a 10 m è debole",
-          scale: "Griglia nativa ≈2,2 km; passo grafico metrico adattivo a latitudine e zoom; pendio dal DEM Terrarium con passo adattivo alla vista",
-          limit: "Le frecce descrivono il flusso istantaneo, non traiettorie nel tempo. La deflessione orografica è geometrica, non un modello di massa consistente: pesa meno con vento forte, non supera un peso di 0,55 sul verso e non altera la velocità; raffiche e canalizzazioni sub-griglia restano non rappresentate dove serve un prodotto dedicato."
+          method: "|V| = √(U²+V²); frecce sul versore U/V campionato in bilineare, con lunghezza, spessore e punta proporzionali alla velocità; il DEM non modifica la direzione",
+          scale: "Griglia nativa ≈2,2 km; passo grafico metrico adattivo a latitudine e zoom",
+          limit: "Le frecce descrivono il flusso istantaneo, non traiettorie nel tempo. Raffiche e canalizzazioni sotto la scala del modello non vengono ricostruite dal terreno."
         },
         gust: {
           nature: "Massimo prognostico nell'intervallo",
@@ -3868,7 +3889,17 @@
           drawer: "Campi ICON-2I e strumenti sinottici",
           directory: "data_weather",
           gridLabel: "griglia completa ICON-2I · 761×761 · circa 2,2 km",
+          context: "Italia · MeteoHub · ≈ 2,2 km",
           attribution: "Dati numerici ICON-2I da Agenzia ItaliaMeteo / MeteoHub."
+        },
+        iconeu: {
+          label: "ICON-EU",
+          subtitle: "ICON-EU · deterministico · Europa",
+          drawer: "Campi ICON-EU e strumenti sinottici",
+          directory: "https://raw.githubusercontent.com/danieletranchina88-hub/meteo/icon-eu-data/data_weather_eu",
+          gridLabel: "ICON-EU (DWD) · nativo ≈ 6,5 km · carta 0,125°",
+          context: "Europa · DWD · carta 0,125° · ogni 3 h",
+          attribution: "Dati ICON-EU del DWD, diradati a 0,125° per la visualizzazione; scadenze ogni 3 ore."
         }
       };
 
@@ -3922,21 +3953,6 @@
         // memoria per viste che non si rivedranno.
         pathCacheMobile: 12,
         pathCacheDesktop: 32
-      };
-
-      // Deflessione orografica del vento a 10 m (vedi ensureFlowTerrainSampler
-      // e orographicWindDeflection piu' sotto): pendio minimo perche' scatti,
-      // pendio oltre il quale il peso satura, peso massimo sul verso, e la
-      // finestra di velocita' fra "calmo" (deflessione piena) e "sinottico"
-      // (deflessione residua) entro cui il peso scende linearmente.
-      const OROGRAPHIC_DEFLECTION = {
-        minSlope: 0.02,
-        fullSlope: 0.35,
-        maxWeight: 0.55,
-        calmSpeedMps: 3,
-        strongSpeedMps: 15,
-        minWeightAtStrongWind: 0.15,
-        sampleOffsetMetres: [300, 3000]
       };
 
       const RASTER_CONFIG = {
@@ -4091,7 +4107,7 @@
       let obsFetchPromise = null;
       let showStations = false;
       let showFronts = false;
-      let showTerrain = false;
+      let showTerrain = true;
       let show3D = false;
       // La base predefinita e' ora quella fotorealistica richiesta: la carta
       // chiara e quella scura restano alternative selezionabili.
@@ -4124,13 +4140,13 @@
       // fra terra e mare resta netta -- e' quella che dice dove finisce la
       // costa -- e sul fondo scuro i colori dei campi e le scie del vento
       // si accendono invece di sbiadire.
-      const MAP_LAND = "#263b45";
-      const MAP_SEA = "#102837";
+      const MAP_LAND = "#33494b";
+      const MAP_SEA = "#102a3c";
       // L'inchiostro sopra la carta scura: coste, confini, regioni, fiumi.
       const MAP_COAST = "rgba(214,228,240,0.55)";
       const MAP_BORDER = "rgba(214,228,240,0.3)";
       const MAP_REGION = "rgba(214,228,240,0.16)";
-      const MAP_RIVER = "rgba(120,165,200,0.38)";
+      const MAP_RIVER = "rgba(125,181,212,0.53)";
       // Il foglio, l'inchiostro e i due colori dei fronti stampati.
       const PAPER_SHEET = "#f4efe3";
       const PAPER_INK = "#1d1a16";
@@ -4153,6 +4169,7 @@
       let currentTerrainExaggeration = 0;
       let rasterPublishToken = 0;
       let rasterObjectUrl = "";
+      let modelRasterPending = false;
       let toastTimer = null;
       let pointBulletinManifestPromise = null;
       let expertBulletinPromise = null;
@@ -4197,7 +4214,8 @@
       }
 
       async function fetchDecompressedResponse(url) {
-        const response = await fetch(url);
+        const signal = typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(45000) : undefined;
+        const response = await fetch(url, { signal: signal });
         if (!response.ok) throw new Error("Risorsa dati non disponibile");
         if (!url.split("?")[0].endsWith(".gz")) return response;
         // Alcuni CDN marcano il file come Content-Encoding: gzip e fetch lo
@@ -4554,9 +4572,8 @@
         const trueHeight = elevation ? elevation.trueHeight : null;
         const modelHeight = elevation ? elevation.modelHeight : null;
         const profile = elevation ? elevation.profile : null;
-        const windKind = Boolean(elevation && elevation.kind === "wind");
         let corrPixel = 0, corrDelta = 0;
-        let corrMax = windKind ? 1 : 0;
+        let corrMax = 0;
 
         const pixels = new Uint8ClampedArray(width * height * 4);
         for (let y = 0; y < height; y += 1) {
@@ -4581,22 +4598,15 @@
 
             if (elevation && Number.isFinite(value)) {
               const high = trueHeight[index], low = modelHeight[index];
-              if (windKind) {
-                const factor = windElevationFactor(profile, high, low, longitude, latitude);
-                if (factor !== 1) {
-                  value *= factor;
-                  corrPixel += 1;
-                  corrDelta += Math.abs(high - low);
-                  if (Math.abs(factor - 1) > Math.abs(corrMax - 1)) corrMax = factor;
-                }
-              } else {
-                const shift = elevationCorrection(profile, high, low, longitude, latitude);
-                if (shift) {
-                  value += shift;
-                  corrPixel += 1;
-                  corrDelta += Math.abs(high - low);
-                  if (Math.abs(shift) > Math.abs(corrMax)) corrMax = shift;
-                }
+              const native = elevation.nativeTemperature
+                ? rasterSampler(elevation.nativeTemperature, gx, gy, fieldMeta.nx, fieldMeta.ny)
+                : value;
+              const shift = elevationCorrection(profile, high, low, longitude, latitude, native);
+              if (shift) {
+                value += shift;
+                corrPixel += 1;
+                corrDelta += Math.abs(high - low);
+                if (Math.abs(shift) > Math.abs(corrMax)) corrMax = shift;
               }
             }
 
@@ -4636,7 +4646,7 @@
             corrected: corrPixel,
             medianDelta: corrPixel ? Math.round(corrDelta / corrPixel) : 0,
             maxCorrection: corrMax,
-            kind: windKind ? "wind" : "temp"
+            kind: "temp"
           } : null
         };
       }
@@ -4717,8 +4727,8 @@
           const heights = elevationPairAt(longitude, latitude);
           if (heights) {
             return value + elevationCorrection(
-              profilePayload(), heights.trueHeight, heights.modelHeight,
-              longitude, latitude
+              elevationProfileGeometry(profilePayload(), meta), heights.trueHeight, heights.modelHeight,
+              longitude, latitude, sample(currentData[dataKey], gx, gy)
             );
           }
         }
@@ -4742,28 +4752,10 @@
           }
         }
         const field = windField();
-        let u = sample(field && field.u, gx, gy);
-        let v = sample(field && field.v, gx, gy);
-        // La stessa correzione di quota che vede la mappa, applicata qui
-        // perche' frecce, linee di corrente e lettura del punto passano tutte
-        // di qui: se la applicasse solo il raster, il colore direbbe una
-        // velocita' e la freccia ne mostrerebbe un'altra.
-        if (Number.isFinite(u) && Number.isFinite(v)
-            && elevationCorrectionKind() === "wind") {
-          const meta = currentData.meta;
-          const longitude = meta.lo1 + gx * meta.dx;
-          const latitude = meta.la1 - gy * meta.dy;
-          const heights = elevationPairAt(longitude, latitude);
-          if (heights) {
-            const factor = windElevationFactor(
-              profilePayload(), heights.trueHeight, heights.modelHeight,
-              longitude, latitude
-            );
-            u *= factor;
-            v *= factor;
-          }
-        }
-        return { u: u, v: v };
+        return {
+          u: sample(field && field.u, gx, gy),
+          v: sample(field && field.v, gx, gy)
+        };
       }
 
       function windField() {
@@ -5170,8 +5162,9 @@
 
       function hasLayerData(key) {
         if (key === "none") return true;
+        if (key === "rain" && activeModel === "iconeu" && catalog[currentIndex]?.leadHours === 0) return false;
         if (isDiagnostic925(key)) {
-          if (activeModel !== "icon2i" || !window.MeteoDiagnostics) return false;
+          if (!window.MeteoDiagnostics || catalog[currentIndex]?.upper === false) return false;
           if (upperIndex !== currentIndex) return true;
           const level = diagnosticLevel925(key);
           return Boolean(level && level.u && level.v && (key !== "tadv925" || level.t));
@@ -5182,15 +5175,18 @@
           const livello = upperLevelData(key);
           if (livello && !livello.tAnom) return false;
         }
-        if (usesUpperData(key)) return activeModel === "icon2i";
+        if (usesUpperData(key)) {
+          if (key === "t850_anom" && activeModel === "iconeu" && catalog[currentIndex]?.anomaly !== true) return false;
+          return catalog[currentIndex]?.upper !== false;
+        }
         // I campi temporaleschi non stanno nel file del passo ma nel proprio,
         // quindi cercarli in currentData li dichiarava sempre assenti. La
         // disponibilita' la dice il catalogo, che sa se quel file e' stato
         // scritto per quella scadenza.
         if (usesStormData(key)) {
-          if (activeModel !== "icon2i") return false;
           const item = catalog[currentIndex];
-          return !(item && item.storm === false);
+          return Boolean(item && item.storm !== false &&
+            (activeModel === "icon2i" || item.stormFields?.includes(stormFieldName(key))));
         }
         if (usesProbData(key)) return Boolean(probGrid(key));
         if (usesProfileData(key)) return Boolean(profileGrid(key));
@@ -5202,6 +5198,9 @@
 
       function unavailableLayerMessage(key) {
         const meta = currentData && currentData.meta ? currentData.meta : {};
+        if (key === "rain" && activeModel === "iconeu" && catalog[currentIndex]?.leadHours === 0) {
+          return "Al tempo iniziale ICON-EU non c’è un accumulo sulle 3 ore precedenti.";
+        }
         if (isDiagnostic925(key)) {
           return "Diagnostica a 925 hPa non disponibile per questa scadenza.";
         }
@@ -5233,7 +5232,7 @@
         }
         if (usesStormData(key)) {
           return "Diagnostica dei temporali non disponibile per questa "
-            + "scadenza: manca LPI nel run ICON-2I";
+            + "scadenza: il campo non è pubblicato per " + MODEL_INFO[activeModel].label;
         }
         return "Campo non disponibile per questo passo";
       }
@@ -5282,7 +5281,13 @@
         const info = LAYER_INFO[key];
         if (!info) return info;
         const level = selectedPressureLevel(key);
-        if (level === "surface") return info;
+        if (level === "surface") {
+          if (key === "rain" && currentData?.meta?.rainWindowHours) {
+            const hours = currentData.meta.rainWindowHours;
+            return { ...info, label: "Precipitazione in " + hours + " h", unit: "mm/" + hours + " h" };
+          }
+          return info;
+        }
         const label = key === "temp"
           ? "Temperatura a " + level + " hPa"
           : key === "wind"
@@ -5293,13 +5298,9 @@
         return {
           ...info,
           label: label,
-          note: key === "temp"
-            ? "Temperatura ICON‑2I sul livello barico selezionato."
-            : key === "wind"
-              ? "Intensità del vento ICON‑2I sul livello barico selezionato."
-              : key === "rh"
-                ? "Umidità relativa ricavata da temperatura e umidità specifica ICON‑2I al livello selezionato."
-                : info.note
+          note: ["temp", "wind", "rh"].includes(key)
+            ? MODEL_INFO[activeModel].label + " · livello barico selezionato; non corrisponde a una quota fissa."
+            : info.note
         };
       }
 
@@ -5650,10 +5651,11 @@
       function extraKey(index,kind) {
         const item = catalog[index];
         const hour = item.hour !== undefined ? item.hour : item.leadHours;
-        return MODEL_INFO[activeModel].directory + "/" + kind + "_" + hour + ".json.gz";
+        const path = item[kind + "File"] || kind + "_" + hour + ".json.gz";
+        return MODEL_INFO[activeModel].directory + "/" + path;
       }
       function fetchExtra(index,kind) {
-        if (kind === "storm" && catalog[index].storm === false) return Promise.resolve(null);
+        if (!catalog[index] || catalog[index][kind] === false) return Promise.resolve(null);
         const key = extraKey(index,kind);
         return extraResources.load(key,function() {
           return fetchJsonResource(key).then(function(data) { if(kind === "upper") compactUpperData(data); return data; });
@@ -5661,16 +5663,20 @@
       }
       function activeExtraKind() { return usesUpperData(activeLayer) ? "upper" : usesStormData(activeLayer) ? "storm" : null; }
       const prefetchFailures = new Map();
-      async function prefetchStep(index) {
+      async function prefetchStep(index, sequence) {
         try {
           await fetchStep(index);
+          if (sequence !== catalog) return;
           const kind = activeExtraKind(); if (kind) await fetchExtra(index,kind);
+          if (sequence !== catalog) return;
           trimMobileSteps(currentIndex);
           updateBufferUi(); scheduleFrameWarmup();
-        } catch (_) { prefetchFailures.set(index,Date.now()); updateBufferUi(); }
+        } catch (_) {
+          if (sequence === catalog) { prefetchFailures.set(index, Date.now()); updateBufferUi(); }
+        }
       }
       let explicitLoadInFlight = false;
-      let backgroundPrefetchToken = 0;
+      let modelSwitchInFlight = false;
       let prefetchActive = 0;
       const prefetchPending = new Set();
       function scheduleIdle(fn) {
@@ -5680,7 +5686,7 @@
       // Una scadenza decodificata contiene più griglie Float32. Sul telefono
       // manteniamo in RAM l’ora visibile e le due adiacenti per lato.
       function trimMobileSteps(center) {
-        if (!isMobile()) return;
+        if (!isMobile() && activeModel !== "iconeu") return;
         for (const index of stepCache.keys()) {
           if (Math.abs(index - center) <= 2 || explicitLoadInFlight) continue;
           stepCache.delete(index);
@@ -5691,24 +5697,27 @@
         }
       }
       function prefetchWholeRun(fromIndex) {
-        if (document.hidden || explicitLoadInFlight || deferredSliderIndex !== null) return;
+        if (document.hidden || modelSwitchInFlight || explicitLoadInFlight || deferredSliderIndex !== null) return;
         trimMobileSteps(fromIndex);
-        const mobile = isMobile();
-        const limit = mobile || navigator.connection?.saveData ? 1 : 3;
+        const limited = isMobile() || activeModel === "iconeu" || navigator.connection?.saveData;
+        const limit = limited ? 1 : 3;
         const kind = activeExtraKind();
-        const order = catalog.map((_,i)=>i).filter(i => (!mobile || Math.abs(i - fromIndex) <= 2) && !prefetchPending.has(i) && (!prefetchFailures.has(i) || Date.now()-prefetchFailures.get(i)>30000) &&
-          (!stepCache.has(i) || (kind && !extraResources.has(extraKey(i,kind)) && !(kind === "storm" && catalog[i].storm === false))))
+        const sequence = catalog;
+        const queueKey = i => activeModel + ":" + i;
+        const order = catalog.map((_,i)=>i).filter(i => (!limited || Math.abs(i - fromIndex) <= 2) && !prefetchPending.has(queueKey(i)) && (!prefetchFailures.has(i) || Date.now()-prefetchFailures.get(i)>30000) &&
+          (!stepCache.has(i) || (kind && !extraResources.has(extraKey(i,kind)) && catalog[i][kind] !== false)))
           .sort((a,b)=>Math.abs(a-fromIndex)-Math.abs(b-fromIndex));
         while (prefetchActive < limit && order.length) {
-          const index = order.shift(); prefetchPending.add(index); prefetchActive++;
-          prefetchStep(index).finally(function() { prefetchPending.delete(index); prefetchActive--; });
+          const index = order.shift(), key = queueKey(index);
+          prefetchPending.add(key); prefetchActive++;
+          prefetchStep(index, sequence).finally(function() { prefetchPending.delete(key); prefetchActive--; });
         }
       }
       // Fixed pump: scrubbing reprioritises the next free slot without duplicating requests.
       setInterval(function() { if (!document.hidden && catalog.length) prefetchWholeRun(currentIndex); },600);
       function stepReady(index, kind) {
         return stepCache.has(index) && (!kind || extraResources.has(extraKey(index, kind))
-          || (kind === "storm" && catalog[index].storm === false));
+          || catalog[index]?.[kind] === false);
       }
       function updateBufferUi() {
         const el = document.getElementById("timeline-buffer");
@@ -5762,42 +5771,45 @@
       window.addEventListener("resize", function () { diradaGiorniTimeline(); });
 
 
-      async function loadCatalog(silentFailure) {
+      async function requestModelCatalog(model) {
+        // Il ramo dati EU aggiorna anche il riferimento a un run immutabile.
+        // Soltanto il catalogo viene rivalidato; le griglie possono restare in cache.
+        const response = await fetch(MODEL_INFO[model].directory + "/catalog.json", {
+          cache: "no-cache", signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(15000) : undefined
+        });
+        if (!response.ok) throw new Error("Catalogo non disponibile: " + model);
+        const items = await response.json();
+        if (!Array.isArray(items) || !items.length || items.some(item =>
+          !parseCatalogDate(item) || typeof item.file !== "string" ||
+          !/^[a-zA-Z0-9_./-]+\.bin\.gz$/.test(item.file) || item.file.includes("..")
+        )) throw new Error("Catalogo non valido: " + model);
+        return items;
+      }
+
+      function closestModelStep(items, instant) {
+        return items.reduce((best, item, index) =>
+          Math.abs(parseCatalogDate(item) - instant) <
+          Math.abs(parseCatalogDate(items[best]) - instant) ? index : best, 0);
+      }
+
+      function modelTimelineUi() {
+        buildTimelineDays();
+        ui.slider.min = 0;
+        ui.slider.max = Math.max(catalog.length - 1, 0);
+        ui.slider.value = String(currentIndex);
+        updateBufferUi();
+      }
+
+      async function loadCatalog() {
         try {
-          const model = MODEL_INFO[activeModel];
-          showLoading("Lettura del catalogo " + model.label + "…");
-          const response = await fetch(model.directory + "/catalog.json?t=" + Date.now());
-          if (!response.ok) throw new Error("Catalogo non disponibile");
-          catalog = await response.json();
-          if (!Array.isArray(catalog) || catalog.length === 0) throw new Error("Catalogo vuoto");
-
-          stepResources.clear(); extraResources.clear(); weatherFrames.clear(); prefetchFailures.clear();
-          buildTimelineDays(); updateBufferUi();
-          ui.slider.max = Math.max(catalog.length - 1, 0);
-          ui.slider.min = 0;
-
-          let bestIndex = 0;
-          let minimumDifference = Infinity;
-          const now = Date.now();
-
-          catalog.forEach(function (item, index) {
-            const date = parseCatalogDate(item);
-            if (!date) return;
-            const difference = Math.abs(now - date.getTime());
-            if (difference < minimumDifference) {
-              minimumDifference = difference;
-              bestIndex = index;
-            }
-          });
-
-          ui.slider.value = String(bestIndex);
-          const loaded = await loadStep(bestIndex);
-          if (!loaded) throw new Error("Passo iniziale non disponibile");
-          return true;
+          showLoading("Lettura del catalogo " + MODEL_INFO[activeModel].label + "…");
+          catalog = await requestModelCatalog(activeModel);
+          modelTimelineUi();
+          return Boolean(await loadStep(closestModelStep(catalog, Date.now())));
         } catch (error) {
           console.error(error);
           hideLoading();
-          if (!silentFailure) toast("Impossibile caricare il catalogo del modello");
+          toast("Impossibile caricare il catalogo del modello");
           return false;
         }
       }
@@ -5808,65 +5820,80 @@
           const selected = button.dataset.model === activeModel;
           button.classList.toggle("active", selected);
           button.setAttribute("aria-pressed", selected ? "true" : "false");
+          button.disabled = modelSwitchInFlight;
         });
+        document.getElementById("model-context-detail").textContent = model.context;
         ui.brandSubtitle.textContent = model.subtitle;
         ui.drawerSubtitle.textContent = model.drawer;
         ui.scientificNote.textContent = model.attribution +
           " Singolo run deterministico: inizializzazione e validità sono dichiarate. Campi derivati, score e classi diagnostiche non sono osservazioni né probabilità calibrate. Le letture puntuali usano l'interpolazione selezionata; il prodotto non sostituisce allerte o bollettini ufficiali.";
       }
 
-      async function setModel(nextModel) {
-        if (!MODEL_INFO[nextModel] || nextModel === activeModel) {
-          closeDrawerOnMobile();
-          return;
-        }
-
-        const previous = {
-          model: activeModel,
-          catalog: catalog,
-          data: currentData,
-          index: currentIndex
-        };
-
-        if (isPlaying) setPlaying(false);
-        stopParticles();
-        showFronts = false;
-        activeModel = nextModel;
-        if (nextModel !== "icon2i") selectedLevel = "surface";
-        catalog = [];
-        currentData = null;
-        currentIndex = 0;
-        stepResources.clear(); extraResources.clear(); weatherFrames.clear();
-        upperData = null;
-        stormData = null;
-        stormIndex = -1;
-        upperIndex = -1;
-        if (usesUpperData(activeLayer) && nextModel !== "icon2i") {
-          activeLayer = "temp";
-          selectedLevel = "surface";
-        }
+      async function setModel(nextModel, options) {
+        if (!MODEL_INFO[nextModel] || modelSwitchInFlight || nextModel === activeModel) return false;
+        const keepTime = parseCatalogDate(catalog[currentIndex])?.getTime() ?? Date.now();
+        modelSwitchInFlight = true;
+        setPlaying(false);
         updateModelUi();
-        updateLayerUi();
+        showLoading("Lettura del catalogo " + MODEL_INFO[nextModel].label + "…");
+        try {
+          const nextCatalog = await requestModelCatalog(nextModel);
+          const nextIndex = closestModelStep(nextCatalog, keepTime);
+          const row = nextCatalog[nextIndex];
+          const next = await requestPreparedStep(MODEL_INFO[nextModel].directory + "/" + row.file);
+          if (!next?.meta || !next.temp ||
+              (row.runTime && Date.parse(row.runTime) !== Date.parse(next.meta.runTime)) ||
+              (row.validTime && Date.parse(row.validTime) !== Date.parse(next.meta.validTime))) {
+            throw new Error("Scadenza incoerente con il catalogo");
+          }
 
-        const loaded = await loadCatalog(true);
-        if (!loaded) {
-          activeModel = previous.model;
-          catalog = previous.catalog;
-          currentData = previous.data;
-          currentIndex = previous.index;
-          stepResources.clear(); extraResources.clear(); weatherFrames.clear();
-          updateModelUi();
-          updateTimeUi();
-          updateLayerUi();
-          updateBulletinUi();
-          updateLegend();
-          renderWeather();
-          updateIsobars();
-          requestVectorRender();
-          toast(MODEL_INFO[nextModel].label + " non è ancora disponibile");
+          // Non applichiamo nulla prima di avere un primo campo valido: anche
+          // con il feed EU irraggiungibile restano visibili modello e ora attuali.
+          ++loadingToken; ++weatherFrameEpoch; ++rasterPublishToken; ++rasterRenderToken;
+          pendingSliderIndex = deferredSliderIndex = null;
+          pendingRasterCallback = pendingRenderReady = null;
+          lastRasterSignature = "";
+          explicitLoadInFlight = false;
+          if (weatherView !== "forecast") setWeatherView("forecast");
+          stopParticles();
+          modelRasterPending = Boolean(map?.getLayer("weather-layer"));
+          if (modelRasterPending) map.setLayoutProperty("weather-layer", "visibility", "none");
+          activeModel = nextModel;
+          catalog = nextCatalog;
+          currentData = next;
+          currentIndex = nextIndex;
+          stepResources.clear(); extraResources.clear(); weatherFrames.clear(); prefetchFailures.clear();
+          cacheStep(nextIndex, next);
+          upperData = stormData = null;
+          upperIndex = stormIndex = -1;
+          expertBulletinPromise = null;
+          showFusion = activeModel === "icon2i" && showFusion;
+          if (!frontsAvailable()) showFronts = false;
+          if (!hasLayerData(activeLayer)) {
+            selectedLevel = "surface";
+            // Se manca solo l'anomalia, conserva la carta termica in quota.
+            activeLayer = activeLayer === "t850_anom" && hasLayerData("t850") ? "t850" : "temp";
+            toast("Campo non disponibile in " + MODEL_INFO[nextModel].label);
+          }
+          refreshModelDomain();
+          if (selectedPoint && !pointFromCoordinates(selectedPoint.lng, selectedPoint.lat)) closeReadout();
+          modelTimelineUi();
+          updateTimeUi(); updateLayerUi(); updateBulletinUi(); updateLegend();
+          renderWeather(); updateIsobars(); updateMapPresentation(); updateStationMarkers();
+          if (activeExtraKind() === "upper") requestUpperData();
+          if (activeExtraKind() === "storm") requestStormData();
+          if (showParticles) startParticles();
+          requestVectorRender(); refreshSelectedPoint(); scheduleFrameWarmup();
+          if (!options?.initial) closeDrawerOnMobile();
+          return true;
+        } catch (error) {
+          console.error(error);
+          toast(MODEL_INFO[nextModel].label + " non disponibile: mantengo la carta attuale");
+          return false;
+        } finally {
+          modelSwitchInFlight = false;
+          updateModelUi(); hideLoading();
         }
-
-        closeDrawerOnMobile();
       }
 
       // Trascinare la barra genera piu' eventi "input" nativi di quanti
@@ -5892,7 +5919,7 @@
       }
 
       async function loadStep(index) {
-        if (!catalog[index]) return;
+        if (!catalog[index] || modelSwitchInFlight) return;
 
         const token = ++loadingToken;
         ++rasterPublishToken; ++rasterRenderToken; pendingRasterCallback = null; lastRasterSignature = "";
@@ -5955,7 +5982,7 @@
         ui.leadLabel.textContent = lead === null ? "--" : "+" + lead + " h";
         ui.leadLabel.title = "Scadenza: ore dall'inizializzazione del run";
         // La stessa cosa, in una riga sola, per l'intestazione del telefono.
-        ui.brandMeta.textContent = formatRun(item);
+        ui.brandMeta.textContent = MODEL_INFO[activeModel].label + " · " + formatRun(item).replace(/^Run /, "");
         ui.brandMeta.classList.toggle(
           "stale", ui.runValue.classList.contains("stale")
         );
@@ -5974,18 +6001,17 @@
 
       function updateReliefShading() {
         if (!mapLoaded || !map.getLayer("terrain-detail")) return;
-        // Il fondo e' sempre chiaro, quindi il rilievo si legge in un modo
-        // solo: scurendo i versanti in ombra. La taratura invertita serviva al
-        // fondo scuro, che non esiste piu'.
+        // In 3D la luce è tenue: il volume è geometrico, il colore del
+        // campo non deve diventare più scuro soltanto perché sale di quota.
         map.setPaintProperty(
           "terrain-detail", "hillshade-illumination-direction", RELIEF_ILLUMINATION
         );
         map.setPaintProperty("terrain-detail", "hillshade-shadow-color",
-          "rgba(28,36,48,0.4)");
+          "rgba(10,24,36,0.38)");
         map.setPaintProperty("terrain-detail", "hillshade-highlight-color",
-          "rgba(255,250,238,0.18)");
+          "rgba(251,243,216,0.21)");
         map.setPaintProperty("terrain-detail", "hillshade-accent-color",
-          "rgba(65,70,68,0.18)");
+          "rgba(32,44,55,0.16)");
         updateSkyPalette();
       }
 
@@ -6085,6 +6111,23 @@
       // ICON-2I; ora il WMS coincide esattamente con le 761 x 761 celle del
       // modello pubblicate dalla pipeline.
       const MODEL_DOMAIN = { west: 3.0, south: 33.7, east: 22.0, north: 48.9 };
+      function forecastDomain() {
+        const meta = currentData?.meta;
+        if (activeModel !== "iconeu" || !meta) return MODEL_DOMAIN;
+        return { west: meta.lo1, south: meta.la1 - (meta.ny - 1) * meta.dy,
+          east: meta.lo1 + (meta.nx - 1) * meta.dx, north: meta.la1 };
+      }
+
+      function refreshModelDomain() {
+        if (!map || !mapLoaded) return;
+        for (const [name, data] of [["model-mask", generateModelMask()],
+                                    ["model-edge", generateModelEdge()], ["graticule", generateGraticule()]]) {
+          map.getSource(name)?.setData(data);
+        }
+        aggiornaVeloModello();
+        vistaMossa = false;
+        lockMapToModelDomain(true);
+      }
 
       // L'OSSERVATO non ha lo stesso dominio del PREVISTO, e per questo non
       // e' piu' lo stesso oggetto: erano la stessa costante, ed e' il motivo
@@ -10412,6 +10455,16 @@
       async function updateBulletinUi(force) {
         if (!ui.bulletinContent) return;
         if (!force && !ui.bulletinCard.classList.contains("open")) return;
+        if (activeModel === "iconeu") {
+          ++bulletinRequestToken;
+          ui.bulletinKicker.textContent = "Bollettino · ICON-2I";
+          ui.bulletinTitle.textContent = "Disponibile con ICON-2I";
+          ui.bulletinValidity.textContent = "Non incluso nella carta europea";
+          ui.bulletinStatus.textContent = "Cambia modello per consultarlo";
+          ui.bulletinDisclaimer.textContent = "";
+          ui.bulletinContent.textContent = "Le letture puntuali sulla mappa restano disponibili per ICON-EU.";
+          return;
+        }
         const token = ++bulletinRequestToken;
         ui.bulletinContent.replaceChildren();
 
@@ -10515,16 +10568,14 @@
 
       function makeLegendGradient(info) {
         const stops = info.stops;
-        const minimum = stops[0].v;
-        const maximum = stops[stops.length - 1].v;
         const parts = [];
 
         for (let index = 0; index < stops.length; index += 1) {
           const current = stops[index];
           const next = stops[index + 1];
-          const start = ((current.v - minimum) / (maximum - minimum)) * 100;
-          const end = next ? ((next.v - minimum) / (maximum - minimum)) * 100 : 100;
-          const alpha = current.a === undefined ? 1 : Math.max(current.a, 0.9);
+          const start = posizioneLegenda(current.v, info);
+          const end = next ? posizioneLegenda(next.v, info) : 100;
+          const alpha = current.a === undefined ? 1 : (info.legendAlpha ? current.a : Math.max(current.a, 0.9));
 
           if (info.discrete) {
             parts.push(rgba(current.c, alpha) + " " + start + "%");
@@ -10545,7 +10596,23 @@
           return;
         }
         const info = activeLayerInfo(activeLayer);
-        const science = activeLayerScience(activeLayer);
+        const details = activeLayerScience(activeLayer);
+        const science = activeModel === "iconeu" ? {
+          ...details,
+          nature: details.nature.replace(/ICON[-‑]2I/g, "ICON-EU"),
+          method: activeLayer === "rain" ? "Differenza fra due accumuli TOT_PREC dello stesso run"
+            : details.method.replace(/ICON[-‑]2I/g, "ICON-EU"),
+          scale: usesUpperData(activeLayer) ? "Carta ICON-EU su griglia a 0,25°"
+            : activeLayer === "snow_level" ? "Carta ICON-EU su griglia a 0,5°" : MODEL_INFO[activeModel].gridLabel,
+          ...(activeLayer === "snow_level" ? {
+            nature: "Limite delle nevicate ICON-EU del DWD",
+            method: "Campo DWD SNOWLMT, in metri sul livello del mare",
+            limit: "Non è lo zero termico e non è una misura della quota neve osservata."
+          } : activeLayer === "freezing_level" ? {
+            nature: "Quota dello zero termico ICON-EU del DWD",
+            method: "Campo DWD HZEROCL, in metri sul livello del mare"
+          } : {})
+        } : details;
         const minimum = info.stops[0].v;
         const maximum = info.stops[info.stops.length - 1].v;
 
@@ -10553,14 +10620,15 @@
         ui.legendUnit.textContent = info.unit;
         const unitSeparator = String(info.unit || "").startsWith("/") ? "" : " ";
         ui.legendRange.textContent = minimum + " → ≥ " + maximum + unitSeparator + info.unit;
-        ui.legendBar.style.background = makeLegendGradient(info);
+        ui.legendBar.style.backgroundImage = makeLegendGradient(info);
+        ui.legendBar.style.backgroundColor = info.legendAlpha ? MAP_LAND : "";
         // Ogni valore porta anche la sua posizione sulla scala (--pos), per
         // chi lo vuole proprio sotto il suo colore e non a spazi uguali.
         // Un valore troppo vicino al precedente si marca "am-vicino": su una
         // striscia stretta i due numeri si accavallerebbero.
         let ultimaPos = -100;
         ui.legendTicks.innerHTML = info.ticks.map(function (tick) {
-          const pos = Math.max(0, Math.min(100, (tick - minimum) / (maximum - minimum || 1) * 100));
+          const pos = posizioneLegenda(tick, info);
           const sposta = pos < 4 ? "0%" : (pos > 96 ? "-100%" : "-50%");
           // Ingombro del numero in percentuale della striscia (circa 2,2 %
           // a cifra): due numeri si accavallano quando il bordo sinistro
@@ -10576,6 +10644,14 @@
         ui.legendNote.textContent = activeLayer === "rain" && currentData && currentData.meta.rainAccumulation === "from-run"
           ? "Accumulo totale dall'inizio del run, suddiviso in soglie pluviometriche nette."
           : info.note;
+        if (activeModel === "iconeu" && activeLayer === "snow_level") {
+          ui.legendNote.textContent = "Limite delle nevicate stimato dal DWD, in metri sul livello del mare.";
+        }
+        if (activeModel === "iconeu" && activeLayer === "rain" && currentData?.meta?.rainWindowHours) {
+          ui.legendNote.textContent = hasLayerData("rain")
+            ? "Accumulo nei " + currentData.meta.rainWindowHours + " h precedenti la validità."
+            : unavailableLayerMessage("rain");
+        }
         if (isDiagnostic925(activeLayer) && upperIndex === currentIndex && !upperFieldArray(activeLayer)) {
           ui.legendNote.textContent = unavailableLayerMessage(activeLayer);
         }
@@ -10603,7 +10679,7 @@
         });
 
         const levelRelevant = ["temp", "wind", "rh"].includes(activeLayer);
-        const levelAvailable = activeModel === "icon2i";
+        const levelAvailable = catalog[currentIndex]?.upper !== false;
         ui.levelPicker.classList.toggle("disabled", !levelRelevant || !levelAvailable);
         ui.levelSelect.disabled = !levelRelevant || !levelAvailable;
         ui.levelSelect.value = selectedLevel;
@@ -10711,7 +10787,6 @@
         showStations = false;
         showFronts = false;
         showSatelliteClouds = false;
-        showTerrain = false;
         showGraticule = false;
         stopParticles();
         vectorContext.clearRect(0, 0, window.innerWidth, window.innerHeight);
@@ -10933,9 +11008,9 @@
       function setLevel(nextLevel) {
         ++loadingToken; weatherFrameEpoch++; lastRasterSignature = "";
         if (!["surface", "925", "850"].includes(nextLevel)) return;
-        if (activeModel !== "icon2i" && nextLevel !== "surface") {
+        if (catalog[currentIndex]?.upper === false && nextLevel !== "surface") {
           selectedLevel = "surface";
-          toast("Le quote 925/850 hPa sono disponibili con ICON‑2I");
+          toast("Le quote 925/850 hPa non sono disponibili per questa scadenza");
           updateLayerUi();
           return;
         }
@@ -11221,6 +11296,7 @@
           renderWeather();
         } else if (name === "satellite") {
           showSatellite = !showSatellite;
+          updateMapPresentation();
           updateSatelliteBase();
           updateReliefShading();
         } else if (name === "threed") {
@@ -11273,6 +11349,9 @@
         // il messaggio, e sbiadirli renderebbe indistinguibili le classi.
         const paperWash = synopticChart ? (info.categorical ? 0.5 : 0.34) : 1;
         const baseOpacity = info.opacity * terrainBlend * paperWash;
+        const valle = !synopticChart && !showSatellite && showTerrain && !show3D
+          && selectedPressureLevel(activeLayer) === "surface"
+          && ["temp", "feels", "wetbulb", "wind", "gust"].includes(activeLayer);
         // Sull'ortofoto il velo del campo si alleggerisce avvicinandosi. A scala
         // sinottica il colore e' l'informazione, quindi resta pieno; zoomando su
         // una zona si vuole invece riconoscere il terreno sotto, e un campo che
@@ -11292,7 +11371,9 @@
                 7, baseOpacity,
                 10.5, Math.max(baseOpacity * (info.categorical ? 0.55 : 0.4), 0.26)
               ]
-            : baseOpacity
+            : valle
+              ? ["interpolate", ["linear"], ["zoom"], 6, baseOpacity, 10, baseOpacity * 0.86]
+              : baseOpacity
         );
 
         map.triggerRepaint();
@@ -11400,6 +11481,10 @@
         try {
           const dissolvenza = preparaDissolvenza();
           source.updateImage({ url: url, coordinates: coordinates });
+          if (modelRasterPending && activeLayer !== "none") {
+            map.setLayoutProperty("weather-layer", "visibility", "visible");
+            modelRasterPending = false;
+          }
           ricordaRaster(url, coordinates);
           if (dissolvenza) avviaDissolvenza(dissolvenza);
           if (rasterObjectUrl) {
@@ -11534,63 +11619,6 @@
         return Math.max(4, Math.min(DEM_MAX_ZOOM, Math.round(ideal)));
       }
 
-      async function buildTerrainSampler(west, east, south, north, width) {
-        let zoom = demZoomFor(west, east, width);
-        let x0, x1, y0, y1;
-        for (; zoom >= 4; zoom -= 1) {
-          const scale = Math.pow(2, zoom);
-          x0 = Math.floor((west + 180) / 360 * scale);
-          x1 = Math.floor((east + 180) / 360 * scale);
-          y0 = Math.floor(mercatorPixelY(north, scale));
-          y1 = Math.floor(mercatorPixelY(south, scale));
-          if ((x1 - x0 + 1) * (y1 - y0 + 1) <= DEM_TILE_BUDGET) break;
-        }
-        const columns = x1 - x0 + 1;
-        const rows = y1 - y0 + 1;
-        const requests = [];
-        for (let ty = y0; ty <= y1; ty += 1) {
-          for (let tx = x0; tx <= x1; tx += 1) {
-            requests.push(demTileHeights(zoom, tx, ty));
-          }
-        }
-        const tiles = await Promise.all(requests);
-        if (tiles.every(function (tile) { return tile === null; })) return null;
-
-        const scale = Math.pow(2, zoom);
-        const mosaicWidth = columns * DEM_TILE_PIXELS;
-        const originX = x0 * DEM_TILE_PIXELS;
-        const originY = y0 * DEM_TILE_PIXELS;
-        const at = function (px, py) {
-          const ix = Math.floor(px), iy = Math.floor(py);
-          if (ix < 0 || iy < 0 || ix >= mosaicWidth || iy >= rows * DEM_TILE_PIXELS) {
-            return NaN;
-          }
-          const tile = tiles[
-            Math.floor(iy / DEM_TILE_PIXELS) * columns
-            + Math.floor(ix / DEM_TILE_PIXELS)
-          ];
-          if (!tile) return NaN;
-          return tile[(iy % DEM_TILE_PIXELS) * DEM_TILE_PIXELS + (ix % DEM_TILE_PIXELS)];
-        };
-        return {
-          zoom: zoom,
-          metresPerPixel: 40075017 / (scale * DEM_TILE_PIXELS),
-          heightAt: function (longitude, latitude) {
-            const px = (longitude + 180) / 360 * scale * DEM_TILE_PIXELS - originX;
-            const py = mercatorPixelY(latitude, scale) * DEM_TILE_PIXELS - originY;
-            const fx = px - Math.floor(px), fy = py - Math.floor(py);
-            const a = at(px, py), b = at(px + 1, py);
-            const c = at(px, py + 1), d = at(px + 1, py + 1);
-            if (!Number.isFinite(a)) return NaN;
-            const top = a + (Number.isFinite(b) ? (b - a) * fx : 0);
-            const bottom = Number.isFinite(c)
-              ? c + (Number.isFinite(d) ? (d - c) * fx : 0)
-              : top;
-            return top + (bottom - top) * fy;
-          }
-        };
-      }
-
       // ---- CORREZIONE DI QUOTA ---------------------------------------------
       //
       // La quota vera non e' piu' un mosaico legato al riquadro del raster.
@@ -11687,8 +11715,8 @@
       // dal campo per pixel del raster ma devono dire la stessa cosa.
       function elevationPairAt(longitude, latitude) {
         const terrain = localDownscalingCache && localDownscalingCache.terrain;
-        if (!currentData || !terrain
-            || terrain.runTime !== currentData.meta.runTime) return null;
+        if (!currentData || !terrain || localDownscalingCache.directory !== MODEL_INFO[activeModel].directory ||
+            terrain.runTime !== currentData.meta.runTime) return null;
         const trueHeight = terrainHeightAt(longitude, latitude);
         if (!Number.isFinite(trueHeight)) return null;
         const meta = currentData.meta;
@@ -11720,7 +11748,7 @@
           geometry.width, geometry.height,
           geometry.leftLongitude.toFixed(4), geometry.rightLongitude.toFixed(4),
           geometry.topMercator.toFixed(6), geometry.bottomMercator.toFixed(6),
-          terrainCoverageStamp, meta.runTime
+          terrainCoverageStamp, activeModel, meta.runTime
         ].join("|");
         if (terrainFieldCache && terrainFieldCache.key === key) {
           return terrainFieldCache;
@@ -11826,18 +11854,11 @@
       // campo le avrebbe spostate con la legge della temperatura.
       function elevationCorrectionKind() {
         const payload = profilePayload();
-        if (selectedLevel !== "surface" || !payload) return "";
+        if (selectedLevel !== "surface" || !Array.isArray(payload?.z) || !Array.isArray(payload?.t)) return "";
         // Temperatura percepita e bulbo bagnato si disegnano dal loro campo,
         // non dal profilo: spostarli in quota con la legge della temperatura
         // sarebbe una correzione su una grandezza che non la segue.
         if (activeLayer === "temp") return "temp";
-        // Vento e raffica si spostano in quota solo se il profilo porta anche
-        // il vento. La raffica e' la stessa velocita' del vento vista al suo
-        // massimo nell'intervallo, quindi la vetta vera che sporge in un flusso
-        // piu' veloce la riguarda esattamente come la media.
-        if ((activeLayer === "wind" || activeLayer === "gust") && payload.wind) {
-          return "wind";
-        }
         return "";
       }
 
@@ -11845,99 +11866,87 @@
         return elevationCorrectionKind() !== "";
       }
 
-      // Temperatura del profilo del modello alla quota richiesta. Fra i livelli
-      // si interpola, oltre si prolunga il gradiente del segmento estremo: e'
-      // la stessa funzione che la pipeline usa in Python, e deve restare tale.
-      function profileTemperature(profile, gx, gy, metres) {
-        const sampleLevel = function (list, index) {
-          return sampleBilinear(
-            getGrid(list[index]), gx, gy, profile.nx, profile.ny
-          );
-        };
-        const z0 = sampleLevel(profile.z, 0), t0 = sampleLevel(profile.t, 0);
-        const z1 = sampleLevel(profile.z, 1), t1 = sampleLevel(profile.t, 1);
-        if (!Number.isFinite(z0) || !Number.isFinite(z1)) return NaN;
-        let low = z0, high = z1, lowT = t0, highT = t1;
-        if (metres >= z1) {
-          const z2 = sampleLevel(profile.z, 2), t2 = sampleLevel(profile.t, 2);
-          if (Number.isFinite(z2)) { low = z1; high = z2; lowT = t1; highT = t2; }
+      // Il profilo parte dalla T2m nativa a 2 m sopra il suolo del modello.
+      // Si usano solo livelli atmosferici ordinati e fisicamente plausibili;
+      // non si prolunga un'inversione al di sotto del suolo o sopra il profilo.
+      function profileTemperature(profile, gx, gy, metres, modelScreenHeight, modelTemperature) {
+        if (!profile || !Array.isArray(profile.z) || !Array.isArray(profile.t)
+            || !Number.isInteger(profile.nx) || !Number.isInteger(profile.ny)
+            || gx < 0 || gy < 0 || gx > profile.nx - 1 || gy > profile.ny - 1
+            || metres < modelScreenHeight || !Number.isFinite(modelTemperature)) return NaN;
+        let z0 = modelScreenHeight, t0 = modelTemperature;
+        for (let i = 0; i < Math.min(profile.z.length, profile.t.length); i++) {
+          const z = sampleBilinear(getGrid(profile.z[i]), gx, gy, profile.nx, profile.ny);
+          const t = sampleBilinear(getGrid(profile.t[i]), gx, gy, profile.nx, profile.ny);
+          if (!Number.isFinite(z) || !Number.isFinite(t) || z <= modelScreenHeight + 30) continue;
+          const span = z - z0;
+          // Sopra/sotto questa fascia non abbiamo risoluzione verticale per
+          // attribuire al pendio un gradiente così forte (o un salto mancante).
+          if (span < 30 || span > 1650) return NaN;
+          const slope = (t - t0) / span;
+          if (slope < -0.012 || slope > 0.016) return NaN;
+          if (metres <= z) return t0 + slope * (metres - z0);
+          z0 = z;
+          t0 = t;
         }
-        const span = high - low;
-        if (!(Math.abs(span) > 1)) return lowT;
-        return lowT + (highT - lowT) / span * (metres - low);
+        return NaN;
       }
 
-      // Fattore con cui il vento del modello va riportato sulla quota vera.
-      //
-      // Stesso ragionamento della temperatura, e stessa assenza di parametri
-      // liberi: al Gran Sasso il modello calcola il vento a 10 m sopra i suoi
-      // 2078 m, non sopra i 2912 veri, e la vetta vera sporge di 834 m in un
-      // flusso piu' veloce. Misurato sul run: fra 925 e 850 hPa, cioe' su 695
-      // m, il vento del modello cambia di 5,6 km/h in mediana -- il 37% del
-      // vento tipico -- con punte oltre 11 al novantesimo percentile.
-      //
-      // Si usa il RAPPORTO fra il vento del profilo alle due quote, non la
-      // differenza: il rapporto e' adimensionale e cancella a primo ordine lo
-      // scarto fra il vento a 10 m, che sente l'attrito del suolo, e quello
-      // dell'aria libera. Sommare una differenza li' confonderebbe.
-      function windElevationFactor(profile, trueHeight, modelHeight,
-                                   longitude, latitude) {
-        const WIND_ELEVATION_LIMITS = [0.5, 2.0];
-        if (!profile || !profile.wind) return 1;
-        if (!Number.isFinite(trueHeight) || !Number.isFinite(modelHeight)) return 1;
-        const delta = trueHeight - modelHeight;
-        if (!(Math.abs(delta) > 0.5) || Math.abs(delta) > 2500) return 1;
-        const px = (longitude - profile.lo1) / profile.dx;
-        const py = (profile.la1 - latitude) / profile.dy;
-        const speedAt = function (metres) {
-          const u = profileVectorAt(profile.wind.u, profile, px, py, metres);
-          const v = profileVectorAt(profile.wind.v, profile, px, py, metres);
-          return Number.isFinite(u) && Number.isFinite(v) ? Math.hypot(u, v) : NaN;
-        };
-        const high = speedAt(trueHeight), low = speedAt(modelHeight);
-        // Con vento quasi nullo alla quota del modello il rapporto esplode:
-        // sotto un metro al secondo non c'e' un rapporto da calcolare.
-        if (!Number.isFinite(high) || !Number.isFinite(low) || low < 1) return 1;
-        return clamp(high / low, WIND_ELEVATION_LIMITS[0], WIND_ELEVATION_LIMITS[1]);
-      }
-
-      // Componente del vento interpolata in quota sul profilo, con la stessa
-      // regola della temperatura: fra i livelli si interpola, oltre si
-      // prolunga il gradiente del segmento estremo.
-      function profileVectorAt(components, profile, gx, gy, metres) {
-        const at = function (index) {
+      // Le vecchie griglie medie 8×8 annunciavano il bordo originale
+      // invece del centro della prima media. Correggiamo solo quando
+      // metodo, origine, rapporto fra passi e conteggio coincidono.
+      function elevationProfileGeometry(profile, meta) {
+        if (!profile || !meta || profile.method !== "hypsometric-925-850-700") return profile;
+        const axis = function (origin, step, count, sourceOrigin, sourceStep, sourceCount) {
+          const ratio = step / sourceStep;
+          const stride = Math.round(ratio);
+          if (!(stride >= 2) || Math.abs(ratio - stride) > 1e-6
+              || !Number.isInteger(sourceCount) || Math.ceil(sourceCount / stride) !== count
+              || Math.abs(origin - sourceOrigin) > 1e-7 || count < 2) return null;
+          const finalBlock = sourceCount - (count - 1) * stride;
           return {
-            z: sampleCoarseBilinear(getGrid(profile.z[index]), gx, gy,
-                                    profile.nx, profile.ny),
-            value: sampleCoarseBilinear(getGrid(components[index]), gx, gy,
-                                        profile.nx, profile.ny)
+            offset: (stride - 1) * sourceStep / 2,
+            lastSpan: (stride + finalBlock) / (2 * stride)
           };
         };
-        const a = at(0), b = at(1);
-        if (!Number.isFinite(a.z) || !Number.isFinite(b.z)) return NaN;
-        let low = a, high = b;
-        if (metres >= b.z) {
-          const c = at(2);
-          if (Number.isFinite(c.z)) { low = b; high = c; }
-        }
-        const span = high.z - low.z;
-        if (!(Math.abs(span) > 1)) return low.value;
-        return low.value + (high.value - low.value) / span * (metres - low.z);
+        const x = axis(profile.lo1, profile.dx, profile.nx, meta.lo1, meta.dx, meta.nx);
+        const y = axis(profile.la1, profile.dy, profile.ny, meta.la1, meta.dy, meta.ny);
+        if (!x || !y) return profile;
+        return {
+          ...profile, lo1: profile.lo1 + x.offset, la1: profile.la1 - y.offset,
+          lastColumnSpan: x.lastSpan, lastRowSpan: y.lastSpan
+        };
       }
 
       function elevationCorrection(profile, trueHeight, modelHeight,
-                                   longitude, latitude) {
-        if (!Number.isFinite(trueHeight) || !Number.isFinite(modelHeight)) return 0;
+                                   longitude, latitude, modelTemperature) {
+        if (!profile || ![trueHeight, modelHeight, longitude, latitude, modelTemperature].every(Number.isFinite)
+            || trueHeight < -100 || modelHeight < -100 || trueHeight > 5000 || modelHeight > 5000
+            || ![profile.lo1, profile.la1, profile.dx, profile.dy].every(Number.isFinite)
+            || !(profile.dx > 0 && profile.dy > 0)) return 0;
         const delta = trueHeight - modelHeight;
-        // Sotto il mezzo metro non c'e' niente da correggere, e sopra i 2500 m
-        // di scarto non c'e' piu' orografia ma un errore: meglio fermarsi.
-        if (!(Math.abs(delta) > 0.5) || Math.abs(delta) > 2500) return 0;
-        const px = (longitude - profile.lo1) / profile.dx;
-        const py = (profile.la1 - latitude) / profile.dy;
-        const warm = profileTemperature(profile, px, py, trueHeight);
-        const cold = profileTemperature(profile, px, py, modelHeight);
-        if (!Number.isFinite(warm) || !Number.isFinite(cold)) return 0;
-        return warm - cold;
+        if (!(Math.abs(delta) > 0.5) || Math.abs(delta) > 1500) return 0;
+        let px = (longitude - profile.lo1) / profile.dx;
+        let py = (profile.la1 - latitude) / profile.dy;
+        // La media finale può avere meno celle, quindi il suo centro
+        // è più vicino al penultimo di quello di un blocco intero.
+        if (profile.lastColumnSpan > 0 && px > profile.nx - 2) {
+          px = profile.nx - 2 + (px - (profile.nx - 2)) / profile.lastColumnSpan;
+        }
+        if (profile.lastRowSpan > 0 && py > profile.ny - 2) {
+          py = profile.ny - 2 + (py - (profile.ny - 2)) / profile.lastRowSpan;
+        }
+        const tolerance = 1e-8;
+        if (px < -tolerance || py < -tolerance || px > profile.nx - 1 + tolerance || py > profile.ny - 1 + tolerance) return 0;
+        px = clamp(px, 0, profile.nx - 1);
+        py = clamp(py, 0, profile.ny - 1);
+        const corrected = profileTemperature(
+          profile, px, py, trueHeight + 2, modelHeight + 2, modelTemperature
+        );
+        if (Number.isFinite(corrected)) return corrected - modelTemperature;
+        // Un ripiego standard limitato a piccoli dislivelli, non una stima
+        // dell'inversione. Per grandi scarti senza supporto resta il valore ICON.
+        return Math.abs(delta) <= 250 ? -0.0065 * delta : 0;
       }
 
       // ---- RASTER FUORI DAL THREAD PRINCIPALE --------------------------------
@@ -11965,8 +11974,7 @@
       function rasterWorkerSource() {
         return [
           clamp, getGrid, sampleNearest, sampleBilinear, sampleCoarseBilinear,
-          colorFor, profileTemperature, profileVectorAt,
-          elevationCorrection, windElevationFactor, fillRasterPixels
+          colorFor, profileTemperature, elevationCorrection, fillRasterPixels
         ].map(function (fn) { return fn.toString(); }).join("\n\n") +
           "\n\nlet heldTerrain = null;" +
           "\nself.onmessage = function (event) {" +
@@ -11998,7 +12006,8 @@
         if (!params.elevation) return params;
         const message = Object.assign({}, params);
         message.elevation = {
-          kind: params.elevation.kind, profile: params.elevation.profile
+          kind: params.elevation.kind, profile: params.elevation.profile,
+          nativeTemperature: params.elevation.nativeTemperature
         };
         if (state.terrainKey !== params.terrainKey) {
           message.terrainField = {
@@ -12150,7 +12159,7 @@
           return;
         }
         if (!fieldMeta) return;
-        if (diagnostic && !prewarm && map.getLayoutProperty("weather-layer", "visibility") === "none") {
+        if (diagnostic && !prewarm && !modelRasterPending && map.getLayoutProperty("weather-layer", "visibility") === "none") {
           map.setLayoutProperty("weather-layer", "visibility", "visible");
         }
         const dataWest = fieldMeta.lo1 - fieldMeta.dx / 2;
@@ -12310,8 +12319,8 @@
         // la copertura che c'e' e si completa da se' quando il resto arriva,
         // senza mai passare per un disegno non corretto.
         const elevationActive = elevationDownscalingActive();
-        const profile = elevationActive ? profilePayload() : null;
-        const modelTerrain = elevationActive && localDownscalingCache
+        const profile = elevationActive ? elevationProfileGeometry(profilePayload(), meta) : null;
+        const modelTerrain = elevationActive && localDownscalingCache?.directory === MODEL_INFO[activeModel].directory
           && localDownscalingCache.terrain
           && localDownscalingCache.terrain.runTime === currentData.meta.runTime
           ? getGrid(localDownscalingCache.terrain.terrainHeight) : null;
@@ -12372,6 +12381,7 @@
           elevation: terrainField ? {
             kind: elevationCorrectionKind(),
             profile: profile,
+            nativeTemperature: showFusion ? getGrid(currentData.temp) : null,
             trueHeight: terrainField.trueHeight,
             modelHeight: terrainField.modelHeight
           } : null
@@ -12383,7 +12393,7 @@
       // il campo colorato si interrompe con un taglio netto lasciando la carta
       // nuda -- che si legge come un difetto di disegno, non come un confine.
       function generateModelMask() {
-        const d = MODEL_DOMAIN;
+        const d = forecastDomain();
         return {
           type: "FeatureCollection",
           features: [{
@@ -12393,7 +12403,7 @@
               type: "Polygon",
               coordinates: [
                 // Anello esterno: molto piu' grande di qualunque vista.
-                [[-60, -80], [80, -80], [80, 84], [-60, 84], [-60, -80]],
+                [[-179, -84], [179, -84], [179, 84], [-179, 84], [-179, -84]],
                 // Anello interno, percorso al contrario: il buco.
                 [[d.west, d.south], [d.west, d.north],
                  [d.east, d.north], [d.east, d.south], [d.west, d.south]]
@@ -12404,7 +12414,7 @@
       }
 
       function generateModelEdge() {
-        const d = MODEL_DOMAIN;
+        const d = forecastDomain();
         return {
           type: "FeatureCollection",
           features: [{
@@ -12421,18 +12431,20 @@
 
       function generateGraticule() {
         const features = [];
-        for (let longitude = 3; longitude <= 22; longitude += 1) {
+        const d = forecastDomain();
+        const interval = activeModel === "iconeu" ? 5 : 1;
+        for (let longitude = Math.ceil(d.west / interval) * interval; longitude <= d.east; longitude += interval) {
           features.push({
             type: "Feature",
             properties: { axis: "longitude", value: longitude },
-            geometry: { type: "LineString", coordinates: [[longitude, 33.7], [longitude, 48.9]] }
+            geometry: { type: "LineString", coordinates: [[longitude, d.south], [longitude, d.north]] }
           });
         }
-        for (let latitude = 34; latitude <= 48; latitude += 1) {
+        for (let latitude = Math.ceil(d.south / interval) * interval; latitude <= d.north; latitude += interval) {
           features.push({
             type: "Feature",
             properties: { axis: "latitude", value: latitude },
-            geometry: { type: "LineString", coordinates: [[3, latitude], [22, latitude]] }
+            geometry: { type: "LineString", coordinates: [[d.west, latitude], [d.east, latitude]] }
           });
         }
         return { type: "FeatureCollection", features: features };
@@ -12440,20 +12452,21 @@
 
       function updateMapPresentation() {
         if (!mapLoaded) return;
+        const mostraRilievo = showTerrain && weatherView === "forecast";
 
         if (map.getLayer("graticule-layer")) {
           map.setLayoutProperty("graticule-layer", "visibility", showGraticule ? "visible" : "none");
         }
         if (map.getLayer("terrain-detail")) {
-          map.setLayoutProperty("terrain-detail", "visibility", showTerrain ? "visible" : "none");
+          map.setLayoutProperty("terrain-detail", "visibility", mostraRilievo && show3D ? "visible" : "none");
         }
         if (map.getLayer("terrain-base")) {
-          // L'hillshade Esri ha una luce fissa. In 3D entrerebbe in conflitto
-          // con l'ombreggiatura del DEM, quindi resta solo nella vista piana.
+          // Un solo DEM: in piano il mare maschera il rilievo, in 3D il
+          // chiaroscuro segue la geometria. Mai due strati visibili insieme.
           map.setLayoutProperty(
             "terrain-base",
             "visibility",
-            showTerrain && !show3D ? "visible" : "none"
+            mostraRilievo && !show3D && !showSatellite ? "visible" : "none"
           );
         }
       }
@@ -13691,7 +13704,6 @@
         if (!showParticles || particleFrame) return;
         lastParticleTime = performance.now();
         lastParticleFrame = 0;
-        ensureFlowTerrainSampler();
         particleFrame = requestAnimationFrame(animateParticles);
       }
 
@@ -13727,11 +13739,6 @@
         // pixel CSS del contenitore per tornare a pixel di schermo.
         syncProjectionViewport();
         particleFrameCount += 1;
-        // Non ad ogni frame: la vista si sposta lentamente rispetto ai 30-60
-        // fps dell'animazione, e la chiave di cache rende il controllo extra
-        // comunque economico.
-        if (particleFrameCount % 20 === 0) ensureFlowTerrainSampler();
-
         if (isMapMoving) {
           drawingContext.clearRect(0, 0, drawingWidth, drawingHeight);
           particleFrame = requestAnimationFrame(animateParticles);
@@ -13810,13 +13817,6 @@
             particle.age = particle.maxAge + 1;
             return;
           }
-
-          // Il verso, non la velocita' gia' usata per stile e colore, si piega
-          // verso le isoipse quando il pendio locale lo giustifica.
-          const deflected = orographicWindDeflection(
-            u, v, speed, particle.lng, particle.lat
-          );
-          if (deflected) { u = deflected.u; v = deflected.v; }
 
           // Quota della particella. In quota vale l'altezza del livello barico;
           // al suolo quella del terreno, che rileggo solo ogni tanto: mentre la
@@ -15574,221 +15574,13 @@
         const gx = (longitude - meta.lo1) / meta.dx;
         const gy = (meta.la1 - latitude) / meta.dy;
         if (gx < 0 || gy < 0 || gx >= meta.nx - 1 || gy >= meta.ny - 1) return null;
-        let u = sampleBilinear(wind.u, gx, gy, meta.nx, meta.ny);
-        let v = sampleBilinear(wind.v, gx, gy, meta.nx, meta.ny);
+        const u = sampleBilinear(wind.u, gx, gy, meta.nx, meta.ny);
+        const v = sampleBilinear(wind.v, gx, gy, meta.nx, meta.ny);
         const speedMps = Math.hypot(u, v);
         if (!Number.isFinite(speedMps) || speedMps < ARROW_CONFIG.minSpeedMps) {
           return null;
         }
-        const deflected = orographicWindDeflection(u, v, speedMps, longitude, latitude);
-        if (deflected) { u = deflected.u; v = deflected.v; }
         return { u: u, v: v, speedMps: speedMps, speedKmh: speedMps * 3.6 };
-      }
-
-      function offsetWindLocation(point, eastMetres, northMetres) {
-        const cosineLatitude = Math.max(
-          Math.cos(point.lat * Math.PI / 180), 0.2
-        );
-        return {
-          lng: point.lng + eastMetres / (111320 * cosineLatitude),
-          lat: point.lat + northMetres / 111320
-        };
-      }
-
-      // ---- DEFLESSIONE OROGRAFICA DEL VENTO A 10 M --------------------------
-      //
-      // Il vento del modello vive su una griglia di ~2 km e non conosce le
-      // valli e i crinali sotto quella scala: una freccia o una particella
-      // possono attraversare un versante in linea retta dove l'aria vera lo
-      // aggirerebbe o vi si incanalerebbe. Qui si legge il DEM -- le stesse
-      // tessere Terrarium della quota vera usata altrove in questo file, non
-      // un nuovo dato -- per stimare il gradiente del terreno vicino al punto,
-      // e si piega il *verso* del vento (mai la velocita') verso le isoipse.
-      //
-      // E' una deflessione geometrica, non un modello di massa consistente:
-      // non risolve equazioni del moto, non sa dove l'aria e' bloccata da un
-      // crinale sopravento ne' se una valle e' in ombra dal vento. Il peso
-      // cresce con la pendenza del terreno e cala con la velocita' del vento
-      // -- un vento sinottico forte il rilievo non riesce a deviarlo quanto
-      // una brezza debole -- e resta comunque sotto OROGRAPHIC_DEFLECTION.
-      // maxWeight: la direzione del modello non viene mai sostituita del
-      // tutto. Vale solo per il vento a 10 m (selectedLevel "surface"): in
-      // quota il flusso e' libero e non risente del terreno in questo modo.
-      // Senza DEM caricato non si corregge nulla, come per la quota vera.
-      //
-      // Il gradiente del terreno non dipende dall'ora prevista: dipende solo
-      // da dove si guarda. Rileggerlo dal DEM a ogni campione -- una volta per
-      // freccia disegnata e una per particella a ogni fotogramma --
-      // raddoppiava il costo del disegno del flusso: misurato,
-      // 84 ms contro 168 ms per fotogramma su una vista da scrivania. Qui si
-      // calcola una volta per vista su un reticolo e poi si interpola, che e'
-      // la stessa grandezza fisica letta a un passo dichiarato invece che a
-      // un passo diverso per ogni punto.
-      let flowTerrainGradient = null;
-      let flowTerrainKey = "";
-      let flowTerrainPending = "";
-      // Tetto al reticolo: oltre, il costo di costruirlo supererebbe quello
-      // che fa risparmiare. Alle viste larghe il passo cresce da solo, ed e'
-      // corretto che sia cosi': anche il DEM sotto e' piu' grosso.
-      const FLOW_GRADIENT_MAX_SIDE = 512;
-
-      function buildFlowGradientField(sampler, west, east, south, north) {
-        if (!sampler) return null;
-        // Stesso passo di campionamento della versione punto per punto: mai
-        // sotto la risoluzione del DEM, mai sopra la scala a cui una valle
-        // incanala il vento.
-        let spacingMetres = clamp(
-          sampler.metresPerPixel * 3,
-          OROGRAPHIC_DEFLECTION.sampleOffsetMetres[0],
-          OROGRAPHIC_DEFLECTION.sampleOffsetMetres[1]
-        );
-        const midLatitude = (north + south) / 2;
-        const cosineLatitude = Math.max(Math.cos(midLatitude * Math.PI / 180), 0.2);
-        let dx = spacingMetres / (111320 * cosineLatitude);
-        let dy = spacingMetres / 111320;
-        const columns = Math.ceil((east - west) / dx) + 1;
-        const rows = Math.ceil((north - south) / dy) + 1;
-        const excess = Math.max(
-          columns / FLOW_GRADIENT_MAX_SIDE, rows / FLOW_GRADIENT_MAX_SIDE, 1
-        );
-        const nx = Math.max(3, Math.ceil(columns / excess));
-        const ny = Math.max(3, Math.ceil(rows / excess));
-        dx = (east - west) / (nx - 1);
-        dy = (north - south) / (ny - 1);
-        spacingMetres = dy * 111320;
-
-        // Una lettura DEM per nodo, non quattro: il gradiente esce dalle
-        // differenze centrate fra nodi vicini del reticolo stesso.
-        const heights = new Float32Array(nx * ny);
-        for (let row = 0; row < ny; row += 1) {
-          const latitude = north - row * dy;
-          for (let column = 0; column < nx; column += 1) {
-            heights[row * nx + column] = sampler.heightAt(west + column * dx, latitude);
-          }
-        }
-
-        const gradientEast = new Float32Array(nx * ny);
-        const gradientNorth = new Float32Array(nx * ny);
-        const eastStepMetres = dx * 111320 * cosineLatitude;
-        for (let row = 0; row < ny; row += 1) {
-          for (let column = 0; column < nx; column += 1) {
-            const index = row * nx + column;
-            const left = heights[row * nx + Math.max(column - 1, 0)];
-            const right = heights[row * nx + Math.min(column + 1, nx - 1)];
-            const up = heights[Math.max(row - 1, 0) * nx + column];
-            const down = heights[Math.min(row + 1, ny - 1) * nx + column];
-            const columnSpan = (Math.min(column + 1, nx - 1) - Math.max(column - 1, 0))
-              * eastStepMetres;
-            const rowSpan = (Math.min(row + 1, ny - 1) - Math.max(row - 1, 0))
-              * spacingMetres;
-            gradientEast[index] = columnSpan > 0 ? (right - left) / columnSpan : NaN;
-            // La riga cresce verso sud: il gradiente verso nord ha il segno
-            // opposto della differenza fra riga successiva e precedente.
-            gradientNorth[index] = rowSpan > 0 ? (up - down) / rowSpan : NaN;
-          }
-        }
-
-        return {
-          east: gradientEast, north: gradientNorth,
-          lo1: west, la1: north, dx: dx, dy: dy, nx: nx, ny: ny
-        };
-      }
-
-      function requestFlowTerrainSampler(west, east, south, north, width, key) {
-        if (flowTerrainPending === key) return;
-        flowTerrainPending = key;
-        buildTerrainSampler(west, east, south, north, width).then(function (sampler) {
-          if (flowTerrainPending !== key) return;
-          flowTerrainPending = "";
-          flowTerrainGradient = buildFlowGradientField(sampler, west, east, south, north);
-          flowTerrainKey = flowTerrainGradient ? key : "";
-        });
-      }
-
-      // Da richiamare quando la vista o le frecce/particelle cambiano:
-      // avvia il caricamento del DEM per la deflessione se la vista si e'
-      // spostata abbastanza da cambiare tessere. Le tessere vere e proprie
-      // sono in cache in demTiles, quindi una vista gia' vista non ricarica
-      // nulla dalla rete.
-      function ensureFlowTerrainSampler() {
-        if (selectedLevel !== "surface" || !map || !mapLoaded) return;
-        if (!(showParticles || (showVectors && layerShowsFlow(activeLayer)))) return;
-        const bounds = map.getBounds();
-        const width = window.innerWidth;
-        const key = [
-          bounds.getWest().toFixed(3), bounds.getEast().toFixed(3),
-          bounds.getSouth().toFixed(3), bounds.getNorth().toFixed(3), width
-        ].join("|");
-        if (flowTerrainKey === key || flowTerrainPending === key) return;
-        requestFlowTerrainSampler(
-          bounds.getWest(), bounds.getEast(), bounds.getSouth(), bounds.getNorth(),
-          width, key
-        );
-      }
-
-      function orographicWindDeflection(u, v, speedMps, longitude, latitude) {
-        const field = flowTerrainGradient;
-        if (selectedLevel !== "surface" || !field) return null;
-        if (!(speedMps > 0.1)) return null;
-        const fx = (longitude - field.lo1) / field.dx;
-        const fy = (field.la1 - latitude) / field.dy;
-        if (fx < 0 || fy < 0 || fx > field.nx - 1 || fy > field.ny - 1) return null;
-        // Un solo calcolo di indici e pesi per le due componenti: sono lo
-        // stesso reticolo, e questa funzione gira due volte per ogni passo
-        // RK2 di ogni linea e una volta per particella per fotogramma.
-        // Un nodo mancante rende NaN il gradiente, e il confronto sulla
-        // pendenza qui sotto lo scarta da solo.
-        const nx = field.nx;
-        const x0 = Math.min(Math.floor(fx), nx - 2);
-        const y0 = Math.min(Math.floor(fy), field.ny - 2);
-        const tx = fx - x0, ty = fy - y0;
-        const index = y0 * nx + x0;
-        const w00 = (1 - tx) * (1 - ty), w10 = tx * (1 - ty);
-        const w01 = (1 - tx) * ty, w11 = tx * ty;
-        const east = field.east, north = field.north;
-        const gradEast = east[index] * w00 + east[index + 1] * w10
-          + east[index + nx] * w01 + east[index + nx + 1] * w11;
-        const gradNorth = north[index] * w00 + north[index + 1] * w10
-          + north[index + nx] * w01 + north[index + nx + 1] * w11;
-        const slope = Math.sqrt(gradEast * gradEast + gradNorth * gradNorth);
-        if (!(slope > OROGRAPHIC_DEFLECTION.minSlope)) return null;
-
-        // Le isoipse sono perpendicolari al gradiente: dei due versi possibili
-        // si tiene quello che non inverte il flusso originale, cioe' quello
-        // con proiezione positiva sul vento del modello. Il perpendicolare e'
-        // una rotazione, quindi ha lo stesso modulo del gradiente: si
-        // normalizza con la pendenza gia' calcolata, che qui e' positiva.
-        let contourEast = -gradNorth, contourNorth = gradEast;
-        if (contourEast * u + contourNorth * v < 0) {
-          contourEast = -contourEast;
-          contourNorth = -contourNorth;
-        }
-        contourEast /= slope;
-        contourNorth /= slope;
-
-        const slopeWeight = clamp(
-          (slope - OROGRAPHIC_DEFLECTION.minSlope)
-            / (OROGRAPHIC_DEFLECTION.fullSlope - OROGRAPHIC_DEFLECTION.minSlope),
-          0, 1
-        );
-        const speedWeight = clamp(
-          1 - (speedMps - OROGRAPHIC_DEFLECTION.calmSpeedMps)
-            / (OROGRAPHIC_DEFLECTION.strongSpeedMps - OROGRAPHIC_DEFLECTION.calmSpeedMps),
-          OROGRAPHIC_DEFLECTION.minWeightAtStrongWind, 1
-        );
-        const weight = OROGRAPHIC_DEFLECTION.maxWeight * slopeWeight * speedWeight;
-        if (!(weight > 0.01)) return null;
-
-        const blendEast = (u / speedMps) * (1 - weight) + contourEast * weight;
-        const blendNorth = (v / speedMps) * (1 - weight) + contourNorth * weight;
-        const blendMagnitude = Math.sqrt(
-          blendEast * blendEast + blendNorth * blendNorth
-        );
-        if (!(blendMagnitude > 0)) return null;
-        return {
-          u: (blendEast / blendMagnitude) * speedMps,
-          v: (blendNorth / blendMagnitude) * speedMps
-        };
       }
 
       // ---- FRECCE DEL VENTO ------------------------------------------
@@ -15972,8 +15764,7 @@
         if (showVectors) {
           const wind = windField();
           if (wind && wind.u && wind.v) {
-            ensureFlowTerrainSampler();
-            drawWindArrows(wind);
+                drawWindArrows(wind);
           }
         }
         drawSynopticCanvas();
@@ -16305,12 +16096,19 @@
       function ensureLocalDownscaling() {
         const runTime = currentData && currentData.meta
           ? currentData.meta.runTime : "";
-        if (!runTime || localTerrainRequest === runTime) return;
-        localTerrainRequest = runTime;
-        loadLocalDownscaling().then(function () {
+        const key = activeModel + "/" + runTime;
+        if (!runTime || localTerrainRequest === key ||
+            (activeModel === "iconeu" && !catalog[currentIndex]?.terrainFile)) return;
+        localTerrainRequest = key;
+        loadLocalDownscaling().then(function (loaded) {
+          if (loaded?.directory !== MODEL_INFO[activeModel].directory ||
+              loaded.terrain?.runTime !== currentData?.meta?.runTime) {
+            if (localTerrainRequest === key) localTerrainRequest = "";
+            return;
+          }
           lastRasterSignature = "";
           renderWeather();
-        }).catch(function () { localTerrainRequest = ""; });
+        }).catch(function () { if (localTerrainRequest === key) localTerrainRequest = ""; });
       }
       let localDownscalingPromise = null;
       const elevationInput = document.getElementById("local-elevation");
@@ -16325,20 +16123,32 @@
 
       async function loadLocalDownscaling() {
         const directory = MODEL_INFO[activeModel].directory;
-        if (localDownscalingCache && localDownscalingCache.directory === directory && localDownscalingCache.product && localDownscalingCache.product.runTime === (currentData && currentData.meta.runTime) && Date.now()-localDownscalingCache.at < 60000) return localDownscalingCache;
-        if (!localDownscalingPromise) {
+        const existing = localDownscalingCache;
+        if (existing?.directory === directory && existing.terrain?.runTime === currentData?.meta?.runTime &&
+            (activeModel === "iconeu" || Date.now() - existing.at < 60000)) return existing;
+        const pendingKey = directory + "/" + (currentData?.meta?.runTime || "");
+        if (!localDownscalingPromise || localDownscalingPromise.key !== pendingKey) {
+          const terrainFile = catalog[currentIndex]?.terrainFile;
+          const terrainUrl = directory + "/" + (terrainFile || "downscaling_terrain.json.gz?t=" + Date.now());
           localDownscalingPromise = Promise.all([
             // Il prodotto dell'agente serve alla scheda del punto; la quota
             // del modello serve alla mappa. Erano legati da un Promise.all, e
             // bastava che il primo mancasse perche' la correzione di quota non
             // partisse mai, pur avendo il suo file.
-            loadDownscalingProduct(directory, currentData && currentData.meta.runTime)
-              .catch(function () { return null; }),
-            fetchJsonResource(directory + "/downscaling_terrain.json.gz?t=" + Date.now())
+            activeModel === "icon2i"
+              ? loadDownscalingProduct(directory, currentData && currentData.meta.runTime).catch(() => null)
+              : Promise.resolve(null),
+            fetchJsonResource(terrainUrl)
           ]).then(function (values) {
-            localDownscalingCache = {directory:directory, at:Date.now(), product:values[0], terrain:values[1]};
-            return localDownscalingCache;
-          }).finally(function () { localDownscalingPromise = null; });
+            const loaded = {directory:directory, at:Date.now(), product:values[0], terrain:values[1]};
+            if (MODEL_INFO[activeModel].directory === directory && loaded.terrain?.runTime === currentData?.meta?.runTime) {
+              localDownscalingCache = loaded;
+            }
+            return loaded;
+          }).finally(function () {
+            if (localDownscalingPromise?.key === pendingKey) localDownscalingPromise = null;
+          });
+          localDownscalingPromise.key = pendingKey;
         }
         return localDownscalingPromise;
       }
@@ -16684,8 +16494,6 @@
             // MapLibre oltre quel livello ingrandisce la z=7, senza chiedere
             // URL non supportati e senza limitare lo zoom della carta.
             maxzoom: 7,
-            // Confine the radar tiles to the ICON-2I domain: [W, S, E, N].
-            bounds: [3.0, 33.7, 22.0, 48.9],
             attribution: "Radar © RainViewer"
           });
           map.addLayer(
@@ -16880,7 +16688,8 @@
         const policy = policies[layerKey];
         if (!policy) return baseGrid;
         const terrainSource = localDownscalingCache && localDownscalingCache.terrain;
-        const terrainOk = terrainSource && terrainSource.runTime === meta.runTime;
+        const terrainOk = terrainSource && localDownscalingCache.directory === MODEL_INFO[activeModel].directory
+          && terrainSource.runTime === meta.runTime;
         const heightAt = function(lon,lat) {
           if (!terrainOk) return NaN;
           const m=terrainSource.meta;
@@ -16989,10 +16798,7 @@
         if (!node) return;
         const parti = [];
         if (lastElevationStat && lastElevationStat.corrected) {
-          const entita = lastElevationStat.kind === "wind"
-            ? 'fino a ' + (lastElevationStat.maxCorrection >= 1 ? '+' : '')
-              + Math.round((lastElevationStat.maxCorrection - 1) * 100) + '%'
-            : 'fino a ' + lastElevationStat.maxCorrection.toFixed(1) + ' °C';
+          const entita = 'correzione termica fino a ' + lastElevationStat.maxCorrection.toFixed(1) + ' °C';
           parti.push('scarto medio dal modello ' + lastElevationStat.medianDelta
             + ' m · ' + entita);
         } else if (elevationDownscalingActive()) {
@@ -17002,7 +16808,7 @@
         // farebbe invece di raccontare uno stato che non c'e'.
         if (!showFusion) {
           node.textContent = parti.length
-            ? 'Quota vera del terreno · ' + parti.join(' · ')
+            ? 'Stima termica alla quota DEM · ' + parti.join(' · ')
               + ' · "Ricalcola mappa" aggiunge le osservazioni METAR'
             : 'Ricalcola mappa · osservazioni METAR su T, vento, UR e MSLP';
           return;
@@ -17182,12 +16988,16 @@
       // modello, come e' sempre stato: allontanarsi oltre i bordi di ICON-2I
       // mostrerebbe una toppa colorata in mezzo al niente.
       function dominioNavigabile() {
-        return (showSatelliteClouds || showRadar || showLightning
-          || showLiveLightning) ? CLOUD_DOMAIN : MODEL_DOMAIN;
+        const domain = forecastDomain();
+        if (!(showSatelliteClouds || showRadar || showLightning || showLiveLightning)) return domain;
+        return {
+          west: Math.min(domain.west, CLOUD_DOMAIN.west), south: Math.min(domain.south, CLOUD_DOMAIN.south),
+          east: Math.max(domain.east, CLOUD_DOMAIN.east), north: Math.max(domain.north, CLOUD_DOMAIN.north)
+        };
       }
 
       function modelDomainView(dominio) {
-        const DOM = dominio || MODEL_DOMAIN;
+        const DOM = dominio || forecastDomain();
         // Calcolo equivalente a fitBounds, ma disponibile gia' prima di creare
         // la mappa: il suo zoom diventa anche il limite minimo. In questo modo
         // non si puo' mai rimpicciolire il dominio ICON-2I fino a vedere il
@@ -17255,7 +17065,7 @@
       // Sicilia e la costa africana non si potevano vedere, e un centro barico
       // che cadeva li' non era un difetto del rilevatore ma della cornice.
       function paddedModelBounds(view, dominio) {
-        const DOM = dominio || MODEL_DOMAIN;
+        const DOM = dominio || forecastDomain();
         const el = document.getElementById("map");
         const width = (el && el.clientWidth) || window.innerWidth || 1280;
         const height = (el && el.clientHeight) || window.innerHeight || 720;
@@ -17295,9 +17105,11 @@
         map.setMinZoom(view.zoom);
         map.setMaxBounds(paddedModelBounds(view, dominio));
         if (resetView) {
-          map.jumpTo({
-            center: view.center, zoom: view.fillZoom, bearing: 0, pitch: 0
-          });
+          // L'osservato può allargare la navigazione, ma il cambio modello
+          // centra il dominio di previsione, non il margine del satellite.
+          const centerView = weatherView === "forecast" ? modelDomainView(forecastDomain()) : view;
+          const zoom = activeModel === "iconeu" ? centerView.zoom : centerView.fillZoom;
+          map.jumpTo({ center: centerView.center, zoom: zoom, bearing: 0, pitch: 0 });
         } else if (map.getZoom() < view.zoom) {
           map.setZoom(view.zoom);
         }
@@ -17317,7 +17129,7 @@
       // cosa che guardando l'Atlantico serve sapere piu' che mai.
       function aggiornaVeloModello() {
         if (!map || !map.getLayer("model-mask-layer")) return;
-        const largo = dominioNavigabile() !== MODEL_DOMAIN;
+        const largo = showSatelliteClouds || showRadar || showLightning || showLiveLightning;
         map.setLayoutProperty("model-mask-layer", "visibility",
           largo ? "none" : "visible");
       }
@@ -17375,14 +17187,6 @@
               "base-lakes": { type: "geojson", data: "data_base/lakes.json" },
               "base-rivers": { type: "geojson", data: "data_base/rivers.json" },
 
-              hillshade: {
-                type: "raster",
-                tiles: [
-                  "https://services.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}"
-                ],
-                tileSize: 256,
-                attribution: "World Hillshade © Esri"
-              },
               satellite: {
                 type: "raster",
                 tiles: [
@@ -17419,19 +17223,20 @@
                 paint: { "fill-color": MAP_LAND }
               },
               {
-                // Il rilievo deve solo SCURIRE i versanti in ombra. Lasciato
-                // libero di schiarire quelli al sole sbianca la terra, e il
-                // crema diventa quasi bianco.
+                // Chiaroscuro del DEM prima dei poligoni di mare e laghi.
+                // Evidenzia la dorsale a scala europea e i versanti allo zoom locale.
                 id: "terrain-base",
-                type: "raster",
-                source: "hillshade",
+                type: "hillshade",
+                source: "terrain-dem",
+                // Il caricamento dei rilievi remoti non deve ritardare la prima carta.
                 layout: { visibility: "none" },
                 paint: {
-                  "raster-opacity": 0.42,
-                  "raster-saturation": -1,
-                  "raster-contrast": 0.1,
-                  "raster-brightness-min": 0,
-                  "raster-brightness-max": 0.52
+                  "hillshade-illumination-direction": RELIEF_ILLUMINATION,
+                  "hillshade-illumination-anchor": "map",
+                  "hillshade-exaggeration": ["interpolate", ["linear"], ["zoom"], 3, 0.25, 6, 0.48, 10, 0.72],
+                  "hillshade-shadow-color": "rgba(7,18,26,0.69)",
+                  "hillshade-highlight-color": "rgba(231,228,208,0.52)",
+                  "hillshade-accent-color": "rgba(24,38,47,0.25)"
                 }
               },
               {
@@ -18051,9 +17856,10 @@
           // stato iniziale va nascosta esplicitamente, o resterebbe marcata
           // come visibile pur essendo dentro un pannello chiuso.
           updateSatelliteControlsVisibility();
-          await loadCatalog();
-          setupRadarLayer();
           const query = new URLSearchParams(window.location.search);
+          const euLink = query.get("modello") === "iconeu";
+          if (!euLink || !(await setModel("iconeu", { initial: true }))) await loadCatalog();
+          setupRadarLayer();
           const latParam = query.get("lat");
           const lonParam = query.get("lon");
           const queryLatitude = Number(latParam);
@@ -18063,12 +17869,9 @@
           // map flew to [0,0] - off the coast of Africa, at zoom 8.2 - on
           // every plain visit. Require both params present and inside the
           // ICON-2I domain before moving the view.
-          if (
-            latParam !== null && lonParam !== null &&
-            Number.isFinite(queryLatitude) && Number.isFinite(queryLongitude) &&
-            queryLatitude >= 33.7 && queryLatitude <= 48.9 &&
-            queryLongitude >= 3.0 && queryLongitude <= 22.0
-          ) {
+          if (latParam !== null && lonParam !== null &&
+              Number.isFinite(queryLatitude) && Number.isFinite(queryLongitude) &&
+              pointFromCoordinates(queryLongitude, queryLatitude)) {
             map.flyTo({
               center: [queryLongitude, queryLatitude],
               zoom: Math.max(map.getZoom(), 8.2),
@@ -18078,7 +17881,7 @@
             showPoint(queryLongitude, queryLatitude, query.get("nome") || "Punto del meteogramma");
           }
           ripristinaDaLink(query);
-          if (conIngresso && Math.abs(map.getZoom() - zoomIniziale) > 0.05) {
+          if (conIngresso && !euLink && !query.has("vista") && !query.has("lat") && Math.abs(map.getZoom() - zoomIniziale) > 0.05) {
             map.easeTo({
               zoom: zoomIniziale, duration: 1400,
               easing: function (t) { return 1 - Math.pow(1 - t, 3); }
@@ -18609,6 +18412,7 @@
       function parametriLink() {
         const parametri = new URLSearchParams();
         if (weatherView !== "forecast") return parametri;
+        if (activeModel !== "icon2i") parametri.set("modello", activeModel);
         if (activeLayer !== "temp") parametri.set("campo", activeLayer);
         if (selectedLevel !== "surface") parametri.set("quota", selectedLevel);
         const voce = catalog[currentIndex];
@@ -18655,9 +18459,11 @@
           if (quota === "925" || quota === "850") setLevel(quota);
           if (campo && LAYER_INFO[campo] && campo !== activeLayer && hasLayerData(campo)) setLayer(campo);
           const vista = (query.get("vista") || "").split(",").map(Number);
+          const d = forecastDomain();
           if (vista.length === 3 && vista.every(Number.isFinite)
-              && vista[0] >= 30 && vista[0] <= 52 && vista[1] >= -5 && vista[1] <= 30
-              && vista[2] >= 3 && vista[2] <= 13) {
+              && vista[0] >= d.south - 3 && vista[0] <= d.north + 3
+              && vista[1] >= d.west - 3 && vista[1] <= d.east + 3
+              && vista[2] >= 1 && vista[2] <= 13) {
             map.jumpTo({ center: [vista[1], vista[0]], zoom: vista[2] });
             vistaMossa = true;
           }
@@ -18702,6 +18508,15 @@
       let statisticheTimer = 0;
 
       function posizioneLegenda(valore, info) {
+        const asse = info.legendAxis;
+        if (asse) {
+          if (valore <= asse[0][0]) return asse[0][1];
+          for (let i = 1; i < asse.length; i++) {
+            const [da, sinistra] = asse[i - 1], [a, destra] = asse[i];
+            if (valore <= a) return sinistra + (valore - da) * (destra - sinistra) / (a - da);
+          }
+          return asse[asse.length - 1][1];
+        }
         const minimo = info.stops[0].v;
         const massimo = info.stops[info.stops.length - 1].v;
         return clamp((valore - minimo) / (massimo - minimo || 1) * 100, 0, 100);
