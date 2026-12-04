@@ -56,6 +56,30 @@ async function test(name,fn) {await fn();console.log('PASS '+name);}
   const a=ctx.loadStep(0);kind='upper';gate.resolve({temp:99});await a;
   assert.equal(commits,0);assert.equal(ctx.currentData.temp,1);
  });
+ await test('senza dati 925 la barra oraria avanza senza conservare il raster precedente',async()=>{
+  const ctx={catalog:[{},{}],loadingToken:0,currentData:{},currentIndex:0,activeLayer:'conv925',
+    weatherView:'forecast',mapLoaded:true,upperData:{},upperIndex:0,console,
+    explicitLoadInFlight:false,rasterPublishToken:0,rasterRenderToken:0,pendingRasterCallback:null,
+    lastRasterSignature:'conv925:ora0',pendingRenderReady:null,stepReady:()=>false,
+    document:{getElementById:()=>({})},activeExtraKind:()=>'upper',fetchStep:async()=>({meta:{}}),
+    fetchExtra:async()=>{throw Error('upper non disponibile');},
+    hideLoading:()=>{},toast:assert.fail,showParticles:false,ui:{slider:{}},
+    activeLayerInfo:()=>({}),usesUpperData:()=>true,usesStormData:()=>false,usesProbData:()=>false,
+    usesProfileData:()=>false,upperLevelData:()=>null,upperFieldArray:()=>null,annullaDissolvenza:()=>{},
+    map:{getSource:()=>({}),setLayoutProperty:(_layer,_property,value)=>{ctx.rasterVisibility=value;}}};
+  for(const name of ['updateTimeUi','updateLayerUi','updateBulletinUi','updateLegend','updateIsobars',
+    'updateMapPresentation','requestVectorRender','refreshSelectedPoint','prefetchWholeRun',
+    'updateBufferUi','scheduleFrameWarmup'])ctx[name]=()=>{};
+  vm.createContext(ctx);
+  for (const fn of ['isDiagnostic925','loadStep','commitRenderReady','renderWeather']) {
+    vm.runInContext(implementation(fn),ctx);
+  }
+  assert.equal(await ctx.loadStep(1),true);
+  assert.equal(ctx.currentIndex,1);
+  assert.equal(ctx.upperData,null);
+  assert.equal(ctx.rasterVisibility,'none');
+  assert.equal(ctx.lastRasterSignature,'');
+ });
  // Il commit del passo -- etichette del run, legenda, isobare, avvio del
  // prefetch -- appartiene al PASSO, non al raster che lo ha chiesto. Era
  // invece appeso a pendingRasterCallback, che ogni nuova richiesta di disegno
@@ -162,6 +186,7 @@ async function test(name,fn) {await fn();console.log('PASS '+name);}
   ctx.dispatchRasterFill=ctx.dispatchWarmRaster=(p,done)=>{computes++;done(new Uint8ClampedArray(p.width*p.height*4).fill(17));};
   vm.createContext(ctx);
   vm.runInContext(implementation('commitRenderReady'),ctx);
+  vm.runInContext(implementation('isDiagnostic925'),ctx);
   vm.runInContext(implementation('renderWeather'),ctx);
   ctx.renderWeather(true);assert.equal(computes,1);assert.equal(publishes,0);assert.equal(encodes,1);
   let commits=0;
@@ -400,6 +425,6 @@ async function test(name,fn) {await fn();console.log('PASS '+name);}
     const ids=[...markup.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);assert.equal(ids.length,new Set(ids).size,file);
   }
   const workflow=fs.readFileSync(path.join(__dirname,'../../.github/workflows/update_meteo.yml'),'utf8');
-  for(const asset of ['forecast-cache.js','modern-ui.js','modern-ui.css','meteograms-ui.css'])assert(workflow.includes(asset),asset);
+  for(const asset of ['forecast-cache.js','meteo-diagnostics.js','modern-ui.js','modern-ui.css','meteograms-ui.css'])assert(workflow.includes(asset),asset);
  });
 })().catch(error=>{console.error(error);process.exitCode=1;});

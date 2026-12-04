@@ -41,6 +41,7 @@ on:
       - 'meteograms.html'
       - 'radar.html'
       - 'forecast-cache.js'
+      - 'meteo-diagnostics.js'
       - 'modern-ui.js'
       - 'modern-ui.css'
       - 'meteograms-ui.css'
@@ -93,6 +94,7 @@ on:
       - 'meteograms.html'
       - 'radar.html'
       - 'forecast-cache.js'
+      - 'meteo-diagnostics.js'
       - 'modern-ui.js'
       - 'modern-ui.css'
       - 'meteograms-ui.css'
@@ -168,7 +170,7 @@ jobs:
             // l'API restituisce in una chiamata sola.
             const INTERFACCIA = new Set([
               'index.html', 'mappe.html', 'meteograms.html', 'radar.html',
-              'forecast-cache.js', 'modern-ui.js', 'modern-ui.css',
+              'forecast-cache.js', 'meteo-diagnostics.js', 'modern-ui.js', 'modern-ui.css',
               'meteograms-ui.css', 'point_bulletin.js', 'local_downscaling.js'
             ]);
             function rapido(nome) {
@@ -277,7 +279,7 @@ jobs:
             const percorsi = [
               'index.html', 'mappe.html', 'meteograms.html', 'radar.html',
               'point_bulletin.js', 'local_downscaling.js',
-              'forecast-cache.js', 'modern-ui.js', 'modern-ui.css',
+              'forecast-cache.js', 'meteo-diagnostics.js', 'modern-ui.js', 'modern-ui.css',
               'meteograms-ui.css'
             ];
             for (const nome of fs.readdirSync('data_base')) {
@@ -415,6 +417,7 @@ jobs:
           node scripts/tests/test_lampo.js
           node scripts/tests/test_mappe_laboratorio.js
           node scripts/tests/test_strumenti_previsore.js
+          node scripts/tests/test_meteo_diagnostics.js
           node scripts/tests/test_workflow.js
 
   build:
@@ -510,6 +513,7 @@ jobs:
           node scripts/tests/test_lampo.js
           node scripts/tests/test_mappe_laboratorio.js
           node scripts/tests/test_strumenti_previsore.js
+          node scripts/tests/test_meteo_diagnostics.js
           node scripts/tests/test_workflow.js
 
       # I fronti sono di scala sinottica: il dominio di ICON-2I ne contiene
@@ -600,7 +604,7 @@ jobs:
           cp radar.html "$STAGE"/
           cp point_bulletin.js "$STAGE"/
           cp local_downscaling.js "$STAGE"/
-          cp forecast-cache.js modern-ui.js modern-ui.css meteograms-ui.css "$STAGE"/
+          cp forecast-cache.js meteo-diagnostics.js modern-ui.js modern-ui.css meteograms-ui.css "$STAGE"/
           touch "$STAGE"/.nojekyll
           cp -r data_weather "$STAGE"/data_weather
           # Il fondo cartografico e' statico e sta nel repository, non fra i

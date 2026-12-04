@@ -254,8 +254,8 @@ assert.doesNotMatch(html, /ai_expert_bulletin|ai_agent_status/,
   "il sito e' tornato a caricare un prodotto IA");
 assert.doesNotMatch(html, /renderAiAgentBrief|appendAiClaim/,
   "il sito e' tornato a rappresentare una sintesi IA");
-assert.match(html, /docs\/agente_meteorologico\.md/,
-  "l'interfaccia non collega il protocollo verificabile dell'agente");
+assert.doesNotMatch(html, /docs\/agente_meteorologico\.md/,
+  "la mappa propone ancora un protocollo IA non pubblicato");
 assert.doesNotMatch(html, /GEMINI_API_KEY|GROQ_API_KEY/,
   "un nome di segreto API è comparso nel frontend pubblico");
 

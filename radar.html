@@ -97,7 +97,8 @@
       }
       .product-select { min-width: 0; padding: 0 34px 0 11px; color-scheme: dark; }
       body.radar-off .panel { opacity: .64; }
-      body.radar-off .panel .play, body.radar-off .panel input { pointer-events: none; }
+      .play:disabled, .panel input:disabled, .product-select:disabled { cursor: not-allowed; }
+      body.radar-off .panel .play, body.radar-off .panel input { opacity: .8; }
       @media (max-width: 660px) {
         .observations { grid-template-columns: 1fr 1fr; top: calc(64px + env(safe-area-inset-top, 0px)); }
         .product-select { grid-column: 1 / -1; }
@@ -133,7 +134,7 @@
     </header>
 
     <div class="observations" aria-label="Controlli osservazioni">
-      <button id="satellite-toggle" class="observation-toggle" type="button" aria-pressed="true">Satellite: ON</button>
+      <button id="satellite-toggle" class="observation-toggle" type="button" aria-pressed="false">Satellite: OFF</button>
       <button id="radar-toggle" class="observation-toggle" type="button" aria-pressed="true">Radar: ON</button>
       <select id="product-select" class="product-select" aria-label="Prodotto satellitare">
         <optgroup label="Immagini ad alta risoluzione">
@@ -158,20 +159,21 @@
       </select>
     </div>
 
-    <div class="note"><b id="product-name">GeoColour MTG</b> · EUMETSAT · radar composito RainViewer · <span id="satellite-time">satellite in caricamento</span></div>
+    <div class="note"><b id="product-name">GeoColour MTG</b> · EUMETSAT · radar composito RainViewer · <span id="satellite-time">satellite spento</span></div>
 
     <div class="panel">
-      <button id="play" class="play" type="button" aria-label="Avvia/ferma animazione">
+      <button id="play" class="play" type="button" aria-label="Avvia animazione radar" disabled>
         <svg id="play-icon" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"></path></svg>
       </button>
       <div class="meta">
         <div class="k">Frame</div>
         <div class="v" id="frame-time">—</div>
       </div>
-      <input id="frame-slider" type="range" min="0" max="0" value="0" step="1" aria-label="Scorri i frame radar" />
+      <input id="frame-slider" type="range" min="0" max="0" value="0" step="1" aria-label="Scorri i frame radar" disabled />
     </div>
 
-    <div id="status" class="status">Carico il radar…</div>
+    <div id="status" class="status" role="status" aria-live="polite">Carico il radar…</div>
+    <noscript><style>#status{display:none}</style><p class="status">Per usare il radar serve JavaScript. <a href="mappe.html">Torna alle mappe</a>.</p></noscript>
 
     <script>
       const DOMAIN = [3.0, 33.7, 22.0, 48.9]; // [W, S, E, N]
@@ -201,7 +203,9 @@
       let frames = [];         // [{time, path}]
       let host = "";
       let index = 0;
-      let playing = true;
+      let playing = false;
+      let loadingRadar = false;
+      let radarUnavailable = false;
       let timer = null;
       let cloudCanvas = null;
       let cloudObjectUrl = "";
@@ -432,8 +436,8 @@
 
       function showStatus(text) {
         const el = document.getElementById("status");
-        if (!text) { el.hidden = true; return; }
-        el.hidden = false; el.textContent = text;
+        el.textContent = text;
+        el.hidden = !text;
       }
 
       function setFrame(i) {
@@ -497,7 +501,8 @@
       }
 
       function setPlaying(next) {
-        playing = Boolean(next && showRadar && frames.length);
+        playing = Boolean(next && showRadar && frames.length > 1);
+        document.getElementById("play").setAttribute("aria-label", playing ? "Ferma animazione radar" : "Avvia animazione radar");
         document.getElementById("play-icon").innerHTML = playing
           ? "<path d='M6 5h4v14H6zM14 5h4v14h-4z'></path>"
           : "<path d='M8 5l11 7-11 7z'></path>";
@@ -510,7 +515,11 @@
         const satelliteToggle = document.getElementById("satellite-toggle");
         radarToggle.setAttribute("aria-pressed", showRadar ? "true" : "false");
         satelliteToggle.setAttribute("aria-pressed", showClouds ? "true" : "false");
-        radarToggle.textContent = "Radar: " + (showRadar ? "ON" : "OFF");
+        radarToggle.textContent = radarUnavailable ? "Riprova radar" : "Radar: " + (showRadar ? "ON" : "OFF");
+        const timelineDisabled = !showRadar || frames.length < 2;
+        document.getElementById("play").disabled = timelineDisabled;
+        document.getElementById("frame-slider").disabled = timelineDisabled;
+        document.getElementById("product-select").disabled = !showClouds;
         satelliteToggle.textContent = "Satellite: " + (showClouds ? "ON" : "OFF");
         document.body.classList.toggle("radar-off", !showRadar);
       }
@@ -542,35 +551,62 @@
         updateObservationControls();
       }
 
-      async function loadFrames() {
-        try {
-          const data = await fetch("https://api.rainviewer.com/public/weather-maps.json")
-            .then(function (r) { return r.json(); });
-          host = data.host || "";
-          const past = (data.radar && data.radar.past) ? data.radar.past : [];
-          // La vista è osservativa: non mescola i frame previsti «nowcast»
-          // con la copertura nuvolosa realmente misurata dal satellite.
-          frames = past;
-          if (!host || !frames.length) {
-            showRadar = false;
-            updateObservationControls();
-            loadClouds(null, true);
-            showStatus("");
-            return;
+      function parseRadarCatalog(data) {
+        const base = new URL(data?.host);
+        if (base.protocol !== "https:" || !/(^|\.)rainviewer\.com$/i.test(base.hostname)
+            || base.port || base.username || base.password
+            || !Array.isArray(data.radar?.past)) {
+          throw new Error("Catalogo RainViewer non valido");
+        }
+        // Solo osservazioni. Ordina le scadenze ed elimina timestamp duplicati.
+        const byTime = new Map();
+        for (const frame of data.radar.past) {
+          if (Number.isSafeInteger(frame?.time) && frame.time > 0 && frame.time < 1e10
+              && typeof frame.path === "string" && /^\/[\w-]+(?:\/[\w-]+)*$/.test(frame.path)) {
+            byTime.set(frame.time, frame);
           }
-          addRadar(frames[frames.length - 1]);
+        }
+        const sorted = [...byTime.values()].sort((a, b) => a.time - b.time);
+        if (!sorted.length) throw new Error("Nessuna osservazione radar");
+        return { host: base.origin, frames: sorted };
+      }
+
+      async function loadFrames() {
+        if (loadingRadar) return;
+        loadingRadar = true;
+        radarUnavailable = false;
+        updateObservationControls();
+        showStatus("Carico il radar…");
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 12000);
+        try {
+          const response = await fetch("https://api.rainviewer.com/public/weather-maps.json", { signal: controller.signal });
+          if (!response.ok) throw new Error("HTTP " + response.status);
+          const catalog = parseRadarCatalog(await response.json());
+          host = catalog.host;
+          frames = catalog.frames;
+          if (!map.getSource("radar")) addRadar(frames[frames.length - 1]);
           const slider = document.getElementById("frame-slider");
           slider.max = String(frames.length - 1);
-          slider.value = String(frames.length - 1);
-          index = frames.length - 1;
-          setFrame(index);
+          setFrame(frames.length - 1);
+          if (map.getLayer("radar-layer")) map.setLayoutProperty("radar-layer", "visibility", showRadar ? "visible" : "none");
           showStatus("");
-          setPlaying(showRadar);
+          updateObservationControls();
+          const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          setPlaying(showRadar && !reduceMotion && !document.hidden);
         } catch (error) {
+          frames = [];
           showRadar = false;
+          radarUnavailable = true;
+          setPlaying(false);
+          if (map.getLayer("radar-layer")) map.setLayoutProperty("radar-layer", "visibility", "none");
+          document.getElementById("frame-time").textContent = "—";
           updateObservationControls();
           loadClouds(null, true);
-          showStatus("");
+          showStatus(showClouds ? "" : "Radar non disponibile. Riprova o passa al satellite.");
+        } finally {
+          clearTimeout(timeout);
+          loadingRadar = false;
         }
       }
 
@@ -654,12 +690,19 @@
 
       document.getElementById("play").addEventListener("click", function () { setPlaying(!playing); });
       document.getElementById("radar-toggle").addEventListener("click", function () {
+        if (radarUnavailable) {
+          setCloudsVisible(false);
+          showRadar = true;
+          loadFrames();
+          return;
+        }
         if (!showRadar) setCloudsVisible(false);
         setRadarVisible(!showRadar);
       });
       document.getElementById("satellite-toggle").addEventListener("click", function () {
         if (!showClouds) setRadarVisible(false);
         setCloudsVisible(!showClouds);
+        if (radarUnavailable) showStatus(showClouds ? "" : "Radar non disponibile. Riprova o passa al satellite.");
       });
       document.getElementById("product-select").addEventListener("change", function (event) {
         cloudProduct = event.target.value;
@@ -681,8 +724,18 @@
         scheduleCloudReload();
       });
 
+      document.addEventListener("visibilitychange", function () {
+        if (document.hidden && playing) setPlaying(false);
+      });
       updateObservationControls();
-      setupMap();
+      try {
+        if (!window.maplibregl) throw new Error("MapLibre non disponibile");
+        setupMap();
+      } catch (error) {
+        showStatus("Mappa non disponibile. Verifica la connessione o il supporto WebGL e ricarica.");
+        document.querySelectorAll(".observations button, .observations select, .panel button, .panel input")
+          .forEach((control) => { control.disabled = true; });
+      }
     </script>
   </body>
 </html>

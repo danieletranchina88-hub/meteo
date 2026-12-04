@@ -2283,7 +2283,7 @@
              linea. Un solo gruppo di elementi, spostato dal foglio di stile,
              invece di due copie che possono divergere. -->
         <div id="header-extra"><a class="header-button meteogram-link" href="index.html">Previsioni</a>
-        <a class="header-button meteogram-link" href="meteograms.html" aria-label="Apri la sezione meteogrammi">
+        <a class="header-button meteogram-link" href="index.html#meteogrammi" aria-label="Apri la sezione meteogrammi">
           <svg class="icon" viewBox="0 0 24 24">
             <path d="M4 19V5"></path>
             <path d="M4 19h16"></path>
@@ -2491,6 +2491,12 @@
               <button class="layer-card" type="button" data-layer="t850_anom" style="--swatch: linear-gradient(90deg,#313695,#74add1,#f7f7f7,#fdae61,#a50026)">
                 <span class="layer-swatch"></span><span><b>Anomalia T 850</b><small>scarto dalla media 1990–2019</small></span>
               </button>
+              <button class="layer-card" type="button" data-layer="tadv925" style="--swatch: linear-gradient(90deg,#2c4f9c,#81b3d4,#e4e9ec,#ea9c78,#a13434)">
+                <span class="layer-swatch"></span><span><b>Avvezione termica 925 hPa</b><small>trasporto caldo e freddo · °C/h</small></span>
+              </button>
+              <button class="layer-card" type="button" data-layer="conv925" style="--swatch: linear-gradient(90deg,#825027,#cdb385,#e4e9ec,#5faea5,#126356)">
+                <span class="layer-swatch"></span><span><b>Convergenza 925 hPa</b><small>convergenza e divergenza del vento</small></span>
+              </button>
               <button class="layer-card" type="button" data-layer="storm_prob" style="--swatch: linear-gradient(90deg,#c9dfe9,#f2d45c,#f09335,#d1495b,#761e59)">
                 <span class="layer-swatch"></span><span><b>Algoritmo temporali</b><small>indice diagnostico · entro 10 km</small></span>
               </button>
@@ -2681,7 +2687,7 @@
               </svg>
               Il mio meteo sulla mappa
             </button>
-            <a class="bulletin-entry-button meteogram-link" href="meteograms.html">
+            <a class="bulletin-entry-button meteogram-link" href="index.html#meteogrammi">
               <svg class="icon" viewBox="0 0 24 24">
                 <path d="M4 19V5"></path>
                 <path d="M4 19h16"></path>
@@ -2727,10 +2733,9 @@
           Singolo run deterministico ICON-2I: inizializzazione e validità sono sempre indicate. Campi derivati, score e classi diagnostiche sono identificati nella scheda scientifica e non vanno interpretati come osservazioni o probabilità calibrate. Le letture puntuali usano l'interpolazione selezionata. Il prodotto non sostituisce allerte o bollettini ufficiali.
           </p>
           <nav class="science-links" aria-label="Metodi e fonti scientifiche">
-            <a href="https://github.com/danieletranchina88-hub/Meteo-sicilia/blob/main/docs/algoritmo_fronti.md" target="_blank" rel="noopener">Metodo fronti e bibliografia</a>
-            <a href="https://github.com/danieletranchina88-hub/Meteo-sicilia/blob/main/docs/algoritmi_pericoli.md" target="_blank" rel="noopener">Metodi delle diagnostiche</a>
-            <a href="https://github.com/danieletranchina88-hub/Meteo-sicilia/blob/main/docs/motore_bollettino.md" target="_blank" rel="noopener">Metodo del bollettino esperto</a>
-            <a href="https://github.com/danieletranchina88-hub/Meteo-sicilia/blob/main/docs/agente_meteorologico.md" target="_blank" rel="noopener">Protocollo dell’agente IA</a>
+            <a href="https://github.com/danieletranchina88-hub/meteo/blob/main/docs/algoritmo_fronti.md" target="_blank" rel="noopener">Metodo fronti e bibliografia</a>
+            <a href="https://github.com/danieletranchina88-hub/meteo/blob/main/docs/algoritmi_pericoli.md" target="_blank" rel="noopener">Metodi delle diagnostiche</a>
+            <a href="https://github.com/danieletranchina88-hub/meteo/blob/main/docs/motore_bollettino.md" target="_blank" rel="noopener">Metodo del bollettino esperto</a>
             <a href="https://meteohub.agenziaitaliameteo.it/app/datasets" target="_blank" rel="noopener">Dataset ufficiale ICON-2I</a>
           </nav>
         </div>
@@ -2901,6 +2906,7 @@
     <script src="forecast-cache.js?v=2"></script>
     <script src="point_bulletin.js"></script>
     <script src="local_downscaling.js"></script>
+    <script src="meteo-diagnostics.js"></script>
     <script>
       function interpolateScale(anchors, value) {
         if (value <= anchors[0].v) return anchors[0];
@@ -3622,6 +3628,29 @@
           terrainOpacity: 0.3,
           upper: true
         },
+        tadv925: {
+          label: "Avvezione termica a 925 hPa",
+          unit: "°C/h",
+          stops: [
+            {v:-3,c:[32,60,130]}, {v:-1,c:[44,79,156]}, {v:-0.3,c:[129,179,212],a:0.7},
+            {v:0,c:[228,233,236],a:0.14}, {v:0.3,c:[234,156,120],a:0.7},
+            {v:1,c:[161,52,52]}, {v:3,c:[120,30,44]}
+          ],
+          discrete: false, decimals: 1, ticks: [-3,-1,-0.3,0,0.3,1,3],
+          note: "Blu: avvezione fredda. Rosso: avvezione calda. Trasporto orizzontale, non variazione prevista della temperatura al suolo.",
+          opacity: 0.9, terrainOpacity: 0.3, upper: true
+        },
+        conv925: {
+          label: "Convergenza orizzontale a 925 hPa",
+          unit: "10⁻⁵ s⁻¹",
+          stops: [
+            {v:-12,c:[130,80,39]}, {v:-6,c:[205,179,133]},
+            {v:0,c:[228,233,236],a:0.22}, {v:6,c:[95,174,165]}, {v:12,c:[18,99,86]}
+          ],
+          discrete: false, decimals: 1, ticks: [-12,-8,-4,0,4,8,12],
+          note: "Verde: convergenza. Marrone: divergenza. La convergenza da sola non implica temporali.",
+          opacity: 0.9, terrainOpacity: 0.3, upper: true
+        },
         t850: {
           label: "Temperatura a 850 hPa",
           unit: "°C",
@@ -3757,6 +3786,18 @@
           method: "T850 ICON-2I meno la media ERA5 1990–2019 dello stesso giorno dell'anno e della stessa ora (climatologia WeatherBench 2 a 0,25°, ciclo annuale compresso in 4 armoniche, scarto 0,14 K)",
           scale: "Anomalia sinottica: la climatologia ha 0,25° di passo, più grossa della griglia del modello",
           limit: "Dove 850 hPa è sotto il terreno (Alpi) modello e rianalisi estrapolano entrambi. Non dice da sola il tipo di massa d'aria: va letta con θw e vento."
+        },
+        tadv925: {
+          nature: "Diagnostica deterministica dai campi T, U e V di ICON-2I",
+          method: "−V · ∇T con differenze centrate e distanze sulla sfera; conversione da °C/s a °C/h.",
+          scale: "Calcolato sulla griglia a 925 hPa fornita dal sito, non sulla griglia nativa.",
+          limit: "Bordi e celle con dati mancanti non stimati. L'orografia del modello oltre 650 m è mascherata a monte. Non include processi verticali o diabatici."
+        },
+        conv925: {
+          nature: "Diagnostica deterministica del vento orizzontale ICON-2I",
+          method: "−∇·V: differenze centrate, con correzione della convergenza dei meridiani.",
+          scale: "Calcolato sulla griglia a 925 hPa fornita dal sito, non sulla griglia nativa.",
+          limit: "Bordi e celle con dati mancanti non stimati. L'orografia del modello oltre 650 m è mascherata a monte. Non è un indice di probabilità."
         },
         t850: {
           nature: "Campo prognostico deterministico ICON-2I",
@@ -4627,7 +4668,11 @@
           const lon = surfaceMeta.lo1 + gx * surfaceMeta.dx;
           const lat = surfaceMeta.la1 - gy * surfaceMeta.dy;
           const ugx = (lon - levelData.lo1) / levelData.dx;
-          const ugy = (levelData.la1 - lat) / levelData.dy;
+          const north = isDiagnostic925(key) ? window.MeteoDiagnostics?.northLatitude(levelData) : levelData.la1;
+          if (!Number.isFinite(north)) return NaN;
+          const ugy = (north - lat) / levelData.dy;
+          if (isDiagnostic925(key) && (ugx < -0.5 || ugy < -0.5
+              || ugx > levelData.nx - 0.5 || ugy > levelData.ny - 0.5)) return NaN;
           const sampler = useNearestCell ? sampleNearest : sampleBilinear;
           if (key === "wind") {
             const u = sampler(levelData.u, ugx, ugy, levelData.nx, levelData.ny);
@@ -5110,8 +5155,27 @@
         stepCache.set(index, value);
       }
 
+      function isDiagnostic925(key) {
+        return key === "tadv925" || key === "conv925";
+      }
+
+      function diagnosticLevel925(key) {
+        if (!isDiagnostic925(key) || !currentData || !upperData || upperIndex !== currentIndex) return null;
+        const meta = currentData.meta || {};
+        for (const field of ["runTime", "validTime"]) {
+          if (meta[field] && upperData[field] && Date.parse(meta[field]) !== Date.parse(upperData[field])) return null;
+        }
+        return upperLevelData(key);
+      }
+
       function hasLayerData(key) {
         if (key === "none") return true;
+        if (isDiagnostic925(key)) {
+          if (activeModel !== "icon2i" || !window.MeteoDiagnostics) return false;
+          if (upperIndex !== currentIndex) return true;
+          const level = diagnosticLevel925(key);
+          return Boolean(level && level.u && level.v && (key !== "tadv925" || level.t));
+        }
         // L'anomalia si pubblica dai run successivi a questa versione: se il
         // file 850 dell'ora e' gia' arrivato e non la porta, il campo manca.
         if (key === "t850_anom" && upperData && upperIndex === currentIndex) {
@@ -5138,6 +5202,9 @@
 
       function unavailableLayerMessage(key) {
         const meta = currentData && currentData.meta ? currentData.meta : {};
+        if (isDiagnostic925(key)) {
+          return "Diagnostica a 925 hPa non disponibile per questa scadenza.";
+        }
         if (key === "gust") {
           return "Raffiche non disponibili per questa scadenza";
         }
@@ -5172,6 +5239,7 @@
       }
 
       function selectedPressureLevel(key) {
+        if (isDiagnostic925(key)) return "925";
         if (key === "theta850" || key === "t850" || key === "t850_anom") return "850";
         return ["temp", "wind", "rh"].includes(key) ? selectedLevel : "surface";
       }
@@ -5198,6 +5266,10 @@
       }
 
       function upperFieldArray(key) {
+        if (isDiagnostic925(key)) {
+          return window.MeteoDiagnostics
+            ? window.MeteoDiagnostics.grid(key, diagnosticLevel925(key)) : null;
+        }
         const levelData = upperLevelData(key);
         if (!levelData) return null;
         if (key === "theta850") return levelData.thetaW || levelData.thetaE;
@@ -5423,7 +5495,7 @@
       }
 
       function requestUpperData() {
-        const index = currentIndex, model = activeModel;
+        const index = currentIndex, model = activeModel, key = activeLayer;
         fetchExtra(index,"upper").then(function(data) {
           if(index !== currentIndex || model !== activeModel) return;
           if(!data) throw new Error("Campo assente");
@@ -5438,7 +5510,12 @@
           // Anche i valori sulle citta' si leggono dal campo appena arrivato.
           renderWeather(); updateLegend(); refreshSelectedPoint(); requestVectorRender(); scheduleFrameWarmup();
         }).catch(function() {
-          if(index !== currentIndex || model !== activeModel) return;
+          if(index !== currentIndex || model !== activeModel || key !== activeLayer) return;
+          if (isDiagnostic925(key)) {
+            upperData = null; upperIndex = index;
+            renderWeather(); updateLayerUi(); updateLegend(); refreshSelectedPoint();
+            return;
+          }
           toast("Campo non disponibile per questa scadenza"); selectedLevel = "surface"; setLayer("temp");
         });
       }
@@ -5825,7 +5902,9 @@
 
         try {
           const kind = activeExtraKind();
-          const values = await Promise.all([fetchStep(index), kind ? fetchExtra(index,kind) : Promise.resolve(null)]);
+          let extra = kind ? fetchExtra(index,kind) : Promise.resolve(null);
+          if (kind === "upper" && isDiagnostic925(activeLayer)) extra = extra.catch(function () { return null; });
+          const values = await Promise.all([fetchStep(index), extra]);
           const nextData = values[0];
           if (token !== loadingToken) return;
 
@@ -10459,6 +10538,7 @@
       }
 
       function updateLegend() {
+        ui.legendCard.hidden = activeLayer === "none";
         if (activeLayer === "none") {
           ui.sampleValue.textContent = "Solo carta · nessun campo meteorologico attivo";
           if (ui.fieldMethodCard) ui.fieldMethodCard.hidden = true;
@@ -10496,6 +10576,9 @@
         ui.legendNote.textContent = activeLayer === "rain" && currentData && currentData.meta.rainAccumulation === "from-run"
           ? "Accumulo totale dall'inizio del run, suddiviso in soglie pluviometriche nette."
           : info.note;
+        if (isDiagnostic925(activeLayer) && upperIndex === currentIndex && !upperFieldArray(activeLayer)) {
+          ui.legendNote.textContent = unavailableLayerMessage(activeLayer);
+        }
         if (ui.fieldMethodCard) {
           ui.fieldMethodCard.hidden = false;
           ui.fieldScienceNature.textContent = science.nature;
@@ -12037,7 +12120,8 @@
         const meta = currentData.meta;
         const info = activeLayerInfo(activeLayer);
         const upperActive = usesUpperData(activeLayer);
-        if (upperActive && (upperIndex !== currentIndex || !upperData)) {
+        const diagnostic = isDiagnostic925(activeLayer);
+        if (upperActive && (upperIndex !== currentIndex || (!upperData && !diagnostic))) {
           requestUpperData();
           return;
         }
@@ -12055,11 +12139,25 @@
           : (stormActive ? stormData
              : (probActive ? probPayload()
                 : (profileActive ? profilePayload() : meta)));
+        const diagnosticGrid = diagnostic ? upperFieldArray(activeLayer) : null;
+        if (diagnostic && (!fieldMeta || !diagnosticGrid)) {
+          if (!prewarm) {
+            annullaDissolvenza();
+            lastRasterSignature = "";
+            map.setLayoutProperty("weather-layer", "visibility", "none");
+            commitRenderReady();
+          }
+          return;
+        }
         if (!fieldMeta) return;
+        if (diagnostic && !prewarm && map.getLayoutProperty("weather-layer", "visibility") === "none") {
+          map.setLayoutProperty("weather-layer", "visibility", "visible");
+        }
         const dataWest = fieldMeta.lo1 - fieldMeta.dx / 2;
         const dataEast = fieldMeta.lo1 + (fieldMeta.nx - 1) * fieldMeta.dx + fieldMeta.dx / 2;
-        const dataNorth = fieldMeta.la1 + fieldMeta.dy / 2;
-        const dataSouth = fieldMeta.la1 - (fieldMeta.ny - 1) * fieldMeta.dy - fieldMeta.dy / 2;
+        const fieldNorth = diagnostic ? window.MeteoDiagnostics.northLatitude(fieldMeta) : fieldMeta.la1;
+        const dataNorth = fieldNorth + fieldMeta.dy / 2;
+        const dataSouth = fieldNorth - (fieldMeta.ny - 1) * fieldMeta.dy - fieldMeta.dy / 2;
         const bounds = map.getBounds();
         const visibleWest = bounds.getWest();
         const visibleEast = bounds.getEast();
@@ -12176,7 +12274,7 @@
           ? null
           : getGrid(
               upperActive
-                ? upperFieldArray(activeLayer)
+                ? (diagnostic ? diagnosticGrid : upperFieldArray(activeLayer))
                 : (stormActive
                     ? stormData[stormFieldName(activeLayer)]
                     : (probActive
@@ -12256,7 +12354,7 @@
           leftLongitude: leftLongitude, rightLongitude: rightLongitude,
           topMercator: topMercator, bottomMercator: bottomMercator,
           fieldMeta: {
-            lo1: fieldMeta.lo1, la1: fieldMeta.la1,
+            lo1: fieldMeta.lo1, la1: fieldNorth,
             dx: fieldMeta.dx, dy: fieldMeta.dy,
             nx: fieldMeta.nx, ny: fieldMeta.ny
           },
@@ -18158,7 +18256,7 @@
             lon: selectedPoint.lng.toFixed(4),
             name: selectedPoint.title || "Punto selezionato"
           });
-          window.location.href = link.pathname + "?" + params.toString();
+          window.location.href = link.pathname + "?" + params.toString() + link.hash;
         });
       });
 
