@@ -51,6 +51,11 @@ on:
       - '.github/workflows/update_meteo.yml'
       - '.github/workflows/import_icon2i_history.yml'
   workflow_dispatch:
+    inputs:
+      ciclo_atteso:
+        description: 'Ciclo ICON-2I minimo per la partenza di riserva (UTC)'
+        type: string
+        required: false
   pull_request:
     branches:
       - main
@@ -98,14 +103,11 @@ on:
       - '.github/workflows/update_meteo.yml'
       - '.github/workflows/import_icon2i_history.yml'
 
-# Un push nuovo rende inutile quello vecchio: si cancella. Un run
-# programmato invece no: GitHub li fa partire con ore di ritardo e due
-# finiscono vicini, e il 03/11 il run delle 20:14 e' stato cancellato
-# a meta' del deploy, dopo mezz'ora di calcolo, da quello delle 21:05.
-# Per i programmati il nuovo aspetta in coda che il vecchio finisca.
+# Il cron e il recupero non devono pubblicare in parallelo su gh-pages.
+# Le PR fanno solo test, su un gruppo distinto.
 concurrency:
-  group: meteo-update-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name != 'schedule' }}
+  group: meteo-update-${{ github.event_name == 'pull_request' && github.ref || 'pubblicazione' }}
+  queue: max
 
 jobs:
   # Che cosa ha toccato questo push? Una modifica a un CSS non ha bisogno di
@@ -126,7 +128,37 @@ jobs:
       contents: read
     outputs:
       solo_interfaccia: ${{ steps.esame.outputs.solo_interfaccia }}
+      ciclo_presente: ${{ steps.freschezza.outputs.ciclo_presente }}
+      ciclo_atteso: ${{ steps.freschezza.outputs.ciclo_atteso }}
     steps:
+      - name: Controlla se il ciclo è già pubblicato
+        id: freschezza
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.ciclo_atteso)
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const richiesto = context.payload.inputs?.ciclo_atteso || '';
+            const ora = new Date();
+            const atteso = richiesto || ora.toISOString().slice(0, 10)
+              + (ora.getUTCHours() < 12 ? 'T00:00:00Z' : 'T12:00:00Z');
+            if (!/^\d{4}-\d{2}-\d{2}T(?:00|12):00:00Z$/.test(atteso)
+                || !Number.isFinite(Date.parse(atteso)) || Date.parse(atteso) > ora.valueOf()
+                || context.ref !== 'refs/heads/main') {
+              core.setFailed('Ciclo atteso o ramo non valido');
+              return;
+            }
+            core.setOutput('ciclo_atteso', atteso);
+            try {
+              const {data} = await github.rest.repos.getContent({
+                ...context.repo, ref: 'gh-pages', path: 'data_weather/catalog.json'
+              });
+              const catalogo = JSON.parse(Buffer.from(data.content, 'base64').toString('utf8'));
+              const pubblicato = Date.parse(catalogo[0]?.runTime);
+              core.setOutput('ciclo_presente', pubblicato >= Date.parse(atteso) ? 'true' : 'false');
+            } catch (errore) {
+              core.warning('Catalogo pubblicato non verificabile: ' + errore.message);
+              core.setOutput('ciclo_presente', 'false');
+            }
       - name: Classifica le modifiche del push
         id: esame
         uses: actions/github-script@v7
@@ -391,7 +423,7 @@ jobs:
     # suo esito e' vuoto -- quindi diverso da 'true' -- e la pipeline
     # completa parte lo stesso. Senza questo, un guasto nel job che decide
     # farebbe saltare in silenzio i quattro aggiornamenti dei dati al giorno.
-    if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.ambito.outputs.solo_interfaccia != 'true' }}
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.ambito.outputs.solo_interfaccia != 'true' && needs.ambito.outputs.ciclo_presente != 'true' && (needs.ambito.result == 'success' || (github.event_name == 'push' && needs.ambito.result == 'failure')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     permissions:
@@ -505,6 +537,24 @@ jobs:
           ICON_ARCHIVE_S3_SESSION_TOKEN: ${{ secrets.ICON_ARCHIVE_S3_SESSION_TOKEN }}
           ICON_ARCHIVE_S3_PREFIX: ${{ secrets.ICON_ARCHIVE_S3_PREFIX }}
         run: python scripts/process_data.py
+
+      - name: Verifica il ciclo prodotto dalle esecuzioni automatiche
+        if: needs.ambito.outputs.ciclo_atteso != ''
+        env:
+          CICLO_ATTESO: ${{ needs.ambito.outputs.ciclo_atteso }}
+        run: |
+          python - <<'PY'
+          import json, os
+          from datetime import datetime
+          with open('data_weather/catalog.json', encoding='utf-8') as file:
+              catalogo = json.load(file)
+          atteso = datetime.fromisoformat(os.environ['CICLO_ATTESO'])
+          for riga in catalogo:
+              if datetime.fromisoformat(riga['runTime']) < atteso:
+                  raise SystemExit(f'Il ciclo {atteso.isoformat()} non è ancora disponibile. Mantengo i dati pubblicati.')
+          if not catalogo:
+              raise SystemExit('Il catalogo generato è vuoto.')
+          PY
 
       - name: Calcola downscaling locale da osservazioni e ICON
         run: python scripts/build_local_downscaling.py --data-dir data_weather

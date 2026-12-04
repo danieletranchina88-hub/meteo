@@ -348,7 +348,7 @@ prova('un run programmato non cancella quello in corso', () => {
   // GitHub fa partire i programmati con ore di ritardo e due possono
   // sovrapporsi: cancellare il primo a meta' deploy butta mezz'ora di
   // calcolo e lascia il sito senza aggiornamento.
-  assert.match(testo, /cancel-in-progress: \$\{\{ github\.event_name != 'schedule' \}\}/,
+  assert.match(testo, /queue: max/,
     'un run programmato puo cancellare quello in corso');
 });
 
@@ -366,6 +366,58 @@ prova('il push dei dati ha un tetto per tentativo', () => {
   const limite = deploy.match(/git config http\.lowSpeedLimit (\d+)/);
   assert.ok(limite && Number(limite[1]) >= 50000,
     'un push che non finirebbe in tempo non viene interrotto');
+});
+
+
+prova('il recupero evita un ciclo già pubblicato e accetta un catalogo arretrato', async () => {
+  const script = blocco('      - name: Controlla se il ciclo è già pubblicato',
+    '      - name: Classifica le modifiche del push').split('script: |\n')[1];
+  const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+  const esegui = new AsyncFunction('context', 'github', 'core', script);
+  const target = '2026-01-03T00:00:00Z';
+  for (const [runTime, risultato] of [[target, 'true'], ['2026-01-03T12:00:00Z', 'true'],
+                                       ['2026-01-02T12:00:00Z', 'false'], [null, 'false']]) {
+    const outputs = {};
+    await esegui({ref: 'refs/heads/main', repo: {owner: 'owner', repo: 'repo'},
+      payload: {inputs: {ciclo_atteso: target}}},
+      {rest: {repos: {getContent: async (req) => {
+        assert.equal(req.ref, 'gh-pages');
+        assert.equal(req.path, 'data_weather/catalog.json');
+        if (!runTime) throw Error('catalogo non raggiungibile');
+        return {data: {content: Buffer.from(JSON.stringify([{runTime}])).toString('base64')}};
+      }}}},
+      {setOutput: (k,v) => { outputs[k] = v; }, warning: () => {}, setFailed: assert.fail});
+    assert.equal(outputs.ciclo_presente, risultato);
+    assert.equal(outputs.ciclo_atteso, target);
+  }
+  for (const [ciclo_atteso, ref] of [[target, 'refs/heads/altro'], ['non-valido', 'refs/heads/main']]) {
+    let respinto = false;
+    await esegui({ref, payload: {inputs: {ciclo_atteso}}}, {},
+      {setFailed: () => { respinto = true; }});
+    assert.equal(respinto, true);
+  }
+});
+
+
+prova('il segnale di riserva avvia solo il workflow su main per il ciclo corrente', async () => {
+  const ponte = fs.readFileSync(path.join(root, '.github/workflows/meteo_watchdog.yml'), 'utf8');
+  assert.match(ponte, /branches: \[meteo-watchdog\]/);
+  assert.match(ponte, /paths: \['ops\/meteo-watchdog\.json'\]/);
+  const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+  const esegui = new AsyncFunction('context', 'github', 'core', 'Date', ponte.split('script: |\n')[1]);
+  const ciclo = '2026-12-04T00:00:00Z';
+  for (const [payload, avvii] of [[ciclo, 1], ['2026-12-03T12:00:00Z', 0]]) {
+    const richieste = [];
+    await esegui({repo: {owner: 'owner', repo: 'repo'}, sha: 'segnale'},
+      {rest: {repos: {getContent: async (req) => {
+        assert.equal(req.ref, 'segnale');
+        return {data: {content: Buffer.from(JSON.stringify({ciclo: payload})).toString('base64')}};
+      }}, actions: {createWorkflowDispatch: async (req) => richieste.push(req)}}},
+      {notice: () => {}}, class extends Date { constructor() { super('2026-12-04T08:00:00Z'); } });
+    assert.equal(richieste.length, avvii);
+    if (avvii) assert.deepEqual(richieste[0], {owner: 'owner', repo: 'repo',
+      workflow_id: 'update_meteo.yml', ref: 'main', inputs: {ciclo_atteso: ciclo}});
+  }
 });
 
 Promise.all(inCorso).then(() => {
