@@ -1171,3 +1171,29 @@ sigma = lambda * sqrt(ln 2 / (2 * pi^2)), lambda = 320 km.
 Prima del filtro i picchi convettivi sono winsorizzati a 3,5 deviazioni robuste del residuo. Se il 99° percentile del residuo è già sotto 0,35 K, il campo non viene toccato: una seconda chiamata non liscia di nuovo. La coda, non la varianza, è il criterio, perché un nucleo convettivo pesa poco ma curva molto.
 
 La geometria pubblicata, quando sta nel corridoio sinottico, viene poi agganciata all'asse di quella theta_w approssimata (`snap_to_synoptic_axis`), non alla cresta del campo a 2 km. La classificazione ignora uno spostamento geometrico inferiore sia alla soglia freddo/caldo sia alla dispersione oraria della traiettoria: il jitter di una linea ad alta risoluzione non è un tipo di fronte.
+
+### ICON-EU v23: giunzioni e sottotipi più conservativi
+
+La tripla giunzione viene cercata vicino alla fine del ramo caldo,
+entro 70 km fra i due assi. Prima di ritagliare il ramo occluso si
+controllano il minimo di pressione, lo sviluppo del ramo freddo da
+entrambi i lati e tre direzioni distinte su 50 e 100 km; un incrocio
+interno ai due fronti non è una tripla giunzione. Il motore conserva
+la distanza fra gli assi nel prodotto. Non si può forzare un accoppiamento
+lontano quando il contatto geometrico più vicino non è fisicamente coerente.
+
+Il sottotipo usa tre stazioni distinte per ciascuna massa d'aria, nelle
+stesse posizioni e sullo stesso lato del fronte a 925 e 850 hPa. Due
+offset della stessa stazione non sono due prove indipendenti. Oltre
+al contrasto di densità, un contrasto netto e opposto di stabilità
+statica (differenza verticale di θv nello strato 925–850 hPa) impedisce
+di assegnare il sottotipo. È un controllo conservativo, non una misura
+dell'inclinazione del fronte né una prova autonoma di sottotipo.
+Si veda [Schultz et al. (2014)](https://doi.org/10.1175/MWR-D-14-00003.1)
+per il limite della sola regola termica e il ruolo della stabilità.
+
+I test controllati riproducono due falsi agganci della v22 (incrocio
+interno e rami troppo distanti) e l'astensione in caso di disaccordo
+termodinamico. Il [confronto A/B con carte DWD](../benchmarks/fronts/pilot-202612/README.md)
+documenta anche i casi reali in cui la correzione non aumenta la
+copertura: le soglie generali non sono state ritoccate sul solo pilota.

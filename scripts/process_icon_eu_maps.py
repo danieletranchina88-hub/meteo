@@ -33,7 +33,7 @@ BASE_URL = "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p"
 GRID_NEIGHBOUR_KM = 12.0
 MAX_STEP_BYTES = 2_500_000
 MAX_SNAPSHOT_BYTES = 95_000_000
-FRONT_DATA_VERSION = 1
+FRONT_DATA_VERSION = 2
 NODATA = -32768
 SCALES = {
     "temp": (.05, 0), "rain": (.02, 0), "press": (.1, 1000),

@@ -1,0 +1,263 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -20.0,
+            53.8811
+          ],
+          [
+            -19.2131,
+            55.7378
+          ],
+          [
+            -18.1886,
+            58.2639
+          ],
+          [
+            -17.6638,
+            60.4651
+          ],
+          [
+            -16.5997,
+            62.503
+          ],
+          [
+            -14.2765,
+            64.0242
+          ],
+          [
+            -13.3348,
+            65.163
+          ],
+          [
+            -13.8903,
+            66.5959
+          ],
+          [
+            -15.5574,
+            68.608
+          ],
+          [
+            -16.0114,
+            69.0
+          ]
+        ]
+      },
+      "properties": {
+        "frontType": "cold",
+        "name": "Atlantico",
+        "certainty": "medium",
+        "estimatedLengthKm": 1771
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -4.5841,
+            69.0
+          ],
+          [
+            -2.5345,
+            68.0352
+          ],
+          [
+            -1.2238,
+            66.9109
+          ],
+          [
+            -0.6765,
+            66.0505
+          ]
+        ]
+      },
+      "properties": {
+        "frontType": "warm",
+        "name": "Norvegia occidentale",
+        "certainty": "medium",
+        "estimatedLengthKm": 374
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            41.6264,
+            69.0
+          ],
+          [
+            41.0403,
+            68.3906
+          ],
+          [
+            38.736,
+            66.5444
+          ],
+          [
+            37.2679,
+            64.7469
+          ],
+          [
+            35.861,
+            62.4651
+          ],
+          [
+            35.7718,
+            60.2723
+          ],
+          [
+            36.1629,
+            58.1488
+          ],
+          [
+            36.0683,
+            55.7787
+          ],
+          [
+            35.6099,
+            53.7649
+          ],
+          [
+            34.522,
+            52.021
+          ],
+          [
+            33.7971,
+            49.9478
+          ],
+          [
+            33.5618,
+            48.2938
+          ],
+          [
+            32.7583,
+            47.0334
+          ],
+          [
+            31.3195,
+            45.9671
+          ],
+          [
+            29.4847,
+            45.0545
+          ],
+          [
+            27.3734,
+            44.6749
+          ],
+          [
+            25.1966,
+            44.8389
+          ],
+          [
+            22.6442,
+            45.2884
+          ]
+        ]
+      },
+      "properties": {
+        "frontType": "occluded",
+        "name": "Europa orientale",
+        "certainty": "medium",
+        "estimatedLengthKm": 3334
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            22.6442,
+            45.2884
+          ],
+          [
+            20.8892,
+            45.7843
+          ],
+          [
+            19.0114,
+            46.4896
+          ],
+          [
+            17.4563,
+            47.3582
+          ],
+          [
+            16.0283,
+            48.0926
+          ],
+          [
+            14.4503,
+            48.6197
+          ]
+        ]
+      },
+      "properties": {
+        "frontType": "cold",
+        "name": "Europa centrale",
+        "certainty": "medium",
+        "estimatedLengthKm": 729
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            14.4503,
+            48.6197
+          ],
+          [
+            12.1785,
+            49.2338
+          ],
+          [
+            8.7873,
+            50.0222
+          ],
+          [
+            5.6623,
+            50.5061
+          ],
+          [
+            2.146,
+            50.5612
+          ],
+          [
+            -0.9988,
+            50.28
+          ],
+          [
+            -3.7266,
+            49.7506
+          ],
+          [
+            -5.851,
+            48.9916
+          ],
+          [
+            -8.1171,
+            47.8884
+          ]
+        ]
+      },
+      "properties": {
+        "frontType": "warm",
+        "name": "Europa occidentale",
+        "certainty": "medium",
+        "estimatedLengthKm": 1739
+      }
+    }
+  ]
+}
