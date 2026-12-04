@@ -11296,6 +11296,7 @@
           renderWeather();
         } else if (name === "satellite") {
           showSatellite = !showSatellite;
+          updateMapPresentation();
           updateSatelliteBase();
           updateReliefShading();
         } else if (name === "threed") {
@@ -17104,9 +17105,11 @@
         map.setMinZoom(view.zoom);
         map.setMaxBounds(paddedModelBounds(view, dominio));
         if (resetView) {
-          map.jumpTo({
-            center: view.center, zoom: activeModel === "iconeu" ? view.zoom : view.fillZoom, bearing: 0, pitch: 0
-          });
+          // L'osservato può allargare la navigazione, ma il cambio modello
+          // centra il dominio di previsione, non il margine del satellite.
+          const centerView = weatherView === "forecast" ? modelDomainView(forecastDomain()) : view;
+          const zoom = activeModel === "iconeu" ? centerView.zoom : centerView.fillZoom;
+          map.jumpTo({ center: centerView.center, zoom: zoom, bearing: 0, pitch: 0 });
         } else if (map.getZoom() < view.zoom) {
           map.setZoom(view.zoom);
         }
