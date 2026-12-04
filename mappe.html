@@ -6057,11 +6057,11 @@
           "terrain-detail", "hillshade-illumination-direction", RELIEF_ILLUMINATION
         );
         map.setPaintProperty("terrain-detail", "hillshade-shadow-color",
-          "rgba(10,24,36,0.38)");
+          "rgba(18,23,26,0.46)");
         map.setPaintProperty("terrain-detail", "hillshade-highlight-color",
-          "rgba(251,243,216,0.21)");
+          "rgba(249,247,237,0.27)");
         map.setPaintProperty("terrain-detail", "hillshade-accent-color",
-          "rgba(32,44,55,0.16)");
+          "rgba(32,38,41,0.19)");
         updateSkyPalette();
       }
 
@@ -11466,16 +11466,17 @@
                 10.5, Math.max(baseOpacity * (info.categorical ? 0.55 : 0.4), 0.26)
               ]
             : valle
-              ? ["interpolate", ["linear"], ["zoom"], 6, baseOpacity, 10, baseOpacity * 0.86]
+              ? ["interpolate", ["linear"], ["zoom"],
+                  4, baseOpacity, 6, baseOpacity * 0.9, 9.5, baseOpacity * 0.76]
               : baseOpacity
         );
 
         map.triggerRepaint();
 
         if (map.getLayer("terrain-detail")) {
-          // Il volume vero del DEM richiede meno ombra del vecchio falso 3D:
-          // un valore eccessivo scurirebbe le temperature sulle Alpi.
-          const relief = info.terrainOpacity * (show3D ? 1.62 : 1.28);
+          // In 3D il chiaroscuro resta neutro e più tenue sulle classi
+          // di pericolo, per lasciare leggibile la legenda.
+          const relief = info.terrainOpacity * (info.categorical ? 1.62 : 1.85);
           map.setPaintProperty(
             "terrain-detail",
             "hillshade-exaggeration",
@@ -12577,8 +12578,8 @@
       // drappeggiati dal motore. L'esagerazione è adattiva: evidente alla scala
       // nazionale, quasi reale quando ci si avvicina alle vallate.
       const TERRAIN_3D = {
-        overviewExaggeration: 1.55,
-        detailExaggeration: 1.16,
+        overviewExaggeration: 1.78,
+        detailExaggeration: 1.27,
         desktopPitch: 64,
         mobilePitch: 61,
         maxPitch: 76
@@ -17335,10 +17336,10 @@
                 paint: {
                   "hillshade-illumination-direction": RELIEF_ILLUMINATION,
                   "hillshade-illumination-anchor": "map",
-                  "hillshade-exaggeration": ["interpolate", ["linear"], ["zoom"], 3, 0.25, 6, 0.48, 10, 0.72],
-                  "hillshade-shadow-color": "rgba(7,18,26,0.69)",
-                  "hillshade-highlight-color": "rgba(231,228,208,0.52)",
-                  "hillshade-accent-color": "rgba(24,38,47,0.25)"
+                  "hillshade-exaggeration": ["interpolate", ["linear"], ["zoom"], 3, 0.44, 6, 0.74, 10, 0.94],
+                  "hillshade-shadow-color": "rgba(21,27,29,0.79)",
+                  "hillshade-highlight-color": "rgba(253,249,232,0.63)",
+                  "hillshade-accent-color": "rgba(41,49,47,0.29)"
                 }
               },
               {
