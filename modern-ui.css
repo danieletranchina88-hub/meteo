@@ -1265,5 +1265,14 @@ body.map-console #legend-card .legend-phase::before {
   #mobile-quick-fields [aria-pressed="true"] { border-color: var(--accent-line); color: var(--accent-ink); background: var(--accent-veil); }
   #mobile-quick-fields [aria-disabled="true"] { opacity: .48; }
   #mobile-quick-fields button:focus-visible { outline: 2px solid #b6c8ff; outline-offset: -2px; }
-  body.map-console #legend-card.legend-precipitation .legend-phase { display: none; }
+}
+
+/* Sui telefoni stretti min/max occupa già la quarta riga della legenda. */
+@media (max-width: 410px) {
+  body.map-console:not(.synoptic-chart) #legend-card.legend-precipitation .legend-phase { grid-row: 5; }
+}
+
+/* Mantieni l'ora valida intera; il badge della lead non deve troncarla. */
+@media (max-width: 380px) {
+  html body.map-console #timeline #lead-label { display: none; }
 }
