@@ -1449,17 +1449,32 @@ assert.ok(!/strokeText/.test(paperIsobar[0]),
   assert.match(anchorsSource[1], /\{ v: 46\.85, c: \[/, "la scala non copre piu' il caldo estremo");
 }
 // --- Palette meteorologiche ---
-// Le tre temperature al suolo sono una scelta grafica consolidata e devono
-// restare sulla stessa scala. La temperatura in libera atmosfera usa invece
-// una rampa dedicata, cosi' una futura revisione non le accorpa per errore.
-// Temperatura e percepita sono SFUMATE sugli stessi ancoraggi (a fasce
-// ogni cella che scavalca un bordo cambiava colore di colpo, e sul mare la
-// carta si riempiva di gradini squadrati); il bulbo umido resta a fasce,
-// perche' li' la fascia 0/+1 e' un indizio di fase.
-["temp", "feels"].forEach((key) => {
-  assert.match(html, new RegExp(key + ":\\s*\\{[\\s\\S]{0,180}?stops:\\s*TEMP_SCALE,\\s*discrete: false,"),
-    "il layer " + key + " non usa piu' la palette termica protetta, sfumata");
-});
+// La temperatura dell'aria usa soglie fisse; gli altri campi restano invariati.
+assert.match(html, /temp:\s*\{[\s\S]{0,180}?stops:\s*AIR_TEMP_STOPS,\s*discrete: true,/,
+  "la temperatura dell'aria deve usare le nuove fasce");
+assert.match(html, /feels:\s*\{[\s\S]{0,180}?stops:\s*TEMP_SCALE,\s*discrete: false,/,
+  "la temperatura percepita deve restare sulla scala sfumata");
+{
+  const source = html.match(/const AIR_TEMP_STOPS = \[[\s\S]*?\n {6}\}\);/);
+  const color = html.match(/function colorFor\([\s\S]*?\n {6}\}/);
+  const axis = html.match(/const AIR_TEMP_LEGEND_AXIS = \[[\s\S]*?;/);
+  assert.ok(source && color && axis, "mancano le fasce termiche o l'asse di legenda");
+  const { AIR_TEMP_STOPS, AIR_TEMP_LEGEND_AXIS, colorFor } = new Function(
+    [source[0], axis[0], color[0], "return { AIR_TEMP_STOPS, AIR_TEMP_LEGEND_AXIS, colorFor };"].join("\n")
+  )();
+  const scale = { stops: AIR_TEMP_STOPS, discrete: true };
+  const at = (value) => colorFor(value, scale);
+  const distance = (a, b) => Math.hypot(...a.slice(0, 3).map((channel, i) => channel - b[i]));
+  assert.deepEqual(AIR_TEMP_STOPS.map(stop => stop.v).filter(v => v >= -30),
+    Array.from({ length: 16 }, (_, i) => -30 + i * 5));
+  assert.ok(distance(at(-0.001), at(0)) > 100, "il gelo deve essere subito distinguibile");
+  for (const edge of [5, 10, 15, 20, 25, 30]) {
+    assert.ok(distance(at(edge - 0.001), at(edge)) >= 40, "poco contrasto a " + edge + " °C");
+    assert.deepEqual(at(edge), at(edge + 4.999), "cambio colore all'interno di una fascia");
+  }
+  assert.deepEqual(at(45), at(55), "oltre 45 °C la scala deve saturare");
+  assert.ok(AIR_TEMP_LEGEND_AXIS.at(-1)[1] < 100, "nessuno spazio per l'ultima fascia");
+}
 assert.match(html, /wetbulb:\s*\{[\s\S]{0,180}?stops:\s*TEMP_BANDS,/,
   "il bulbo umido non usa piu' le fasce termiche");
 assert.match(html, /const TEMP_SCALE = TEMP_ANCHORS\.map\(/,
