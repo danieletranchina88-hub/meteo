@@ -3009,29 +3009,29 @@
       });
 
       // Temperatura a 2 m: fasce isoterme come nelle carte FlugWetter del DWD
-      // (manuale, fig. 46), con contrasto adattato alla nostra base cartografica.
+      // (manuale, fig. 46), con tinte più sature, confrontate con le carte Windy e Meteociel.
       // Fasce da 5 °C nel tratto principale, con lo zero come confine esatto.
-      // Toni più separati tra verde, avorio, giallo e ambra; scala fissa tra run e modelli.
+      // Stacco netto fra turchese, verde, lime, oro e arancio; scala fissa tra run e modelli.
       const AIR_TEMP_STOPS = [
-        { v: -75, c: [55, 22, 87] },
-        { v: -60, c: [98, 36, 129] },
-        { v: -45, c: [143, 62, 169] },
-        { v: -30, c: [187, 116, 218] },
-        { v: -25, c: [137, 106, 215] },
-        { v: -20, c: [89, 113, 207] },
-        { v: -15, c: [82, 153, 222] },
-        { v: -10, c: [101, 188, 234] },
-        { v: -5, c: [153, 219, 247] },
-        { v: 0, c: [64, 158, 105] },
-        { v: 5, c: [152, 202, 117] },
-        { v: 10, c: [248, 238, 170] },
-        { v: 15, c: [252, 205, 74] },
-        { v: 20, c: [249, 160, 70] },
-        { v: 25, c: [237, 118, 85] },
-        { v: 30, c: [213, 72, 75] },
-        { v: 35, c: [171, 45, 70] },
-        { v: 40, c: [126, 38, 64] },
-        { v: 45, c: [90, 31, 57] }
+        { v: -75, c: [67, 23, 113] },
+        { v: -60, c: [111, 43, 161] },
+        { v: -45, c: [153, 43, 192] },
+        { v: -30, c: [177, 79, 235] },
+        { v: -25, c: [115, 78, 228] },
+        { v: -20, c: [66, 94, 226] },
+        { v: -15, c: [36, 130, 236] },
+        { v: -10, c: [23, 171, 242] },
+        { v: -5, c: [79, 211, 255] },
+        { v: 0, c: [0, 128, 112] },
+        { v: 5, c: [9, 174, 90] },
+        { v: 10, c: [150, 217, 37] },
+        { v: 15, c: [255, 214, 21] },
+        { v: 20, c: [255, 142, 10] },
+        { v: 25, c: [249, 77, 32] },
+        { v: 30, c: [225, 32, 55] },
+        { v: 35, c: [191, 17, 100] },
+        { v: 40, c: [148, 14, 124] },
+        { v: 45, c: [92, 9, 97] }
       ].map(function (stop) {
         return { ...stop, a: 1 };
       });
