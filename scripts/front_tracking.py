@@ -265,6 +265,76 @@ def geometric_motion_kmh(
     return float(np.median(displacement)) / max(hours, 1.0e-6)
 
 
+def _normal_motion_vector(previous: dict, following: dict, hours: float) -> np.ndarray:
+    """Robust east/north travel from the common part of two frontal axes.
+
+    Associate points on the shorter axis with positions on segments of the
+    longer axis. The theta-w normals are already physical east/north unit
+    vectors (the Cartesian projection is for the coordinates only).
+    Extension along the axis is not frontal motion. A missing, crossing or
+    excessively distant correspondence must not yield a compass bearing.
+    The returned vector is in km/h; NaNs mean unsupported.
+    """
+    a = np.asarray(previous["coordinates"], dtype=float)
+    b = np.asarray(following["coordinates"], dtype=float)
+    if hours <= 0 or len(a) < 2 or len(b) < 2:
+        return np.full(2, np.nan)
+    mean_lat = math_mean_lat(a, b)
+    reverse = _length_km(b) < _length_km(a)
+    anchor = b if reverse else a
+    target = a if reverse else b
+    normals = np.asarray((following if reverse else previous)["warmNormal"], dtype=float)
+    if normals.shape != anchor.shape:
+        return np.full(2, np.nan)
+    anchor = _project_km(anchor, mean_lat)
+    target = _project_km(target, mean_lat)
+    arc = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(anchor, axis=0), axis=1))]
+    unique = np.r_[True, np.diff(arc) > 1e-8]
+    arc, anchor, normals = arc[unique], anchor[unique], normals[unique]
+    if arc[-1] < 60.0:
+        return np.full(2, np.nan)
+    steps = np.linspace(0.0, arc[-1], int(np.clip(np.ceil(arc[-1] / 20) + 1, 8, 201)))
+    here = np.column_stack([np.interp(steps, arc, anchor[:, i]) for i in range(2)])
+    unit = np.column_stack([np.interp(steps, arc, normals[:, i]) for i in range(2)])
+    lengths = np.linalg.norm(unit, axis=1)
+    unit /= np.maximum(lengths[:, None], 1e-8)
+
+    segment = np.diff(target, axis=0)
+    segment_lengths = np.linalg.norm(segment, axis=1)
+    usable = segment_lengths > 1e-8
+    if not np.any(usable):
+        return np.full(2, np.nan)
+    start, segment, segment_lengths = target[:-1][usable], segment[usable], segment_lengths[usable]
+    tangents = segment / segment_lengths[:, None]
+    rel = here[:, None, :] - start[None, :, :]
+    alpha = np.clip(np.sum(rel * tangents[None, :, :], axis=2), 0.0, segment_lengths)
+    delta = alpha[:, :, None] * tangents[None, :, :] - rel
+    distance = np.linalg.norm(delta, axis=2)
+    nearest = np.argmin(distance, axis=1)
+    rows = np.arange(len(steps))
+    shift = delta[rows, nearest]
+    if reverse:
+        shift = -shift
+    across = np.sum(shift * unit, axis=1)
+    along = np.linalg.norm(shift - across[:, None] * unit, axis=1)
+    supported = (
+        (lengths > .5)
+        & (distance[rows, nearest] <= 40.0 + 65.0 * hours)
+        & (np.abs(np.sum(tangents[nearest] * unit, axis=1)) <= .65)
+        & (along <= 25.0 + .5 * np.abs(across))
+    )
+    if int(np.count_nonzero(supported)) < max(4, int(np.ceil(.5 * len(steps)))):
+        return np.full(2, np.nan)
+    values = (across[supported, None] * unit[supported]) / hours
+    estimate = np.median(values, axis=0)
+    # A wrapped or strongly curved boundary may move in different directions
+    # on different stretches. Do not assign a single direction in that case.
+    typical_speed = float(np.median(np.linalg.norm(values, axis=1)))
+    if np.linalg.norm(estimate) < .55 * typical_speed:
+        return np.full(2, np.nan)
+    return estimate
+
+
 def _resample_vectors(vectors: np.ndarray, count: int) -> np.ndarray:
     idx = np.linspace(0, len(vectors) - 1, count)
     lo = np.floor(idx).astype(int)
@@ -629,32 +699,16 @@ def classify_track(track: Track, window_hours: int, wind_sampler=None) -> dict:
     """
     hours = track.hours
     geo_speeds = []
-    motion_bearings = []
+    motion_vectors = []
     for h_prev, h_next in zip(hours[:-1], hours[1:]):
-        line_prev = track.lines[h_prev]["coordinates"]
-        line_next = track.lines[h_next]["coordinates"]
-        warm_prev = track.lines[h_prev]["warmNormal"]
-        geo_speeds.append(
-            geometric_motion_kmh(line_prev, line_next, warm_prev, h_next - h_prev)
-        )
-        previous_center = np.nanmean(np.asarray(line_prev, dtype=float), axis=0)
-        next_center = np.nanmean(np.asarray(line_next, dtype=float), axis=0)
-        mean_latitude = np.deg2rad(
-            0.5 * (previous_center[1] + next_center[1])
-        )
-        east_km = (
-            (next_center[0] - previous_center[0])
-            * 111.195
-            * np.cos(mean_latitude)
-        )
-        north_km = (next_center[1] - previous_center[1]) * 111.195
-        if np.hypot(east_km, north_km) >= 2.0:
-            motion_bearings.append(
-                np.deg2rad(
-                    (np.degrees(np.arctan2(east_km, north_km)) + 360.0)
-                    % 360.0
-                )
-            )
+        previous, following = track.lines[h_prev], track.lines[h_next]
+        elapsed = h_next - h_prev
+        geo_speeds.append(geometric_motion_kmh(
+            previous["coordinates"], following["coordinates"], previous["warmNormal"], elapsed
+        ))
+        vector = _normal_motion_vector(previous, following, elapsed)
+        if np.all(np.isfinite(vector)):
+            motion_vectors.append(vector)
     geo_motion = float(np.median(geo_speeds)) if geo_speeds else 0.0
     geo_mad = _finite_median(np.abs(np.asarray(geo_speeds) - geo_motion), 0.0) if geo_speeds else 0.0
     # The net displacement over the whole window divides the line's hourly
@@ -671,14 +725,13 @@ def classify_track(track: Track, window_hours: int, wind_sampler=None) -> dict:
                 first_line, last_line, track.lines[hours[0]]["warmNormal"], elapsed
             )
     geo_type = _type_from_speed(geo_motion) if geo_speeds else None
-    if motion_bearings:
-        bearing_sine = float(np.mean(np.sin(motion_bearings)))
-        bearing_cosine = float(np.mean(np.cos(motion_bearings)))
-        motion_bearing = (
-            np.degrees(np.arctan2(bearing_sine, bearing_cosine)) + 360.0
-        ) % 360.0
-    else:
-        motion_bearing = np.nan
+    motion_bearing = np.nan
+    if len(motion_vectors) >= max(1, int(np.ceil(.5 * (len(hours) - 1)))):
+        vectors = np.asarray(motion_vectors)
+        median = np.median(vectors, axis=0)
+        typical_speed = float(np.median(np.linalg.norm(vectors, axis=1)))
+        if np.linalg.norm(median) >= max(5.0, .55 * typical_speed):
+            motion_bearing = (np.degrees(np.arctan2(median[0], median[1])) + 360.0) % 360.0
 
     ofa_values = [
         track.lines[h].get("ofaSpeedMps", np.nan) for h in hours
@@ -794,6 +847,11 @@ def classify_track(track: Track, window_hours: int, wind_sampler=None) -> dict:
             for value in hourly_motion_types
         ])) if front_type != "stationary" else 0.0
         certainty *= 1.0 - 0.35 * contradiction
+
+    # Do not combine a geometrical heading with a consensus speed that
+    # describes motion toward the opposite air mass.
+    if not np.isfinite(consensus_speed) or geo_type != _type_from_speed(consensus_speed):
+        motion_bearing = np.nan
 
     motion_mad = _finite_median(np.abs(np.asarray(geo_speeds) - geo_motion), 0.0)
     return {
