@@ -1194,3 +1194,76 @@ html body #legend-card[hidden] { display: none !important; }
   }
   .model-switch-row button { min-width: 64px; padding: 0 6px; white-space: nowrap; }
 }
+
+/* Console cartografica: controlli compatti, il colore appartiene alla carta.
+   Limitata all'Atlante; la carta sinottica e le altre pagine non cambiano. */
+#mobile-quick-fields, #legend-card .legend-phase { display: none; }
+body.map-console:not(.synoptic-chart) {
+  --surface: #142030;
+  --surface-strong: #111a28;
+  --stroke: #34435b;
+  --accent: #a7bcff;
+  --accent-2: #8098fb;
+  --accent-grad: linear-gradient(160deg, #bed0ff, #8ca2fc);
+  --accent-veil: #243659;
+  --accent-ink: #e4ecff;
+  --accent-line: #5e79ba;
+  --on-accent: #182446;
+  --glass: none;
+  --shadow: 0 4px 16px #08101b5c;
+}
+html body.map-console:not(.synoptic-chart) #app-header {
+  background: linear-gradient(180deg, #0d1624f5 0%, #0d1624d9 75%, #0d162400 100%);
+}
+body.map-console #map-vignette { display: none; }
+html body.map-console:not(.synoptic-chart) :is(#quick-layers, #timeline, #legend-card) {
+  background: var(--surface);
+  border-color: var(--stroke);
+  box-shadow: var(--shadow);
+  border-radius: 14px;
+}
+body.map-console:not(.synoptic-chart) #quick-layers .active .icon {
+  filter: none;
+}
+body.map-console:not(.synoptic-chart) #time-slider::-webkit-slider-runnable-track {
+  background: linear-gradient(90deg, #a5baff 0%, #8098fb var(--p), #35445c var(--p));
+}
+body.map-console:not(.synoptic-chart) #time-slider::-moz-range-progress {
+  background: #a5baff;
+}
+body.map-console:not(.synoptic-chart) #timeline-buffer i.ready { background: #788bbd; }
+body.map-console:not(.synoptic-chart) #legend-card.legend-precipitation .legend-phase {
+  display: inline-flex; align-items: center; gap: 5px;
+  grid-column: 1 / -1; grid-row: 4; width: max-content;
+  line-height: 15px; color: #d7d9ed; font-size: 10px;
+}
+body.map-console #legend-card .legend-phase::before {
+  content: ""; width: 9px; height: 9px; border-radius: 3px;
+  background: #c0a8f6; border: 1px solid #e6deff;
+}
+@media (min-width: 1280px) {
+  html body.map-console:not(.synoptic-chart) #timeline {
+    left: max(16px, calc((100% - 1040px) / 2));
+    right: max(16px, calc((100% - 1040px) / 2));
+  }
+  html body.map-console:not(.synoptic-chart) #legend-card {
+    left: auto; right: 68px; width: 334px;
+  }
+}
+@media (max-width: 959px) and (min-height: 480px) {
+  body.map-console:not(.satellite-view):not(.synoptic-chart):not(.clean-mode) #mobile-quick-fields {
+    position: fixed; z-index: 19; top: calc(var(--testa) + var(--safe-top) + 56px); right: 10px;
+    display: flex; padding: 3px; gap: 2px; border-radius: 11px;
+  }
+  #mobile-quick-fields button {
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    min-height: 44px; padding: 0 8px; border: 1px solid transparent; border-radius: 8px;
+    background: transparent; color: #d0dbe8; font: inherit; font-size: 11px; font-weight: 650;
+    cursor: pointer;
+  }
+  #mobile-quick-fields .icon { width: 16px; height: 16px; }
+  #mobile-quick-fields [aria-pressed="true"] { border-color: var(--accent-line); color: var(--accent-ink); background: var(--accent-veil); }
+  #mobile-quick-fields [aria-disabled="true"] { opacity: .48; }
+  #mobile-quick-fields button:focus-visible { outline: 2px solid #b6c8ff; outline-offset: -2px; }
+  body.map-console #legend-card.legend-precipitation .legend-phase { display: none; }
+}
