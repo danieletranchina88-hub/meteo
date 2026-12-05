@@ -56,6 +56,25 @@ async function test(name,fn) {await fn();console.log('PASS '+name);}
   const a=ctx.loadStep(0);kind='upper';gate.resolve({temp:99});await a;
   assert.equal(commits,0);assert.equal(ctx.currentData.temp,1);
  });
+ await test('un link che cambia campo mantiene il commit dell’ora realmente disegnata',async()=>{
+  let ready;const visible={meta:{validTime:'2026-12-05T18:00:00Z'}};
+  const ctx={catalog:[{}],modelSwitchInFlight:false,loadingToken:0,currentData:{},currentIndex:0,weatherView:'forecast',console,
+    rasterPublishToken:0,stepReady:()=>true,rasterRenderToken:0,pendingRasterCallback:null,lastRasterSignature:'',
+    activeExtraKind:()=>null,fetchStep:async()=>visible,activeModel:'icon2i',ui:{slider:{}},showParticles:false,
+    hideLoading:()=>{},toast:assert.fail,renderWeather:(_warm,cb)=>{ready=cb}};
+  const shown=[];
+  for(const name of ['updateLayerUi','updateBulletinUi','updateLegend','updateIsobars','updateMapPresentation',
+    'requestVectorRender','refreshSelectedPoint','prefetchWholeRun','updateBufferUi','scheduleFrameWarmup'])ctx[name]=()=>{};
+  ctx.updateTimeUi=()=>shown.push(ctx.currentData.meta.validTime);
+  vm.createContext(ctx);vm.runInContext(implementation('loadStep'),ctx);
+  assert.equal(await ctx.loadStep(0),true);
+  ctx.loadingToken++; // il link imposta un altro campo, non un'altra scadenza
+  ready();
+  assert.deepEqual(shown,[visible.meta.validTime]);
+  ctx.currentData={meta:{validTime:'2026-12-05T19:00:00Z'}};
+  ready();
+  assert.deepEqual(shown,[visible.meta.validTime],'non riscrive l’ora di una griglia superata');
+ });
  await test('senza dati 925 la barra oraria avanza senza conservare il raster precedente',async()=>{
   const ctx={catalog:[{},{}],loadingToken:0,currentData:{},currentIndex:0,activeLayer:'conv925',activeModel:'icon2i',frontFrameStep:null,
     weatherView:'forecast',mapLoaded:true,upperData:{},upperIndex:0,console,

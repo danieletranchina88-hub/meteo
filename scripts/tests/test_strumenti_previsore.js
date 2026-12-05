@@ -33,11 +33,17 @@ function prova(nome, fn) {
 
 function moduloOre(utc) {
   return new Function('let oraUtc = ' + utc + ';'
-    + ['fusoAttivo', 'formatClockTime', 'formatDateTime', 'formatAltTime', 'formatRun', 'oreLeggibili']
+    + ['fusoAttivo', 'timelineFormatter', 'formatClockTime', 'formatDateTime', 'formatAltTime', 'formatRun', 'oreLeggibili']
       .map((n) => implementazione(n)).join('\n')
     + '\nreturn {formatClockTime, formatDateTime, formatAltTime, formatRun, oreLeggibili};')();
 }
 
+prova('la timeline riusa i formattatori senza confondere fuso o dettaglio', () => {
+  const format = new Function(implementazione('timelineFormatter') + '\nreturn timelineFormatter;')();
+  assert.equal(format('valid', 'UTC'), format('valid', 'UTC'));
+  assert.notEqual(format('valid', 'UTC'), format('valid', 'Europe/Rome'));
+  assert.notEqual(format('clock', 'UTC'), format('valid', 'UTC'));
+});
 prova('il run porta il suo nome in Z, in qualunque fuso', () => {
   for (const utc of [false, true]) {
     assert.equal(moduloOre(utc).formatRun({ runTime: '2026-11-09T12:00:00Z' }), 'Run 09 nov · 12Z');
@@ -274,7 +280,7 @@ prova('il numero che scorre finisce sempre sul valore letto', () => {
 });
 
 prova('l\'ingresso animato e\' una volta sola e rispetta le animazioni ridotte', () => {
-  assert.match(html, /<body class="ingresso">/, 'manca la classe dell\'ingresso');
+  assert.match(html, /<body class="ingresso(?: [^"]*)?">/, 'manca la classe dell\'ingresso');
   assert.match(html, /document\.body\.classList\.remove\("ingresso"\)/, 'la classe dell\'ingresso non viene mai tolta');
   assert.match(html, /const conIngresso = !prefersReducedMotion && !richiesta\.has\("vista"\)/,
     'lo zoom d\'ingresso parte anche con le animazioni ridotte o su un link con inquadratura');

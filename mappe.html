@@ -2242,10 +2242,10 @@
       #meteorological-agents button { min-height: 44px; padding: 8px 14px; cursor: pointer; }
       .agent-presence-button { cursor: pointer; border: 0; background: transparent; color: inherit; padding: 4px 0; min-height: 32px; font: inherit; font-weight: 700; text-decoration: underline; }
     </style>
-    <link rel="stylesheet" href="modern-ui.css" />
+    <link rel="stylesheet" href="modern-ui.css?v=map-console-1" />
 
   </head>
-  <body class="ingresso">
+  <body class="ingresso map-console">
     <div id="map" aria-label="Mappa meteorologica interattiva"></div>
     <canvas id="particle-canvas" aria-hidden="true"></canvas>
     <canvas id="effects-canvas" aria-hidden="true"></canvas>
@@ -2354,6 +2354,7 @@
     <div id="place-search" class="surface"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"></circle><path d="m15 15 5 5"></path></svg><input id="place-query" type="search" placeholder="Cerca una località" aria-label="Cerca una località" autocomplete="off" /><div id="place-results" hidden></div></div>
     <nav id="quick-layers" aria-label="Campi principali"></nav>
     <div id="view-switch" class="surface" aria-label="Vista della mappa"><button id="forecast-view" type="button" aria-pressed="true">Previsioni</button><button id="satellite-view" type="button" aria-pressed="false">Satellite</button></div>
+
     <section id="satellite-status" class="surface" hidden>
       <b>Satellite · osservazione</b>
       <span id="satellite-time">Ultima immagine disponibile</span>
@@ -2462,28 +2463,28 @@
               <button class="layer-card map-only" type="button" data-layer="none" aria-pressed="false">
                 <span class="layer-swatch"></span><span><b>Solo carta</b><small>nessun campo o analisi sovrapposta</small></span>
               </button>
-              <button class="layer-card active" type="button" data-layer="temp" style="--swatch: linear-gradient(#55bef0,#20a06e,#fad23c,#e13c28)">
+              <button class="layer-card active" type="button" data-layer="temp" style="--swatch: linear-gradient(90deg,#7f54e6,#53d3ff,#00a379,#8cd630,#ffca2b,#ff8126,#e32442,#91168d)">
                 <span class="layer-swatch"></span><span><b>Temperatura</b><small>a 2 metri</small></span>
               </button>
-              <button class="layer-card" type="button" data-layer="feels" style="--swatch: linear-gradient(#ffcd3a,#e24078)">
+              <button class="layer-card" type="button" data-layer="feels" style="--swatch: linear-gradient(90deg,#7f54e6,#53d3ff,#00a379,#a1d72a,#ffc928,#ff7c27,#e12443)">
                 <span class="layer-swatch"></span><span><b>Percepita</b><small>caldo · freddo · comfort</small></span>
               </button>
-              <button class="layer-card" type="button" data-layer="wind" style="--swatch: linear-gradient(90deg,#2a3e5b,#3d82b4,#50bec3,#dcd750,#d2373c,#50146e)">
+              <button class="layer-card" type="button" data-layer="wind" style="--swatch: linear-gradient(90deg,#252b49,#2e74ae,#16c7d0,#4ddd6f,#f5da4c,#ff743f,#c62475,#4f1473)">
                 <span class="layer-swatch"></span><span><b>Vento</b><small>a 10 metri</small></span>
               </button>
-              <button class="layer-card" type="button" data-layer="gust" style="--swatch: linear-gradient(90deg,#2a3e5b,#3d82b4,#50bec3,#dcd750,#d2373c,#50146e)">
+              <button class="layer-card" type="button" data-layer="gust" style="--swatch: linear-gradient(90deg,#252b49,#2e74ae,#16c7d0,#4ddd6f,#f5da4c,#ff743f,#c62475,#4f1473)">
                 <span class="layer-swatch"></span><span><b>Raffiche</b><small>a 10 metri · scala Beaufort</small></span>
               </button>
-              <button class="layer-card" type="button" data-layer="rain" style="--swatch: linear-gradient(90deg,#cde4fa,#699be8,#3c48c0,#aa28a0,#dc286e,#78003c)">
+              <button class="layer-card" type="button" data-layer="rain" style="--swatch: linear-gradient(90deg,#4995c8,#30a3df,#24cbbc,#54db86,#fbd04b,#ff8447,#ed496f,#8f1c62)">
                 <span class="layer-swatch"></span><span><b>Precipitazioni</b><small>accumulo del passo</small></span>
               </button>
-              <button class="layer-card" type="button" data-layer="cloud" style="--swatch: linear-gradient(90deg,#33494b,#829cbe,#f7f9f6)">
+              <button class="layer-card" type="button" data-layer="cloud" style="--swatch: linear-gradient(90deg,#33494b,#91a1b6,#dce5ed,#f9fafc)">
                 <span class="layer-swatch"></span><span><b>Nuvolosità</b><small>copertura totale</small></span>
               </button>
-              <button class="layer-card" type="button" data-layer="rh" style="--swatch: linear-gradient(90deg,#8c5028,#eedaa1,#2da0ac,#1c4ea0)">
+              <button class="layer-card" type="button" data-layer="rh" style="--swatch: linear-gradient(90deg,#7e3c25,#c6793f,#f9ca73,#a8d8b3,#34afbe,#2456b8)">
                 <span class="layer-swatch"></span><span><b>Umidità</b><small>relativa</small></span>
               </button>
-              <button class="layer-card" type="button" data-layer="wetbulb" style="--swatch: linear-gradient(#3656a8,#7fc9a8,#e8a33d)">
+              <button class="layer-card" type="button" data-layer="wetbulb" style="--swatch: linear-gradient(90deg,#7f54e6,#53d3ff,#00a379,#a1d72a,#ffc928,#ff7c27,#e12443)">
                 <span class="layer-swatch"></span><span><b>Bulbo umido</b><small>2 m · soglia neve</small></span>
               </button>
               <button class="layer-card" type="button" data-layer="snow_level" style="--swatch: linear-gradient(90deg,#4a1e68,#3468b8,#56b4ba,#ecE68a,#c4684e,#7a4882)">
@@ -2492,7 +2493,7 @@
               <button class="layer-card" type="button" data-layer="freezing_level" style="--swatch: linear-gradient(90deg,#4a1e68,#3468b8,#56b4ba,#ecE68a,#c4684e,#7a4882)">
                 <span class="layer-swatch"></span><span><b>Zero termico</b><small>quota dello zero in aria libera</small></span>
               </button>
-              <button class="layer-card" type="button" data-layer="press" style="--swatch: linear-gradient(90deg,#4b1d78,#4da6c6,#ece8d9,#e7a24a,#7a1f3d)">
+              <button class="layer-card" type="button" data-layer="press" style="--swatch: linear-gradient(90deg,#053061,#529dc8,#d8e9f1,#f8f1ed,#ee9677,#a21328)">
                 <span class="layer-swatch"></span><span><b>Pressione</b><small>livello medio del mare · analisi sinottica</small></span>
               </button>
               <button class="layer-card" type="button" data-layer="theta850" style="--swatch: linear-gradient(90deg,#253494,#7fcdbb,#f3f1da,#fdbb5c,#8c1d40)">
@@ -2761,6 +2762,18 @@
       </div>
     </aside>
 
+    <nav id="mobile-quick-fields" class="surface" aria-label="Campi meteo rapidi">
+      <button type="button" data-quick-field="rain" aria-pressed="false" aria-label="Precipitazioni">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 14a4 4 0 0 1 0-8 6 6 0 0 1 11-1 4.5 4.5 0 0 1 1 9M8 17l-1 3m6-3-1 3m6-3-1 3"></path></svg><span>Pioggia</span>
+      </button>
+      <button type="button" data-quick-field="temp" aria-pressed="false" aria-label="Temperatura">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0Z"></path></svg><span>Temp.</span>
+      </button>
+      <button type="button" data-quick-field="wind" aria-pressed="false" aria-label="Vento">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h12a3 3 0 1 0-3-3m-9 7h16a3 3 0 1 1-3 3M3 16h5"></path></svg><span>Vento</span>
+      </button>
+    </nav>
+
     <section id="legend-card" class="surface" aria-label="Legenda del campo attivo">
       <div class="legend-head">
         <div>
@@ -2773,6 +2786,7 @@
       <div id="legend-bar"><i id="legend-vista-fascia" hidden></i><i id="legend-sonda" hidden></i></div>
       <div id="legend-ticks"></div>
       <div id="legend-vista" hidden></div>
+      <span class="legend-phase" title="Precipitazione prevista in forma di neve">Neve</span>
       <p id="legend-note">Fasce discrete per distinguere con precisione le isoterme.</p>
     </section>
 
@@ -2974,26 +2988,26 @@
       // Scala "arcobaleno vivo", scelta il 03/11/2026 fra le proposte provate
       // sulla mappa vera: viola e blu nel freddo, verde, giallo e arancio fra
       // 6 e 24 gradi, rosso e vino nel caldo estremo. Il salto fra 0 e 0,85
-      // gradi -- celeste ghiaccio [150,225,250] e verde [55,180,120] -- e' la
+      // gradi, dal celeste ghiaccio al verde, e' la
       // linea del gelo, e va conservato.
       const TEMP_ANCHORS = [
-        { v: -70.15, c: [60, 20, 70] },
-        { v: -55.15, c: [110, 40, 130] },
-        { v: -40.15, c: [150, 40, 160] },
-        { v: -25.15, c: [80, 50, 180] },
-        { v: -15.15, c: [40, 95, 205] },
-        { v: -8.15, c: [45, 150, 230] },
-        { v: -4.15, c: [85, 190, 240] },
-        { v: 0, c: [150, 225, 250] },
-        { v: 0.85, c: [32, 155, 112] },
-        { v: 3, c: [72, 180, 112] },
-        { v: 6, c: [121, 205, 103] },
-        { v: 12, c: [190, 220, 70] },
-        { v: 18, c: [250, 210, 60] },
-        { v: 24, c: [248, 150, 40] },
-        { v: 30, c: [225, 60, 40] },
-        { v: 38, c: [160, 15, 60] },
-        { v: 46.85, c: [90, 0, 40] }
+        { v: -70.15, c: [61, 23, 108] },
+        { v: -55.15, c: [109, 36, 168] },
+        { v: -40.15, c: [154, 44, 199] },
+        { v: -25.15, c: [127, 84, 230] },
+        { v: -15.15, c: [36, 138, 238] },
+        { v: -8.15, c: [26, 176, 244] },
+        { v: -4.15, c: [83, 211, 255] },
+        { v: 0, c: [143, 224, 255] },
+        { v: 0.85, c: [0, 130, 114] },
+        { v: 3, c: [14, 170, 96] },
+        { v: 6, c: [76, 199, 76] },
+        { v: 12, c: [161, 215, 42] },
+        { v: 18, c: [255, 201, 40] },
+        { v: 24, c: [255, 124, 39] },
+        { v: 30, c: [225, 36, 67] },
+        { v: 38, c: [171, 22, 126] },
+        { v: 46.85, c: [89, 15, 111] }
       ];
       const TEMP_BANDS = buildDiscreteBands(TEMP_ANCHORS, -76, 46, 2, 1, true);
       // La stessa scala, ma SFUMATA: e' quella delle carte che si leggono a
@@ -3013,25 +3027,25 @@
       // Fasce da 5 °C nel tratto principale, con lo zero come confine esatto.
       // Stacco netto fra turchese, verde, lime, oro e arancio; scala fissa tra run e modelli.
       const AIR_TEMP_STOPS = [
-        { v: -75, c: [67, 23, 113] },
-        { v: -60, c: [111, 43, 161] },
-        { v: -45, c: [153, 43, 192] },
-        { v: -30, c: [177, 79, 235] },
-        { v: -25, c: [115, 78, 228] },
-        { v: -20, c: [66, 94, 226] },
-        { v: -15, c: [36, 130, 236] },
-        { v: -10, c: [23, 171, 242] },
-        { v: -5, c: [79, 211, 255] },
-        { v: 0, c: [0, 128, 112] },
-        { v: 5, c: [9, 174, 90] },
-        { v: 10, c: [150, 217, 37] },
-        { v: 15, c: [255, 214, 21] },
-        { v: 20, c: [255, 142, 10] },
-        { v: 25, c: [249, 77, 32] },
-        { v: 30, c: [225, 32, 55] },
-        { v: 35, c: [191, 17, 100] },
-        { v: 40, c: [148, 14, 124] },
-        { v: 45, c: [92, 9, 97] }
+        { v: -75, c: [61, 23, 108] },
+        { v: -60, c: [109, 36, 168] },
+        { v: -45, c: [154, 44, 199] },
+        { v: -30, c: [185, 82, 229] },
+        { v: -25, c: [127, 84, 230] },
+        { v: -20, c: [69, 102, 227] },
+        { v: -15, c: [36, 138, 238] },
+        { v: -10, c: [26, 176, 244] },
+        { v: -5, c: [83, 211, 255] },
+        { v: 0, c: [0, 128, 124] },
+        { v: 5, c: [12, 181, 101] },
+        { v: 10, c: [140, 214, 48] },
+        { v: 15, c: [255, 202, 43] },
+        { v: 20, c: [255, 129, 38] },
+        { v: 25, c: [249, 77, 46] },
+        { v: 30, c: [227, 36, 66] },
+        { v: 35, c: [189, 23, 110] },
+        { v: 40, c: [145, 22, 141] },
+        { v: 45, c: [89, 15, 111] }
       ].map(function (stop) {
         return { ...stop, a: 1 };
       });
@@ -3049,31 +3063,30 @@
       // definita sul vento MEDIO, non sulla raffica. Era gia' la scala giusta
       // per il vento medio, applicata al campo sbagliato.
       //
-      // Un cambio di colore E' un salto di grado. I colori, scelti il
-      // 02/11/2026, vanno dal blu della calma al verde acqua dei venti
-      // moderati, e dal giallo dei 50 km/h (vento forte) passano ad arancio,
+      // Un cambio di colore E' un salto di grado. Dal blu della calma al
+      // verde acqua dei venti moderati, dal giallo dei 50 km/h ad arancio,
       // rosso e viola: le soglie che fanno danni -- 50, 75, 103 km/h -- cadono
       // tutte nella meta' calda della scala e si riconoscono senza legenda.
       const WIND_SPEED_STOPS = [
-        { v: 0, c: [42, 62, 91] },
-        { v: 1, c: [50, 90, 139] },
-        { v: 6, c: [61, 130, 180] },
-        { v: 12, c: [65, 157, 196] },
-        { v: 20, c: [80, 190, 195] },
-        { v: 29, c: [118, 209, 137] },
-        { v: 39, c: [145, 202, 95] },
-        { v: 50, c: [220, 215, 80] },
-        { v: 62, c: [245, 170, 60] },
-        { v: 75, c: [235, 110, 50] },
-        { v: 89, c: [210, 55, 60] },
-        { v: 103, c: [160, 30, 90] },
-        { v: 118, c: [120, 30, 130] },
-        { v: 140, c: [80, 20, 110] }
+        { v: 0, c: [37, 43, 73] },
+        { v: 1, c: [53, 71, 109] },
+        { v: 6, c: [46, 116, 174] },
+        { v: 12, c: [35, 155, 203] },
+        { v: 20, c: [22, 199, 208] },
+        { v: 29, c: [43, 212, 155] },
+        { v: 39, c: [77, 221, 111] },
+        { v: 50, c: [245, 218, 76] },
+        { v: 62, c: [253, 170, 57] },
+        { v: 75, c: [255, 116, 63] },
+        { v: 89, c: [244, 63, 82] },
+        { v: 103, c: [198, 36, 117] },
+        { v: 118, c: [142, 32, 158] },
+        { v: 140, c: [79, 20, 115] }
       ];
 
       // La legenda dedica più spazio al vento debole, senza spostare
       // classi o soglie del raster. Colori, sonda e indicatori seguono lo stesso asse.
-      const WIND_LEGEND_AXIS = [[0, 0], [12, 27], [50, 65], [140, 100]];
+      const WIND_LEGEND_AXIS = [[0, 0], [12, 27], [50, 65], [140, 95]];
 
       // Probabilita'. Una grandezza sola, quindi una scala sola, usata da
       // tutti i livelli probabilistici: cosi' il 60% ha lo stesso colore che
@@ -3130,18 +3143,24 @@
         { v: 4500, c: [122, 72, 130] }
       ];
 
+      // Il fondo resta leggibile a pioggia debole. Il salto ciano/verde/oro
+      // distingue l'intensità; la neve conserva una scala lilla separata.
       const RAIN_STOPS = [
         { v: 0, c: [0, 0, 0], a: 0 },
-        { v: 0.1, c: [205, 228, 250], a: 0.72 },
-        { v: 0.5, c: [155, 195, 242], a: 0.86 },
-        { v: 1, c: [105, 155, 232], a: 0.93 },
-        { v: 2, c: [70, 112, 214], a: 0.97 },
-        { v: 4, c: [60, 72, 192], a: 0.98 },
-        { v: 10, c: [112, 52, 182], a: 1 },
-        { v: 20, c: [170, 40, 160], a: 1 },
-        { v: 40, c: [220, 40, 110], a: 1 },
-        { v: 80, c: [120, 0, 60], a: 1 }
+        { v: 0.1, c: [73, 149, 200], a: 0.71 },
+        { v: 0.5, c: [48, 163, 223], a: 0.84 },
+        { v: 1, c: [43, 192, 230], a: 0.91 },
+        { v: 2, c: [36, 203, 188], a: 0.95 },
+        { v: 4, c: [84, 219, 134], a: 0.98 },
+        { v: 10, c: [251, 208, 75], a: 1 },
+        { v: 20, c: [255, 132, 71], a: 1 },
+        { v: 40, c: [237, 73, 111], a: 1 },
+        { v: 80, c: [143, 28, 98], a: 1 }
       ];
+      // Lo spazio rappresenta le fasce, non altera le soglie né i valori.
+      // Lasciamo un campione visibile anche per l'ultima classe, ≥80 mm.
+      const RAIN_LEGEND_AXIS = [[0, 0], [0.1, 4], [0.5, 14], [1, 24],
+        [2, 34], [4, 45], [10, 58], [20, 72], [40, 85], [80, 95]];
 
       // Neve. Stesse soglie della pioggia, in millimetri d'acqua equivalente,
       // ma dal bianco al lilla: dove la precipitazione arriva al suolo come
@@ -3169,23 +3188,23 @@
       // Il sereno lascia vedere la carta; la copertura cresce verso il bianco
       // senza inversioni di luminosità e senza trasformare il mare in azzurro pieno.
       const CLOUD_ANCHORS = [
-        { v: 0, c: [69, 105, 142], a: 0 },
-        { v: 10, c: [88, 123, 155], a: 0.24 },
-        { v: 30, c: [130, 162, 190], a: 0.53 },
-        { v: 50, c: [175, 197, 216], a: 0.72 },
-        { v: 70, c: [218, 227, 233], a: 0.87 },
-        { v: 90, c: [247, 249, 246], a: 0.98 },
-        { v: 100, c: [247, 249, 246], a: 0.98 }
+        { v: 0, c: [82, 102, 124], a: 0 },
+        { v: 10, c: [106, 128, 149], a: 0.24 },
+        { v: 30, c: [145, 161, 182], a: 0.53 },
+        { v: 50, c: [186, 197, 213], a: 0.72 },
+        { v: 70, c: [220, 229, 237], a: 0.87 },
+        { v: 90, c: [249, 250, 252], a: 0.98 },
+        { v: 100, c: [249, 250, 252], a: 0.98 }
       ];
       const CLOUD_STOPS = buildDiscreteBands(CLOUD_ANCHORS, 0, 100, 10);
 
       const RH_ANCHORS = [
-        { v: 0, c: [140, 80, 40] },
-        { v: 20, c: [205, 140, 70] },
-        { v: 40, c: [238, 218, 145] },
-        { v: 60, c: [140, 210, 150] },
-        { v: 80, c: [45, 160, 172] },
-        { v: 100, c: [28, 78, 160] }
+        { v: 0, c: [126, 60, 37] },
+        { v: 20, c: [198, 121, 63] },
+        { v: 40, c: [249, 202, 115] },
+        { v: 60, c: [168, 216, 179] },
+        { v: 80, c: [52, 175, 190] },
+        { v: 100, c: [36, 86, 184] }
       ];
       const RH_STOPS = buildDiscreteBands(RH_ANCHORS, 0, 100, 5, 1);
 
@@ -3248,6 +3267,7 @@
       // cambio di colore E' un'isobara, quindi colore e linee non possono
       // raccontare due strutture diverse. Il colore e' preso al centro della
       // fascia, perche' e' quello il valore che la fascia rappresenta.
+      const PRESS_LEGEND_AXIS = [[976, 0], [1000, 13], [1032, 80], [1048, 95]];
       const PRESS_STOPS = buildDiscreteBands(
         PRESS_ANCHORS, 976, 1048, ISOBAR_INTERVAL_HPA, 1, true
       );
@@ -3606,7 +3626,9 @@
           stops: RAIN_STOPS,
           discrete: true,
           decimals: 1,
-          ticks: [0.1, 1, 4, 10, 20, 40, 80],
+          ticks: [0.1, 0.5, 1, 2, 4, 10, 20, 40, 80],
+          legendAxis: RAIN_LEGEND_AXIS,
+          legendAlpha: true,
           note: "Soglie pluviometriche discrete per separare pioggia debole, moderata e intensa. In lilla dove cade neve (bulbo umido sotto 0,5 °C; fra 0,5 e 1,5 °C pioggia mista a neve).",
           opacity: 0.96,
           terrainOpacity: 0.25
@@ -3651,7 +3673,8 @@
           stops: PRESS_STOPS,
           discrete: true,
           decimals: 0,
-          ticks: [980, 1000, 1008, 1013, 1020, 1028, 1040],
+          ticks: [980, 1000, 1008, 1013, 1020, 1028, 1040, 1048],
+          legendAxis: PRESS_LEGEND_AXIS,
           note: "Campo MSLP ICON-2I filtrato su 60 km: fasce e isobare ogni 4 hPa, principali ogni 8 hPa. Colore, lettura puntuale, linee e centri A/B usano la stessa analisi sinottica.",
           opacity: 0.92,
           terrainOpacity: 0.3
@@ -5101,23 +5124,27 @@
         return oraUtc ? "UTC" : "Europe/Rome";
       }
 
+      function timelineFormatter(style, timeZone) {
+        const cache = timelineFormatter.cache || (timelineFormatter.cache = new Map());
+        const key = style + ":" + timeZone;
+        if (!cache.has(key)) {
+          const clock = { hour: "2-digit", minute: "2-digit" };
+          const day = { day: "2-digit", month: "short" };
+          const options = style === "run" ? day
+            : style === "valid" ? { weekday: "short", ...day, ...clock } : clock;
+          cache.set(key, new Intl.DateTimeFormat("it-IT", { timeZone, ...options }));
+        }
+        return cache.get(key);
+      }
+
       function formatClockTime(date) {
         if (!date) return "--";
-        return new Intl.DateTimeFormat("it-IT", {
-          timeZone: fusoAttivo(), hour: "2-digit", minute: "2-digit"
-        }).format(date) + (oraUtc ? " UTC" : "");
+        return timelineFormatter("clock", fusoAttivo()).format(date) + (oraUtc ? " UTC" : "");
       }
 
       function formatDateTime(date) {
         if (!date) return "--";
-        return new Intl.DateTimeFormat("it-IT", {
-          timeZone: fusoAttivo(),
-          weekday: "short",
-          day: "2-digit",
-          month: "short",
-          hour: "2-digit",
-          minute: "2-digit"
-        }).format(date).replace(",", " ·") + (oraUtc ? " UTC" : "");
+        return timelineFormatter("valid", fusoAttivo()).format(date).replace(",", " ·") + (oraUtc ? " UTC" : "");
       }
 
       // L'ora nell'altro fuso, corta, da mettere accanto a quella scelta:
@@ -5125,9 +5152,7 @@
       function formatAltTime(date) {
         if (!date) return "";
         if (oraUtc) {
-          return new Intl.DateTimeFormat("it-IT", {
-            timeZone: "Europe/Rome", hour: "2-digit", minute: "2-digit"
-          }).format(date) + " ora it.";
+          return timelineFormatter("clock", "Europe/Rome").format(date) + " ora it.";
         }
         const minuti = date.getUTCMinutes();
         return String(date.getUTCHours()).padStart(2, "0")
@@ -5140,9 +5165,7 @@
         const date = run ? new Date(run) : null;
         if (date && !Number.isNaN(date.getTime())) {
           const minuti = date.getUTCMinutes();
-          return "Run " + new Intl.DateTimeFormat("it-IT", {
-            timeZone: "UTC", day: "2-digit", month: "short"
-          }).format(date) + " · " + String(date.getUTCHours()).padStart(2, "0")
+          return "Run " + timelineFormatter("run", "UTC").format(date) + " · " + String(date.getUTCHours()).padStart(2, "0")
             + (minuti ? ":" + String(minuti).padStart(2, "0") : "") + "Z";
         }
         return run ? "Run " + run : "Run " + MODEL_INFO[activeModel].label;
@@ -5808,10 +5831,11 @@
         }
         for (let i = 0; i < catalog.length; i++) {
           const cached = stepReady(i, kind);
-          el.children[i].classList.toggle("ready", cached);
+          if (el.children[i].classList.contains("ready") !== cached) el.children[i].classList.toggle("ready", cached);
           if (cached) ready++;
         }
-        status.textContent = ready === catalog.length ? "Sequenza scaricata" : "Sequenza " + ready + "/" + catalog.length;
+        const nextStatus = ready === catalog.length ? "Sequenza scaricata" : "Sequenza " + ready + "/" + catalog.length;
+        if (status.textContent !== nextStatus) status.textContent = nextStatus;
       }
       function buildTimelineDays() {
         const el = document.getElementById("timeline-days"); el.replaceChildren();
@@ -6007,7 +6031,7 @@
         ++rasterPublishToken; ++rasterRenderToken; pendingRasterCallback = null; lastRasterSignature = "";
         if (!currentData) showLoading("Caricamento della previsione…");
         else if (!stepReady(index, activeExtraKind())) document.getElementById("buffer-status").textContent = "Preparazione ora selezionata…";
-        explicitLoadInFlight = true;
+        explicitLoadInFlight = token;
 
         try {
           const kind = activeExtraKind();
@@ -6026,7 +6050,9 @@
           ui.slider.value = String(index);
 
           const commitUi = function() {
-            if(token !== loadingToken) return;
+            // Una carta salvata può cambiare campo mentre il primo raster
+            // viene disegnato. Il token del download cambia, l'ora a video no.
+            if (currentData !== nextData || currentIndex !== index || weatherView !== "forecast") return;
             updateTimeUi(); updateLayerUi(); updateBulletinUi(); updateLegend();
             updateIsobars(); updateMapPresentation();
             if(showParticles) startParticles();
@@ -6040,7 +6066,7 @@
           toast("Errore nel caricamento del passo selezionato");
           return false;
         } finally {
-          if (token === loadingToken) { explicitLoadInFlight = false; hideLoading(); }
+          if (explicitLoadInFlight === token) { explicitLoadInFlight = false; hideLoading(); }
         }
       }
 
@@ -6056,20 +6082,22 @@
         const date = parseCatalogDate(item);
         const lead = leadHours(currentIndex);
 
-        ui.runValue.textContent = formatRun(item);
+        const runText = formatRun(item);
+        const validText = formatDateTime(date);
+        if (ui.runValue.textContent !== runText) ui.runValue.textContent = runText;
         markStaleRun(item);
-        ui.validValue.textContent = formatDateTime(date);
-        ui.timeLabel.textContent = formatDateTime(date);
+        ui.validValue.textContent = validText;
+        ui.timeLabel.textContent = validText;
         const altro = document.getElementById("time-alt");
         if (altro) altro.textContent = formatAltTime(date);
         ui.leadLabel.textContent = lead === null ? "--" : "+" + lead + " h";
         ui.leadLabel.title = "Scadenza: ore dall'inizializzazione del run";
         // La stessa cosa, in una riga sola, per l'intestazione del telefono.
-        ui.brandMeta.textContent = MODEL_INFO[activeModel].label + " · " + formatRun(item).replace(/^Run /, "");
+        ui.brandMeta.textContent = MODEL_INFO[activeModel].label + " · " + runText.replace(/^Run /, "");
         ui.brandMeta.classList.toggle(
           "stale", ui.runValue.classList.contains("stale")
         );
-        ui.slider.setAttribute("aria-valuetext", formatDateTime(date));
+        ui.slider.setAttribute("aria-valuetext", validText);
         aggiornaTrattoPercorso();
         programmaLink();
         programmaStatisticheVista();
@@ -10723,6 +10751,7 @@
         const minimum = info.stops[0].v;
         const maximum = info.stops[info.stops.length - 1].v;
 
+        ui.legendCard.classList.toggle("legend-precipitation", activeLayer === "rain");
         ui.legendTitle.textContent = info.label;
         ui.legendUnit.textContent = info.unit;
         const unitSeparator = String(info.unit || "").startsWith("/") ? "" : " ";
@@ -10776,8 +10805,8 @@
       }
 
       function updateLayerUi() {
-        document.querySelectorAll("[data-layer]").forEach(function (button) {
-          const key = button.dataset.layer;
+        document.querySelectorAll("[data-layer], [data-quick-field]").forEach(function (button) {
+          const key = button.dataset.layer || button.dataset.quickField;
           const available = hasLayerData(key);
           button.classList.toggle("active", key === activeLayer);
           button.classList.toggle("disabled", !available);
@@ -15890,9 +15919,11 @@
       }
 
       function drawVectors() {
+        // Il fotogramma precedente è già stato pulito su movestart.
+        if (isMapMoving) return;
         clearVectors();
         avviaEffettiPioggia();
-        if (!currentData || !map || isMapMoving) return;
+        if (!currentData || !map) return;
         syncProjectionViewport();
 
         // Prima il vento, poi l'inchiostro analitico: isobare, fronti e nomi
@@ -17926,16 +17957,27 @@
             showPoint(event.lngLat.lng, event.lngLat.lat, "Punto selezionato");
           });
 
+          let hoverFrame = 0;
+          let hoverEvent = null;
           map.on("mousemove", function (event) {
-            const stationHit = map.queryRenderedFeatures(event.point, {
-              layers: ["obs-stations-cluster", "obs-stations-core", "obs-stations-label"]
+            hoverEvent = event;
+            if (hoverFrame) return;
+            hoverFrame = requestAnimationFrame(function () {
+              hoverFrame = 0;
+              if (!hoverEvent || isMapMoving) return;
+              const { point, lngLat } = hoverEvent;
+              const stationHit = showStations && map.queryRenderedFeatures(point, {
+                layers: ["obs-stations-cluster", "obs-stations-core", "obs-stations-label"]
+              }).length > 0;
+              const cursor = stationHit ? "pointer"
+                : pointFromCoordinates(lngLat.lng, lngLat.lat) ? "crosshair" : "";
+              const style = map.getCanvas().style;
+              if (style.cursor !== cursor) style.cursor = cursor;
             });
-            if (stationHit.length) {
-              map.getCanvas().style.cursor = "pointer";
-              return;
-            }
-            const point = pointFromCoordinates(event.lngLat.lng, event.lngLat.lat);
-            map.getCanvas().style.cursor = point ? "crosshair" : "";
+          });
+          map.on("mouseout", function () {
+            hoverEvent = null;
+            map.getCanvas().style.cursor = "";
           });
 
           // Layer custom che non disegna: serve solo a ricevere da MapLibre la
@@ -17968,8 +18010,7 @@
           });
 
           map.on("move", function () {
-            clearVectors();
-            updateHazeStrength();
+            if (show3D || showVolumeClouds) updateHazeStrength();
           });
 
           map.on("moveend", function () {
@@ -18032,9 +18073,9 @@
         });
       });
 
-      document.querySelectorAll("[data-layer]").forEach(function (button) {
+      document.querySelectorAll("[data-layer], [data-quick-field]").forEach(function (button) {
         button.addEventListener("click", function () {
-          setLayer(button.dataset.layer);
+          setLayer(button.dataset.layer || button.dataset.quickField);
         });
       });
 
