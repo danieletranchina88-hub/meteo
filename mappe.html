@@ -3008,6 +3008,37 @@
         return { v: stop.v, c: stop.c.slice(), a: 1 };
       });
 
+      // Temperatura a 2 m: fasce isoterme come nelle carte FlugWetter del DWD
+      // (manuale, fig. 46), con contrasto adattato alla nostra base cartografica.
+      // Fasce da 5 °C nel tratto principale, con lo zero come confine esatto.
+      // Toni più separati tra verde, avorio, giallo e ambra; scala fissa tra run e modelli.
+      const AIR_TEMP_STOPS = [
+        { v: -75, c: [55, 22, 87] },
+        { v: -60, c: [98, 36, 129] },
+        { v: -45, c: [143, 62, 169] },
+        { v: -30, c: [187, 116, 218] },
+        { v: -25, c: [137, 106, 215] },
+        { v: -20, c: [89, 113, 207] },
+        { v: -15, c: [82, 153, 222] },
+        { v: -10, c: [101, 188, 234] },
+        { v: -5, c: [153, 219, 247] },
+        { v: 0, c: [64, 158, 105] },
+        { v: 5, c: [152, 202, 117] },
+        { v: 10, c: [248, 238, 170] },
+        { v: 15, c: [252, 205, 74] },
+        { v: 20, c: [249, 160, 70] },
+        { v: 25, c: [237, 118, 85] },
+        { v: 30, c: [213, 72, 75] },
+        { v: 35, c: [171, 45, 70] },
+        { v: 40, c: [126, 38, 64] },
+        { v: 45, c: [90, 31, 57] }
+      ].map(function (stop) {
+        return { ...stop, a: 1 };
+      });
+      // Più spazio alle temperature ordinarie nella legenda stretta del telefono.
+      const AIR_TEMP_LEGEND_AXIS = [[-75, 0], [-30, 12], [-10, 28], [0, 40],
+        [30, 83], [45, 95]];
+
       // Una sola scala per il vento medio e per le raffiche. Erano due, e lo
       // stesso valore usciva di due colori diversi a seconda del livello
       // scelto: impossibile vedere a colpo d'occhio quanto la raffica superi
@@ -3429,11 +3460,12 @@
         temp: {
           label: "Temperatura a 2 m",
           unit: "°C",
-          stops: TEMP_SCALE,
-          discrete: false,
+          stops: AIR_TEMP_STOPS,
+          discrete: true,
           decimals: 1,
-          ticks: [-40, -20, -10, 0, 10, 20, 30, 40, 46],
-          note: "Sfumatura continua sulla scala termica; le isoterme danno i contorni netti.",
+          ticks: [-75, -30, -10, 0, 10, 20, 30, 40, 45],
+          legendAxis: AIR_TEMP_LEGEND_AXIS,
+          note: "Fasce da 5 °C tra −30 e +45 °C, con il gelo separato a 0 °C. Per più dettaglio, attiva le isoterme a 2 °C.",
           opacity: 0.95,
           terrainOpacity: 0.3
         },
@@ -5345,6 +5377,7 @@
           label: label,
           note: ["temp", "wind", "rh"].includes(key)
             ? MODEL_INFO[activeModel].label + " · livello barico selezionato; non corrisponde a una quota fissa."
+              + (key === "temp" ? " Fasce da 5 °C tra −30 e +45 °C." : "")
             : info.note
         };
       }
