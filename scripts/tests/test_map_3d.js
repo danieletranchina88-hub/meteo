@@ -518,6 +518,19 @@ const drawArrows = html.match(/function drawWindArrows\([\s\S]*?\n {6}\}/);
 assert.ok(drawArrows, "drawWindArrows assente");
 assert.match(drawArrows[0], /windArrowCache\.get\(key\)/,
   "le frecce non riusano i tracciati gia' costruiti");
+// Esegui la chiave a runtime: un identificatore rimosso faceva saltare
+// l'intero canvas alla prima freccia, anche se la sintassi era valida.
+{
+  const args = ["map", "currentIndex", "currentData", "activeModel", "selectedLevel",
+    "showFusion", "upperIndex", "show3D", "window"];
+  const key = new Function(...args, implementazione("windArrowCacheKey") + "\nreturn windArrowCacheKey();");
+  const map = {getCenter: () => ({lng:13.3, lat:38.1}), getZoom: () => 6,
+    getBearing: () => 0, getPitch: () => 0};
+  const keyFor = runTime => key(map, 1, {meta:{runTime}}, "iconeu", "surface",
+    false, -1, false, {innerWidth:390, innerHeight:844});
+  assert.notEqual(keyFor("run-prima"),keyFor("run-dopo"));
+}
+
 assert.match(drawArrows[0], /vectorContext\.stroke\(group\.path\)/,
   "le frecce non vengono ridisegnate come Path2D");
 // Un Path2D per classe di velocita': e' cio' che permette di conservare
