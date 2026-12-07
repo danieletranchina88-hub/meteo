@@ -4016,7 +4016,7 @@
         // non si disegna, perche' la sua direzione non significa piu' nulla.
         minSpeedKmh: 0.8,
         minSpeedMps: 0.22,
-        // Classi di velocita': la freccia prende colore, spessore e punta
+        // Classi di velocita': la freccia prende spessore e punta
         // dalla propria classe, e tutte le frecce di una classe stanno in un
         // solo Path2D. Con 24 classi il salto fra una e l'altra e' sotto il
         // decimo di pixel di spessore, cioe' invisibile.
@@ -4165,6 +4165,7 @@
       let showParticles = window.innerWidth >= 960 && !(window.matchMedia
         && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
       let showVectors = false;
+      let frecceAutomatiche = false;
       // Isobare con A e B accese da subito: scelta del proprietario dal
       // laboratorio delle mappe (08/11/2026).
       let showIsobars = true;
@@ -11139,8 +11140,11 @@
         // rimane selezionabile per sovrapporle intenzionalmente.
         if (nextLayer === "rain" && activeLayer !== "rain" && showParticles) {
           showParticles = false;
-          particelleDaRipristinare = false;
           stopParticles();
+        }
+        if (frecceAutomatiche && !layerShowsFlow(nextLayer)) {
+          showVectors = false;
+          frecceAutomatiche = false;
         }
         activeLayer = nextLayer;
         document.body.classList.toggle("map-only-layer", nextLayer === "none");
@@ -11173,28 +11177,15 @@
           map.setLayoutProperty("weather-layer", "visibility", "visible");
         }
 
-        // Le frecce sono il disegno principale del vento e sono abbastanza
-        // leggere da essere attive anche sul telefono. Le particelle restano
-        // un livello animato facoltativo: sovrapporle in automatico renderebbe
-        // il campo meno leggibile e consumerebbe di piu'.
-        // Lasciando il vento, le particelle accese solo per le scie tornano
-        // spente: sul telefono restano una scelta esplicita.
-        if (nextLayer !== "wind" && particelleDaRipristinare) {
-          particelleDaRipristinare = false;
-          showParticles = false;
-          stopParticles();
-        }
+        // Vento e raffiche aprono la carta statica con frecce leggibili,
+        // anche quando il sistema richiede animazioni ridotte. Le scie
+        // restano selezionabili ma non rimpiazzano più le frecce da sole.
         if (layerShowsFlow(nextLayer) && !synopticChart) {
-          // Sul vento il disegno sono le scie colorate; dove le animazioni
-          // sono spente restano le linee di corrente sopra il campo.
-          if (nextLayer === "wind" && !prefersReducedMotion) {
-            if (!showParticles) particelleDaRipristinare = true;
-            showParticles = true;
-            showVectors = false;
-            resetParticles();
-            startParticles();
-          } else {
-            showVectors = true;
+          if (!showVectors) frecceAutomatiche = true;
+          showVectors = true;
+          if (showParticles) {
+            showParticles = false;
+            stopParticles();
           }
         }
 
@@ -11254,10 +11245,20 @@
         }
         if (name === "vectors") {
           showVectors = !showVectors;
+          frecceAutomatiche = false;
+          if (showVectors && activeLayer === "wind" && showParticles) {
+            showParticles = false;
+            stopParticles();
+            aggiornaVeloVento();
+          }
           requestVectorRender();
         } else if (name === "flow") {
           showParticles = !showParticles;
-          particelleDaRipristinare = false;
+          if (activeLayer === "wind") {
+            showVectors = !showParticles;
+            frecceAutomatiche = !showParticles;
+            requestVectorRender();
+          }
           if (showParticles) {
             startParticles();
             // Le particelle sono la meta' costosa del disegno del vento: una
@@ -12579,7 +12580,7 @@
             ? getGrid(currentData.wetbulb) : null,
           rainCloudGrid: activeLayer === "rain" && !upperActive && !probActive
             ? getGrid(currentData.cloud) : null,
-          rainCloudInfo: { stops: RAIN_CLOUD_STOPS, discrete: false },
+          rainCloudInfo: activeLayer === "rain" ? { stops: RAIN_CLOUD_STOPS, discrete: false } : null,
           snowInfo: {
             stops: SNOW_STOPS, discrete: Boolean(info.discrete),
             snowBelow: SNOW_WETBULB_SNOW, rainAbove: SNOW_WETBULB_RAIN
@@ -13874,7 +13875,6 @@
       const SCIA_DENSITA = 1.35;
       const SCIA_DISSOLVENZA = 0.958;
       const stiliScia = new Map();
-      let particelleDaRipristinare = false;
 
       function scieColorate() {
         return activeLayer === "wind" && showParticles
@@ -15888,8 +15888,8 @@
       //
       // Campo fitto e regolare, come nelle mappe vettoriali dei modelli: le
       // frecce coprono la mappa invece di essere sparse, e il flusso si legge
-      // come un disegno continuo.  Lunghezza, spessore, punta e colore
-      // dipendono tutti dalla velocita', cosi' una brezza e una burrasca si
+      // come un disegno continuo.  Lunghezza, spessore e punta
+      // indicano direzione e intensità, cosi' una brezza e una burrasca si
       // distinguono a colpo d'occhio senza leggere la legenda.
       //
       // Le frecce vengono raggruppate per classe di velocita' in un Path2D
@@ -15978,7 +15978,7 @@
             appendWindArrow(
               path, centre.x, centre.y,
               (ahead.x - centre.x) / projected, (ahead.y - centre.y) / projected,
-              clamp(5 + speed * 0.46, 7, mobile ? 44 : 56),
+              clamp(8 + speed * 0.39, 9, mobile ? 43 : 54),
               clamp(3.1 + speed * 0.022, 3.2, mobile ? 6.2 : 6.8)
             );
           }
@@ -15988,15 +15988,9 @@
         classes.forEach(function (path, index) {
           if (!path) return;
           const speed = windArrowClassSpeed(index);
-          const shade = colorFor(speed, LAYER_INFO.wind);
           drawable.push({
             path: path,
-            width: clamp(0.72 + speed * 0.008, 0.78, mobile ? 1.5 : 1.7),
-            // Stesso colore che il campo vento userebbe per quella velocita':
-            // la freccia si legge con la legenda gia' presente, invece di
-            // introdurre una scala inventata.
-            body: "rgba(" + Math.round(shade[0]) + "," + Math.round(shade[1])
-              + "," + Math.round(shade[2]) + ",0.96)"
+            width: clamp(1.05 + speed * 0.008, 1.08, mobile ? 1.65 : 1.85)
           });
         });
         return drawable;
@@ -16008,7 +16002,7 @@
       function windArrowCacheKey() {
         const center = map.getCenter();
         return [
-          currentIndex, activeModel, selectedLevel, showFusion ? 1 : 0,
+          currentIndex, currentData?.meta?.runTime, activeModel, selectedLevel, showFusion ? 1 : 0,
           // Il campo in quota arriva dopo: finche' non c'e', windField()
           // ripiega sul vento a 10 m, e le frecce disegnate allora non
           // valgono piu' quando il livello vero si carica.
@@ -16042,12 +16036,12 @@
         vectorContext.lineCap = "round";
         vectorContext.lineJoin = "round";
         paths.forEach(function (group) {
-          // Un bordo scuro molto sottile separa la freccia sia dal campo
-          // vento colorato sia dalla cartografia, senza scolorire blu e ciano.
-          vectorContext.strokeStyle = "rgba(1,7,18,0.72)";
-          vectorContext.lineWidth = group.width + 1.05;
+          // Corpo chiaro con contorno scuro sopra tutte le fasce vento.
+          // L'intensità resta nel raster e nella misura della freccia.
+          vectorContext.strokeStyle = "rgba(12,21,35,0.93)";
+          vectorContext.lineWidth = group.width + 1.65;
           vectorContext.stroke(group.path);
-          vectorContext.strokeStyle = group.body;
+          vectorContext.strokeStyle = "#f3fbff";
           vectorContext.lineWidth = group.width;
           vectorContext.stroke(group.path);
         });
@@ -18564,7 +18558,6 @@
         // sopra la pioggia animata direbbero una cosa diversa dal campo.
         if (carta.flusso === false && showParticles) {
           showParticles = false;
-          particelleDaRipristinare = false;
           stopParticles();
         }
         setLayer(carta.campo);

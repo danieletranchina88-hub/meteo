@@ -521,15 +521,15 @@ assert.match(drawArrows[0], /windArrowCache\.get\(key\)/,
 assert.match(drawArrows[0], /vectorContext\.stroke\(group\.path\)/,
   "le frecce non vengono ridisegnate come Path2D");
 // Un Path2D per classe di velocita': e' cio' che permette di conservare
-// colore e spessore proporzionali al vento senza una chiamata per freccia.
+// spessore proporzionale al vento senza una chiamata per freccia.
 assert.match(html, /speedClasses: \d+/, "manca la suddivisione in classi di velocita'");
 assert.match(html, /function windArrowSpeedClass\(/, "manca la classificazione per velocita'");
 const buildArrows = html.match(/function buildWindArrowPaths\([\s\S]*?\n {6}\}/);
 assert.ok(buildArrows, "buildWindArrowPaths assente");
-assert.match(buildArrows[0], /clamp\(5 \+ speed \* 0\.46/,
+assert.match(buildArrows[0], /clamp\(8 \+ speed \* 0\.39/,
   "la lunghezza della freccia non dipende piu' dalla velocita'");
-assert.match(buildArrows[0], /colorFor\(speed, LAYER_INFO\.wind\)/,
-  "la freccia non usa piu' la scala di colore del campo vento");
+assert.match(html, /strokeStyle = "rgba\(12,21,35,0\.93\)";[\s\S]{0,180}?strokeStyle = "#f3fbff";/,
+  "le frecce devono contrastare con le fasce chiare e scure");
 
 // L'ombreggiatura cartografica è attiva per lo studio del rilievo;
 // la geometria in prospettiva e la fotografia si attivano a scelta.
@@ -1091,14 +1091,10 @@ const windLayer = html.match(/if \(layerShowsFlow\(nextLayer\) && !synopticChart
 assert.ok(windLayer, "scelta del campo vento assente");
 assert.match(windLayer[0], /showVectors = true/,
   "il campo vento non attiva le linee di corrente");
-// Scelta del proprietario (laboratorio mappe, 08/11/2026): sul vento il
-// disegno sono le scie colorate, quindi le particelle si accendono da sole --
-// ma solo sul vento e mai con le animazioni ridotte; la raffica tiene le
-// linee di corrente.
-assert.match(windLayer[0], /nextLayer === "wind" && !prefersReducedMotion\) \{[\s\S]*?showParticles = true;/,
-  "il vento non accende le scie colorate");
-assert.match(html, /nextLayer !== "wind" && particelleDaRipristinare\)/,
-  "lasciando il vento le particelle accese per le scie restano accese");
+// Il campo apre le frecce statiche, con le scie ancora su richiesta.
+assert.match(windLayer[0], /layerShowsFlow\(nextLayer\) && !synopticChart\) \{[\s\S]*?showVectors = true;[\s\S]*?showParticles = false;[\s\S]*?stopParticles\(\);/);
+assert.match(html, /frecceAutomatiche && !layerShowsFlow\(nextLayer\)/);
+assert.match(html, /if \(activeLayer === "wind"\) \{\s*showVectors = !showParticles;/);
 // La raffica e' uno scalare senza direzione propria: le linee di corrente
 // sopra il suo campo colorato sono quelle del vento medio a 10 m.
 const flowLayers = html.match(/function layerShowsFlow\([\s\S]*?\n {6}\}/);
@@ -1106,7 +1102,7 @@ assert.ok(flowLayers, "manca la scelta dei campi con linee di corrente");
 assert.match(flowLayers[0], /key === "wind" \|\| key === "gust"/,
   "le linee di corrente non coprono anche le raffiche");
 
-// Le frecce non sono decorazione: lunghezza, spessore, punta e colore
+// Le frecce non sono decorazione: lunghezza, spessore e punta
 // dicono la velocita', e il verso dice dove soffia il vento.
 assert.match(html, /<b>Frecce del vento<\/b>/,
   "il controllo del vento non promette piu' le frecce");
@@ -1570,9 +1566,9 @@ assert.match(html, /minSpeedKmh: 0\.8,/,
   "sotto la calma la freccia viene disegnata lo stesso");
 // Un bordo scuro sottile separa la freccia dal campo colorato sotto senza
 // scolorire i blu e i ciano.
-assert.match(html, /vectorContext\.strokeStyle = "rgba\(1,7,18,0\.72\)"/,
+assert.match(html, /vectorContext\.strokeStyle = "rgba\(12,21,35,0\.93\)"/,
   "il bordo scuro della freccia e' assente");
-assert.match(html, /vectorContext\.lineWidth = group\.width \+ 1\.05/,
+assert.match(html, /vectorContext\.lineWidth = group\.width \+ 1\.65/,
   "il bordo non e' piu' sottile del corpo della freccia");
 
 // I campi senza fenomeno devono lasciare visibile la carta geografica.
