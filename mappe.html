@@ -2786,7 +2786,10 @@
       <div id="legend-bar"><i id="legend-vista-fascia" hidden></i><i id="legend-sonda" hidden></i></div>
       <div id="legend-ticks"></div>
       <div id="legend-vista" hidden></div>
-      <span class="legend-phase" title="Precipitazione prevista in forma di neve">Neve</span>
+      <span class="legend-phase">
+        <span class="legend-snow" title="Neve prevista, in millimetri d’acqua equivalente">Neve</span>
+        <span class="legend-rain-cloud" title="Copertura nuvolosa prevista, non precipitazione">Nubi</span>
+      </span>
       <p id="legend-note">Fasce discrete per distinguere con precisione le isoterme.</p>
     </section>
 
@@ -3163,20 +3166,19 @@
         [2, 34], [4, 45], [10, 58], [20, 72], [40, 85], [80, 95]];
 
       // Neve. Stesse soglie della pioggia, in millimetri d'acqua equivalente,
-      // ma dal bianco al lilla: dove la precipitazione arriva al suolo come
-      // neve la si riconosce senza leggere la scala. Scelta del proprietario
-      // dal laboratorio delle mappe (08/11/2026).
+      // ma in viola saturo fin dalle prime fasce: il bianco-grigio resta
+      // riservato al velo di nubi, che non misura la precipitazione.
       const SNOW_STOPS = [
         { v: 0, c: [0, 0, 0], a: 0 },
-        { v: 0.1, c: [232, 230, 246], a: 0.7 },
-        { v: 0.5, c: [236, 230, 255], a: 0.82 },
-        { v: 1, c: [226, 214, 255], a: 0.9 },
-        { v: 2, c: [210, 192, 252], a: 0.95 },
-        { v: 4, c: [192, 168, 246], a: 0.97 },
-        { v: 10, c: [168, 136, 236], a: 1 },
-        { v: 20, c: [146, 108, 222], a: 1 },
-        { v: 40, c: [124, 84, 204], a: 1 },
-        { v: 80, c: [98, 60, 180], a: 1 }
+        { v: 0.1, c: [174, 124, 255], a: 0.84 },
+        { v: 0.5, c: [173, 106, 255], a: 0.91 },
+        { v: 1, c: [163, 86, 255], a: 0.95 },
+        { v: 2, c: [150, 68, 249], a: 0.97 },
+        { v: 4, c: [137, 54, 234], a: 0.99 },
+        { v: 10, c: [121, 43, 217], a: 1 },
+        { v: 20, c: [104, 35, 198], a: 1 },
+        { v: 40, c: [91, 27, 180], a: 1 },
+        { v: 80, c: [78, 20, 162], a: 1 }
       ];
       // Il confine fra pioggia e neve: bulbo umido al suolo. Sotto 0,5 °C la
       // precipitazione e' neve, sopra 1,5 °C pioggia, in mezzo si mescola.
@@ -3197,6 +3199,16 @@
         { v: 100, c: [249, 250, 252], a: 0.98 }
       ];
       const CLOUD_STOPS = buildDiscreteBands(CLOUD_ANCHORS, 0, 100, 10);
+      // Sulla carta della pioggia le nubi sono solo contesto. Un velo
+      // acromatico, con trasparenza crescente verso il sereno, non occupa
+      // nessuna fascia della scala pluviometrica.
+      const RAIN_CLOUD_STOPS = [
+        { v: 0, c: [211, 211, 211], a: 0 },
+        { v: 10, c: [211, 211, 211], a: 0 },
+        { v: 35, c: [211, 211, 211], a: 0.13 },
+        { v: 65, c: [211, 211, 211], a: 0.25 },
+        { v: 100, c: [211, 211, 211], a: 0.42 }
+      ];
 
       const RH_ANCHORS = [
         { v: 0, c: [126, 60, 37] },
@@ -3629,7 +3641,7 @@
           ticks: [0.1, 0.5, 1, 2, 4, 10, 20, 40, 80],
           legendAxis: RAIN_LEGEND_AXIS,
           legendAlpha: true,
-          note: "Soglie pluviometriche discrete per separare pioggia debole, moderata e intensa. In lilla dove cade neve (bulbo umido sotto 0,5 °C; fra 0,5 e 1,5 °C pioggia mista a neve).",
+          note: "Pioggia a colori, neve in viola, nubi in grigio senza precipitazione visibile. Sotto 0,5 °C di bulbo umido prevale la neve; fra 0,5 e 1,5 °C pioggia mista a neve.",
           opacity: 0.96,
           terrainOpacity: 0.25
         },
@@ -4004,7 +4016,7 @@
         // non si disegna, perche' la sua direzione non significa piu' nulla.
         minSpeedKmh: 0.8,
         minSpeedMps: 0.22,
-        // Classi di velocita': la freccia prende colore, spessore e punta
+        // Classi di velocita': la freccia prende spessore e punta
         // dalla propria classe, e tutte le frecce di una classe stanno in un
         // solo Path2D. Con 24 classi il salto fra una e l'altra e' sotto il
         // decimo di pixel di spessore, cioe' invisibile.
@@ -4153,6 +4165,7 @@
       let showParticles = window.innerWidth >= 960 && !(window.matchMedia
         && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
       let showVectors = false;
+      let frecceAutomatiche = false;
       // Isobare con A e B accese da subito: scelta del proprietario dal
       // laboratorio delle mappe (08/11/2026).
       let showIsobars = true;
@@ -4632,8 +4645,11 @@
         const windUGrid = params.windUGrid, windVGrid = params.windVGrid;
         const info = params.info;
         const activeLayer = params.activeLayer;
-        const snowGrid = activeLayer === "rain" ? params.snowGrid : null;
+        const rain = activeLayer === "rain";
+        const snowGrid = rain ? params.snowGrid : null;
         const snowInfo = params.snowInfo;
+        const rainCloudGrid = rain && params.rainCloudInfo ? params.rainCloudGrid : null;
+        const rainCloudInfo = params.rainCloudInfo;
         // Correzione di quota: il campo delle quote e il profilo del modello
         // arrivano insieme ai dati, quindi il disegno corretto e' lo stesso
         // disegno, non un percorso a parte sul thread principale.
@@ -4679,17 +4695,24 @@
               }
             }
 
-            if (
-              !Number.isFinite(value) ||
-              (activeLayer === "rain" && value < 0.08) ||
-              (activeLayer === "cloud" && value < 4)
-            ) {
-              continue;
-            }
+            if (!Number.isFinite(value) || (activeLayer === "cloud" && value < 4)) continue;
 
             const pixel = index * 4;
-            let color = colorFor(value, info);
-            if (snowGrid) {
+            let color;
+            if (rain && value < 0.08) {
+              color = null;
+            } else {
+              color = colorFor(value, info);
+            }
+            // Precedenza alle tinte di pioggia, neve e misto. Dove la
+            // scala pluviometrica è trasparente, compare il velo di nubi
+            // sulla stessa griglia e nella stessa ora, senza un secondo layer.
+            if (rain && (!color || color[3] <= 0)) {
+              if (!rainCloudGrid) continue;
+              const nubi = rasterSampler(rainCloudGrid, gx, gy, fieldMeta.nx, fieldMeta.ny);
+              if (!Number.isFinite(nubi) || nubi <= 10) continue;
+              color = colorFor(nubi, rainCloudInfo);
+            } else if (snowGrid) {
               const bulbo = rasterSampler(snowGrid, gx, gy, fieldMeta.nx, fieldMeta.ny);
               if (bulbo < snowInfo.rainAbove) {
                 const neve = colorFor(value, snowInfo);
@@ -10752,6 +10775,7 @@
         const maximum = info.stops[info.stops.length - 1].v;
 
         ui.legendCard.classList.toggle("legend-precipitation", activeLayer === "rain");
+        ui.legendCard.classList.toggle("legend-precipitation-clouds", activeLayer === "rain" && Boolean(getGrid(currentData?.cloud)));
         ui.legendTitle.textContent = info.label;
         ui.legendUnit.textContent = info.unit;
         const unitSeparator = String(info.unit || "").startsWith("/") ? "" : " ";
@@ -11116,8 +11140,11 @@
         // rimane selezionabile per sovrapporle intenzionalmente.
         if (nextLayer === "rain" && activeLayer !== "rain" && showParticles) {
           showParticles = false;
-          particelleDaRipristinare = false;
           stopParticles();
+        }
+        if (frecceAutomatiche && !layerShowsFlow(nextLayer)) {
+          showVectors = false;
+          frecceAutomatiche = false;
         }
         activeLayer = nextLayer;
         document.body.classList.toggle("map-only-layer", nextLayer === "none");
@@ -11150,28 +11177,15 @@
           map.setLayoutProperty("weather-layer", "visibility", "visible");
         }
 
-        // Le frecce sono il disegno principale del vento e sono abbastanza
-        // leggere da essere attive anche sul telefono. Le particelle restano
-        // un livello animato facoltativo: sovrapporle in automatico renderebbe
-        // il campo meno leggibile e consumerebbe di piu'.
-        // Lasciando il vento, le particelle accese solo per le scie tornano
-        // spente: sul telefono restano una scelta esplicita.
-        if (nextLayer !== "wind" && particelleDaRipristinare) {
-          particelleDaRipristinare = false;
-          showParticles = false;
-          stopParticles();
-        }
+        // Vento e raffiche aprono la carta statica con frecce leggibili,
+        // anche quando il sistema richiede animazioni ridotte. Le scie
+        // restano selezionabili ma non rimpiazzano più le frecce da sole.
         if (layerShowsFlow(nextLayer) && !synopticChart) {
-          // Sul vento il disegno sono le scie colorate; dove le animazioni
-          // sono spente restano le linee di corrente sopra il campo.
-          if (nextLayer === "wind" && !prefersReducedMotion) {
-            if (!showParticles) particelleDaRipristinare = true;
-            showParticles = true;
-            showVectors = false;
-            resetParticles();
-            startParticles();
-          } else {
-            showVectors = true;
+          if (!showVectors) frecceAutomatiche = true;
+          showVectors = true;
+          if (showParticles) {
+            showParticles = false;
+            stopParticles();
           }
         }
 
@@ -11231,10 +11245,20 @@
         }
         if (name === "vectors") {
           showVectors = !showVectors;
+          frecceAutomatiche = false;
+          if (showVectors && activeLayer === "wind" && showParticles) {
+            showParticles = false;
+            stopParticles();
+            aggiornaVeloVento();
+          }
           requestVectorRender();
         } else if (name === "flow") {
           showParticles = !showParticles;
-          particelleDaRipristinare = false;
+          if (activeLayer === "wind") {
+            showVectors = !showParticles;
+            frecceAutomatiche = !showParticles;
+            requestVectorRender();
+          }
           if (showParticles) {
             startParticles();
             // Le particelle sono la meta' costosa del disegno del vento: una
@@ -12554,6 +12578,9 @@
           info: { stops: info.stops, discrete: Boolean(info.discrete) },
           snowGrid: activeLayer === "rain" && !upperActive && !probActive
             ? getGrid(currentData.wetbulb) : null,
+          rainCloudGrid: activeLayer === "rain" && !upperActive && !probActive
+            ? getGrid(currentData.cloud) : null,
+          rainCloudInfo: activeLayer === "rain" ? { stops: RAIN_CLOUD_STOPS, discrete: false } : null,
           snowInfo: {
             stops: SNOW_STOPS, discrete: Boolean(info.discrete),
             snowBelow: SNOW_WETBULB_SNOW, rainAbove: SNOW_WETBULB_RAIN
@@ -13848,7 +13875,6 @@
       const SCIA_DENSITA = 1.35;
       const SCIA_DISSOLVENZA = 0.958;
       const stiliScia = new Map();
-      let particelleDaRipristinare = false;
 
       function scieColorate() {
         return activeLayer === "wind" && showParticles
@@ -15862,8 +15888,8 @@
       //
       // Campo fitto e regolare, come nelle mappe vettoriali dei modelli: le
       // frecce coprono la mappa invece di essere sparse, e il flusso si legge
-      // come un disegno continuo.  Lunghezza, spessore, punta e colore
-      // dipendono tutti dalla velocita', cosi' una brezza e una burrasca si
+      // come un disegno continuo.  Lunghezza, spessore e punta
+      // indicano direzione e intensità, cosi' una brezza e una burrasca si
       // distinguono a colpo d'occhio senza leggere la legenda.
       //
       // Le frecce vengono raggruppate per classe di velocita' in un Path2D
@@ -15952,7 +15978,7 @@
             appendWindArrow(
               path, centre.x, centre.y,
               (ahead.x - centre.x) / projected, (ahead.y - centre.y) / projected,
-              clamp(5 + speed * 0.46, 7, mobile ? 44 : 56),
+              clamp(8 + speed * 0.39, 9, mobile ? 43 : 54),
               clamp(3.1 + speed * 0.022, 3.2, mobile ? 6.2 : 6.8)
             );
           }
@@ -15962,15 +15988,9 @@
         classes.forEach(function (path, index) {
           if (!path) return;
           const speed = windArrowClassSpeed(index);
-          const shade = colorFor(speed, LAYER_INFO.wind);
           drawable.push({
             path: path,
-            width: clamp(0.72 + speed * 0.008, 0.78, mobile ? 1.5 : 1.7),
-            // Stesso colore che il campo vento userebbe per quella velocita':
-            // la freccia si legge con la legenda gia' presente, invece di
-            // introdurre una scala inventata.
-            body: "rgba(" + Math.round(shade[0]) + "," + Math.round(shade[1])
-              + "," + Math.round(shade[2]) + ",0.96)"
+            width: clamp(1.05 + speed * 0.008, 1.08, mobile ? 1.65 : 1.85)
           });
         });
         return drawable;
@@ -15982,7 +16002,7 @@
       function windArrowCacheKey() {
         const center = map.getCenter();
         return [
-          currentIndex, activeModel, selectedLevel, showFusion ? 1 : 0,
+          currentIndex, currentData?.meta?.runTime, activeModel, selectedLevel, showFusion ? 1 : 0,
           // Il campo in quota arriva dopo: finche' non c'e', windField()
           // ripiega sul vento a 10 m, e le frecce disegnate allora non
           // valgono piu' quando il livello vero si carica.
@@ -15990,7 +16010,7 @@
           center.lng.toFixed(4), center.lat.toFixed(4),
           map.getZoom().toFixed(3), map.getBearing().toFixed(1),
           map.getPitch().toFixed(1), show3D ? 1 : 0,
-          window.innerWidth, window.innerHeight, flowTerrainKey
+          window.innerWidth, window.innerHeight
         ].join("|");
       }
 
@@ -16016,12 +16036,12 @@
         vectorContext.lineCap = "round";
         vectorContext.lineJoin = "round";
         paths.forEach(function (group) {
-          // Un bordo scuro molto sottile separa la freccia sia dal campo
-          // vento colorato sia dalla cartografia, senza scolorire blu e ciano.
-          vectorContext.strokeStyle = "rgba(1,7,18,0.72)";
-          vectorContext.lineWidth = group.width + 1.05;
+          // Corpo chiaro con contorno scuro sopra tutte le fasce vento.
+          // L'intensità resta nel raster e nella misura della freccia.
+          vectorContext.strokeStyle = "rgba(12,21,35,0.93)";
+          vectorContext.lineWidth = group.width + 1.65;
           vectorContext.stroke(group.path);
-          vectorContext.strokeStyle = group.body;
+          vectorContext.strokeStyle = "#f3fbff";
           vectorContext.lineWidth = group.width;
           vectorContext.stroke(group.path);
         });
@@ -18538,7 +18558,6 @@
         // sopra la pioggia animata direbbero una cosa diversa dal campo.
         if (carta.flusso === false && showParticles) {
           showParticles = false;
-          particelleDaRipristinare = false;
           stopParticles();
         }
         setLayer(carta.campo);

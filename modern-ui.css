@@ -1233,13 +1233,24 @@ body.map-console:not(.synoptic-chart) #time-slider::-moz-range-progress {
 }
 body.map-console:not(.synoptic-chart) #timeline-buffer i.ready { background: #788bbd; }
 body.map-console:not(.synoptic-chart) #legend-card.legend-precipitation .legend-phase {
-  display: inline-flex; align-items: center; gap: 5px;
+  display: inline-flex; align-items: center; gap: 12px;
   grid-column: 1 / -1; grid-row: 4; width: max-content;
   line-height: 15px; color: #d7d9ed; font-size: 10px;
 }
-body.map-console #legend-card .legend-phase::before {
+body.map-console #legend-card .legend-snow,
+body.map-console #legend-card.legend-precipitation-clouds .legend-rain-cloud {
+  display: inline-flex; align-items: center; gap: 5px;
+}
+body.map-console #legend-card .legend-rain-cloud { display: none; }
+body.map-console #legend-card .legend-phase > span::before {
   content: ""; width: 9px; height: 9px; border-radius: 3px;
-  background: #c0a8f6; border: 1px solid #e6deff;
+  background: var(--swatch); border: 1px solid var(--swatch-edge);
+}
+body.map-console #legend-card .legend-snow {
+  --swatch: #9c5ef8; --swatch-edge: #c6a9ff;
+}
+body.map-console #legend-card .legend-rain-cloud {
+  --swatch: #727580; --swatch-edge: #a0a3ab;
 }
 @media (min-width: 1280px) {
   html body.map-console:not(.synoptic-chart) #timeline {
