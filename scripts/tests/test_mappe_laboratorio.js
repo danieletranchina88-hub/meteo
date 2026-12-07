@@ -56,12 +56,12 @@ prova('la carta e\' scura ma non nera', () => {
 prova('la neve si colora dal bulbo umido, con una fascia mista', () => {
   const codice = [
     'const clamp = (v, a, b) => Math.max(a, Math.min(b, v));',
-    tabella('RAIN_STOPS'), tabella('SNOW_STOPS'),
+    tabella('RAIN_STOPS'), tabella('SNOW_STOPS'), tabella('RAIN_CLOUD_STOPS'),
     costante('SNOW_WETBULB_SNOW'), costante('SNOW_WETBULB_RAIN'),
     implementazione('getGrid'), implementazione('sampleNearest'),
     implementazione('sampleBilinear'), implementazione('sampleCoarseBilinear'),
     implementazione('colorFor'), implementazione('fillRasterPixels'),
-    'this.RAIN_STOPS = RAIN_STOPS; this.SNOW_STOPS = SNOW_STOPS;',
+    'this.RAIN_STOPS = RAIN_STOPS; this.SNOW_STOPS = SNOW_STOPS; this.RAIN_CLOUD_STOPS = RAIN_CLOUD_STOPS;',
     'this.SNOW_WETBULB_SNOW = SNOW_WETBULB_SNOW; this.SNOW_WETBULB_RAIN = SNOW_WETBULB_RAIN;',
     'this.colorFor = colorFor; this.fillRasterPixels = fillRasterPixels;'
   ].join('\n');
@@ -91,6 +91,32 @@ prova('la neve si colora dal bulbo umido, con una fascia mista', () => {
   // Senza bulbo umido (altri campi o dati mancanti) il raster resta quello di prima.
   const senza = ctx.fillRasterPixels(Object.assign({}, params, { snowGrid: null })).pixels;
   assert.deepEqual(Array.from(senza.slice(0, 3)), pioggia.slice(0, 3).map(Math.round));
+
+  // In una carta nuvolosa le tinte pluviometriche rimangono identiche.
+  const nuvolosa = ctx.fillRasterPixels({ ...params,
+    rainCloudGrid: [100, 100, 100], rainCloudInfo: { stops: ctx.RAIN_CLOUD_STOPS, discrete: false }
+  }).pixels;
+  assert.deepEqual(nuvolosa, px, 'il velo di nubi non deve scolorire pioggia, misto o neve');
+
+  const testNubi = {
+    ...params, width: 5, rightLongitude: 4,
+    fieldMeta: { ...params.fieldMeta, nx: 5 },
+    fieldGrid: [0, 0, 0.09, NaN, 0.1],
+    snowGrid: [0, 0, 0, 0, 0], rainCloudGrid: [0, 100, 75, 100, 100],
+    rainCloudInfo: { stops: ctx.RAIN_CLOUD_STOPS, discrete: false }
+  };
+  const nubi = ctx.fillRasterPixels(testNubi).pixels;
+  assert.equal(nubi[3], 0, 'sereno asciutto trasparente');
+  assert.equal(nubi[4], nubi[5], 'nubi acromatiche');
+  assert.equal(nubi[5], nubi[6], 'nubi acromatiche');
+  assert.ok(nubi[7] > nubi[11] && nubi[11] > 0 && nubi[7] <= 110,
+    'il velo deve sfumare e comparire anche sotto la soglia pluviometrica visibile');
+  assert.equal(nubi[15], 0, 'non disegnare oltre la copertura del campo pioggia');
+  assert.ok(nubi[18] - nubi[17] >= 100 && nubi[19] > nubi[7], 'anche la neve più debole deve essere viola, distinta dalle nubi');
+  const senzaNubi = ctx.fillRasterPixels({ ...testNubi, rainCloudGrid: null }).pixels;
+  assert.equal(senzaNubi[7], 0, 'se manca CLCT non mostrare nubi fittizie');
+  const nubiSeparate = ctx.fillRasterPixels({ ...testNubi, activeLayer: 'cloud' }).pixels;
+  assert.equal(nubiSeparate[7], 0, 'la composizione va applicata solo alla carta pioggia');
 });
 
 prova('i lampi solo dove il modello ha il segnale convettivo', () => {

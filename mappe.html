@@ -2786,7 +2786,10 @@
       <div id="legend-bar"><i id="legend-vista-fascia" hidden></i><i id="legend-sonda" hidden></i></div>
       <div id="legend-ticks"></div>
       <div id="legend-vista" hidden></div>
-      <span class="legend-phase" title="Precipitazione prevista in forma di neve">Neve</span>
+      <span class="legend-phase">
+        <span class="legend-snow" title="Neve prevista, in millimetri d’acqua equivalente">Neve</span>
+        <span class="legend-rain-cloud" title="Copertura nuvolosa prevista, non precipitazione">Nubi</span>
+      </span>
       <p id="legend-note">Fasce discrete per distinguere con precisione le isoterme.</p>
     </section>
 
@@ -3163,20 +3166,19 @@
         [2, 34], [4, 45], [10, 58], [20, 72], [40, 85], [80, 95]];
 
       // Neve. Stesse soglie della pioggia, in millimetri d'acqua equivalente,
-      // ma dal bianco al lilla: dove la precipitazione arriva al suolo come
-      // neve la si riconosce senza leggere la scala. Scelta del proprietario
-      // dal laboratorio delle mappe (08/11/2026).
+      // ma in viola saturo fin dalle prime fasce: il bianco-grigio resta
+      // riservato al velo di nubi, che non misura la precipitazione.
       const SNOW_STOPS = [
         { v: 0, c: [0, 0, 0], a: 0 },
-        { v: 0.1, c: [232, 230, 246], a: 0.7 },
-        { v: 0.5, c: [236, 230, 255], a: 0.82 },
-        { v: 1, c: [226, 214, 255], a: 0.9 },
-        { v: 2, c: [210, 192, 252], a: 0.95 },
-        { v: 4, c: [192, 168, 246], a: 0.97 },
-        { v: 10, c: [168, 136, 236], a: 1 },
-        { v: 20, c: [146, 108, 222], a: 1 },
-        { v: 40, c: [124, 84, 204], a: 1 },
-        { v: 80, c: [98, 60, 180], a: 1 }
+        { v: 0.1, c: [174, 124, 255], a: 0.84 },
+        { v: 0.5, c: [173, 106, 255], a: 0.91 },
+        { v: 1, c: [163, 86, 255], a: 0.95 },
+        { v: 2, c: [150, 68, 249], a: 0.97 },
+        { v: 4, c: [137, 54, 234], a: 0.99 },
+        { v: 10, c: [121, 43, 217], a: 1 },
+        { v: 20, c: [104, 35, 198], a: 1 },
+        { v: 40, c: [91, 27, 180], a: 1 },
+        { v: 80, c: [78, 20, 162], a: 1 }
       ];
       // Il confine fra pioggia e neve: bulbo umido al suolo. Sotto 0,5 °C la
       // precipitazione e' neve, sopra 1,5 °C pioggia, in mezzo si mescola.
@@ -3197,6 +3199,16 @@
         { v: 100, c: [249, 250, 252], a: 0.98 }
       ];
       const CLOUD_STOPS = buildDiscreteBands(CLOUD_ANCHORS, 0, 100, 10);
+      // Sulla carta della pioggia le nubi sono solo contesto. Un velo
+      // acromatico, con trasparenza crescente verso il sereno, non occupa
+      // nessuna fascia della scala pluviometrica.
+      const RAIN_CLOUD_STOPS = [
+        { v: 0, c: [211, 211, 211], a: 0 },
+        { v: 10, c: [211, 211, 211], a: 0 },
+        { v: 35, c: [211, 211, 211], a: 0.13 },
+        { v: 65, c: [211, 211, 211], a: 0.25 },
+        { v: 100, c: [211, 211, 211], a: 0.42 }
+      ];
 
       const RH_ANCHORS = [
         { v: 0, c: [126, 60, 37] },
@@ -3629,7 +3641,7 @@
           ticks: [0.1, 0.5, 1, 2, 4, 10, 20, 40, 80],
           legendAxis: RAIN_LEGEND_AXIS,
           legendAlpha: true,
-          note: "Soglie pluviometriche discrete per separare pioggia debole, moderata e intensa. In lilla dove cade neve (bulbo umido sotto 0,5 °C; fra 0,5 e 1,5 °C pioggia mista a neve).",
+          note: "Pioggia a colori, neve in viola, nubi in grigio senza precipitazione visibile. Sotto 0,5 °C di bulbo umido prevale la neve; fra 0,5 e 1,5 °C pioggia mista a neve.",
           opacity: 0.96,
           terrainOpacity: 0.25
         },
@@ -4632,8 +4644,11 @@
         const windUGrid = params.windUGrid, windVGrid = params.windVGrid;
         const info = params.info;
         const activeLayer = params.activeLayer;
-        const snowGrid = activeLayer === "rain" ? params.snowGrid : null;
+        const rain = activeLayer === "rain";
+        const snowGrid = rain ? params.snowGrid : null;
         const snowInfo = params.snowInfo;
+        const rainCloudGrid = rain && params.rainCloudInfo ? params.rainCloudGrid : null;
+        const rainCloudInfo = params.rainCloudInfo;
         // Correzione di quota: il campo delle quote e il profilo del modello
         // arrivano insieme ai dati, quindi il disegno corretto e' lo stesso
         // disegno, non un percorso a parte sul thread principale.
@@ -4679,17 +4694,24 @@
               }
             }
 
-            if (
-              !Number.isFinite(value) ||
-              (activeLayer === "rain" && value < 0.08) ||
-              (activeLayer === "cloud" && value < 4)
-            ) {
-              continue;
-            }
+            if (!Number.isFinite(value) || (activeLayer === "cloud" && value < 4)) continue;
 
             const pixel = index * 4;
-            let color = colorFor(value, info);
-            if (snowGrid) {
+            let color;
+            if (rain && value < 0.08) {
+              color = null;
+            } else {
+              color = colorFor(value, info);
+            }
+            // Precedenza alle tinte di pioggia, neve e misto. Dove la
+            // scala pluviometrica è trasparente, compare il velo di nubi
+            // sulla stessa griglia e nella stessa ora, senza un secondo layer.
+            if (rain && (!color || color[3] <= 0)) {
+              if (!rainCloudGrid) continue;
+              const nubi = rasterSampler(rainCloudGrid, gx, gy, fieldMeta.nx, fieldMeta.ny);
+              if (!Number.isFinite(nubi) || nubi <= 10) continue;
+              color = colorFor(nubi, rainCloudInfo);
+            } else if (snowGrid) {
               const bulbo = rasterSampler(snowGrid, gx, gy, fieldMeta.nx, fieldMeta.ny);
               if (bulbo < snowInfo.rainAbove) {
                 const neve = colorFor(value, snowInfo);
@@ -10752,6 +10774,7 @@
         const maximum = info.stops[info.stops.length - 1].v;
 
         ui.legendCard.classList.toggle("legend-precipitation", activeLayer === "rain");
+        ui.legendCard.classList.toggle("legend-precipitation-clouds", activeLayer === "rain" && Boolean(getGrid(currentData?.cloud)));
         ui.legendTitle.textContent = info.label;
         ui.legendUnit.textContent = info.unit;
         const unitSeparator = String(info.unit || "").startsWith("/") ? "" : " ";
@@ -12554,6 +12577,9 @@
           info: { stops: info.stops, discrete: Boolean(info.discrete) },
           snowGrid: activeLayer === "rain" && !upperActive && !probActive
             ? getGrid(currentData.wetbulb) : null,
+          rainCloudGrid: activeLayer === "rain" && !upperActive && !probActive
+            ? getGrid(currentData.cloud) : null,
+          rainCloudInfo: { stops: RAIN_CLOUD_STOPS, discrete: false },
           snowInfo: {
             stops: SNOW_STOPS, discrete: Boolean(info.discrete),
             snowBelow: SNOW_WETBULB_SNOW, rainAbove: SNOW_WETBULB_RAIN
