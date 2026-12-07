@@ -11058,6 +11058,12 @@
         if (modello !== "iconeu") {
           return {available: false, message: "Solo su ICON-EU · seleziona il modello europeo"};
         }
+        const massimoFronti = voce?.frontMaxLeadHours;
+        const ora = voce?.leadHours ?? voce?.hour;
+        if (voce?.hasFronts === false && Number.isInteger(massimoFronti)
+            && massimoFronti >= 0 && Number.isInteger(ora) && ora > massimoFronti) {
+          return {available: false, message: "Fronti ICON-EU calcolati fino a +" + massimoFronti + " h"};
+        }
         const meta = data?.meta;
         const fronts = data?.fronts;
         const mancante = {available: false, message: "Fronti ICON-EU non disponibili a questa scadenza"};
@@ -11105,6 +11111,14 @@
         // cambia livello restando sul foglio. Prima la scelta di un campo
         // chiudeva la modalita', perche' il fondo bianco lo avrebbe nascosto;
         // ora il campo sta sotto l'inchiostro e la carta resta.
+        // Sul campo pioggia le scie bianche del vento si confondono con le
+        // gocce in zone asciutte. Eliminale entrando nel campo; "Flusso"
+        // rimane selezionabile per sovrapporle intenzionalmente.
+        if (nextLayer === "rain" && activeLayer !== "rain" && showParticles) {
+          showParticles = false;
+          particelleDaRipristinare = false;
+          stopParticles();
+        }
         activeLayer = nextLayer;
         document.body.classList.toggle("map-only-layer", nextLayer === "none");
 

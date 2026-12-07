@@ -159,6 +159,10 @@ async function test(name,fn) {await fn();console.log('PASS '+name);}
   assert.equal(check({meta:{...empty.meta,frontAnalysisStatus:'unavailable'}, fronts:empty.fronts}),false);
   assert.equal(check({meta:{...empty.meta,frontAnalysisStatus:'fronts-detected'}, fronts:empty.fronts}),false);
   assert.equal(check(empty,{...ctx.catalog[1],hasFronts:false}),false);
+  const late={...ctx.catalog[1],hasFronts:false,leadHours:81,frontMaxLeadHours:78};
+  assert.match(ctx.checkFrontProduct(null,'iconeu',late).message,/fino a \+78 h/);
+  assert.match(ctx.checkFrontProduct(null,'iconeu',{...late,leadHours:78}).message,/non disponibili/);
+  assert.match(ctx.checkFrontProduct(null,'iconeu',{...late,frontMaxLeadHours:null}).message,/non disponibili/);
   ctx.showFronts=false;ctx.frontLinkIndex=1;ctx.frontFrameStep=old;
   assert.equal(ctx.attivaFrontiDaLink(),false,'il link non attiva il passo precedente');
   ctx.commitRenderReady();
