@@ -8,7 +8,11 @@ identiche ai campi DWD. La mappa deve indicare modello, run, risoluzione di
 visualizzazione e scadenza. Nessun campo di ICON-2I viene usato come
 sostituto implicito.
 
-25 scadenze a intervalli di tre ore, da +0 a +72 h. Precipitazione in mm
+41 scadenze a intervalli di tre ore, da +0 a +120 h (5 giorni), per i
+quattro cicli principali DWD (00/06/12/18 UTC). È l'orizzonte massimo di
+[ICON-EU nel catalogo DWD](https://dwd.de/DWD/forschung/nwv/fepub/icon_database_main.pdf#page=103),
+non di ICON globale. Il sito non sostituisce un ciclo principale con uno
+dei cicli brevi (+51 h). Precipitazione in mm
 sulle tre ore precedenti (assente a +0); vento a 10 m in m/s nel dato
 trasportato, raffica nativa opzionale in km/h, temperatura a 2 m in °C,
 PMSL in hPa, umidità ottenuta dal rapporto delle pressioni di saturazione a
@@ -26,7 +30,9 @@ della previsione.
 Il catalogo JSON, gli step MSB1 e i file aggiuntivi gzip vengono pubblicati sul ramo
 separato `icon-eu-data`; `gh-pages` continua a servire ICON-2I e il
 frontend. Il sostituto entra in linea solo a elaborazione terminata e
-non può sovrascrivere un ciclo più recente. Conserviamo massimo il ciclo
+non può sovrascrivere un ciclo più recente. Nello stesso ciclo, l'estensione
+cambia URL per non confondere i client con cache e non sostituisce uno
+snapshot con più fronti validati. Conserviamo massimo il ciclo
 attuale e quello immediatamente precedente per le richieste di client
 che hanno ancora in cache il vecchio catalogo. Il limite è 95 MB
 compressi per ciclo, 2,5 MB per file. L'origine raw GitHub è pubblica;
@@ -54,6 +60,9 @@ pioggia, nubi o umidità. Il DEM non rende la previsione valida al metro.
 
 Le linee frontali sono pubblicate solo sulle carte ICON-EU. La previsione
 europea e i suoi fronti appartengono allo stesso run DWD e alla stessa
-ora di validità. ICON-2I conserva i consueti campi in quota e la
+ora di validità. Il tracking orario resta limitato a +78 h: oltre, il
+feed nativo DWD pubblica i campi frontali necessari ogni tre ore.
+Da +81 a +120 h la mappa è quindi disponibile senza analisi frontale
+(questo non significa che non ci siano fronti). ICON-2I conserva i consueti campi in quota e la
 diagnostica convettiva, senza miscelare le linee frontali di un altro
 modello. Per metodo e limiti vedi [Analisi oggettiva dei fronti](algoritmo_fronti.md).

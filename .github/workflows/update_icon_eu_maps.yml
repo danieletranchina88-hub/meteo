@@ -9,6 +9,7 @@ on:
       - '.github/workflows/update_icon_eu_maps.yml'
       - 'scripts/process_icon_eu_maps.py'
       - 'scripts/tests/test_icon_eu_maps.py'
+      - 'scripts/test_icon_eu_extended.py'
       - 'scripts/tests/test_icon_eu_front_native.py'
       - 'scripts/icon_eu_front_native.py'
       - 'scripts/front*.py'
@@ -19,6 +20,7 @@ on:
       - '.github/workflows/update_icon_eu_maps.yml'
       - 'scripts/process_icon_eu_maps.py'
       - 'scripts/tests/test_icon_eu_maps.py'
+      - 'scripts/test_icon_eu_extended.py'
       - 'scripts/tests/test_icon_eu_front_native.py'
       - 'scripts/icon_eu_front_native.py'
       - 'scripts/front*.py'
@@ -43,7 +45,7 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install numpy scipy eccodes xarray contourpy
       - run: |
-          python scripts/tests/test_icon_eu_maps.py
+          python scripts/test_icon_eu_extended.py
           python scripts/tests/test_icon_eu_front_native.py
           python scripts/tests/test_front_occlusion.py
 
@@ -77,21 +79,33 @@ jobs:
           import json, re, sys
           rows = json.load(sys.stdin)
           first = rows[0]
-          path = re.fullmatch(r"runs/(\d{10}(?:-fronts-v\d+)?)/step_\d+\.bin\.gz", first["file"])
+          path = re.fullmatch(r"runs/(\d{10}(?:-h\d+)?(?:-fronts-v\d+)?)/step_0\.bin\.gz", first["file"])
           if not path:
               raise SystemExit("Percorso di catalogo non previsto")
+          hours = list(range(0, len(rows) * 3, 3))
+          directory = path.group(1)
+          if any(row.get("leadHours") != hour or row.get("runTime") != first["runTime"]
+                 or row.get("model") != "ICON-EU" or row.get("file") != f"runs/{directory}/step_{hour}.bin.gz"
+                 for hour, row in zip(hours, rows)):
+              raise SystemExit("Scadenze di catalogo non allineate")
           print(first["runTime"], int(first.get("frontDataVersion", 0)),
-                sum(row.get("hasFronts") is True for row in rows), path.group(1))
+                sum(row.get("hasFronts") is True for row in rows), directory, hours[-1])
           '
           new_description=$(python -c "$describe_catalog" < "$stage/data_weather_eu/catalog.json")
-          read -r new_run new_format new_fronts new_dir <<< "$new_description"
+          read -r new_run new_format new_fronts new_dir new_hours <<< "$new_description"
+          if (( new_hours != 120 )); then
+            echo "Orizzonte ICON-EU incompleto: +${new_hours} h" >&2
+            exit 1
+          fi
           if [ -n "$previous" ]; then
             git fetch --depth 1 origin "$branch"
             [ "$(git rev-parse FETCH_HEAD)" = "$previous" ]
             old_description=$(git show "FETCH_HEAD:data_weather_eu/catalog.json" | python -c "$describe_catalog")
-            read -r old_run old_format old_fronts previous_dir <<< "$old_description"
+            read -r old_run old_format old_fronts previous_dir old_hours <<< "$old_description"
             if [[ "$new_run" < "$old_run" ]] ||
-               { [[ "$new_run" == "$old_run" ]] && (( new_format <= old_format || new_fronts == 0 )); }; then
+               { [[ "$new_run" == "$old_run" ]] &&
+                 (( new_hours < old_hours || new_format < old_format || new_fronts < old_fronts ||
+                    (new_hours == old_hours && new_format == old_format) )); }; then
               echo "Il ramo ha già pubblicato $old_run; mantengo lo snapshot."
               exit 0
             fi

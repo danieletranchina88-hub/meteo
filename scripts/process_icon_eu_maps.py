@@ -28,7 +28,11 @@ import thermodynamics as thermo
 # Solo un modello regionale: ritaglia senza inventare estensione e decima a
 # 0,125 gradi (circa 14 km N/S), non confondere col passo nativo 0,0625.
 BOUNDS = (-20.0, 45.0, 31.0, 69.0)
-GRID_STEP, CADENCE, MAX_HOURS = .125, 3, 72
+GRID_STEP, CADENCE, MAX_HOURS = .125, 3, 120
+# Il feed nativo è orario per i campi frontali fino a +78 h. Dopo
+# passerebbe a 3 h: niente ore interpolate o cambio del metodo di tracking.
+FRONT_MAX_HOURS = 78
+LEGACY_MAP_MAX_HOURS = 72
 BASE_URL = "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p"
 GRID_NEIGHBOUR_KM = 12.0
 MAX_STEP_BYTES = 2_500_000
@@ -334,7 +338,7 @@ def front_stage(run, hours, grid, hsurf, stage, tmp, workers, fetcher):
         return fetcher(url, optional=optional)
 
     try:
-        by_hour, qc = analyze(run, hours, grid, hsurf, field_url=field_url,
+        by_hour, qc = analyze(run, min(hours, FRONT_MAX_HOURS), grid, hsurf, field_url=field_url,
                               read_native=read_native, fetch=front_fetch,
                               workers=max(workers, 10))
         send_json(stage / "front_qc.json", qc)
@@ -351,10 +355,12 @@ def front_stage(run, hours, grid, hsurf, stage, tmp, workers, fetcher):
         return {}, map_fetch
 
 
-def front_fields(collection, run_time, valid):
+def front_fields(collection, run_time, valid, *, beyond_horizon=False):
     missing = (None, {"frontSource": "ICON-EU", "frontRunTime": run_time,
                       "frontValidTime": valid, "frontAnalysisStatus": "unavailable",
-                      "frontAnalysisMessage": "Analisi frontale ICON-EU non disponibile."})
+                      "frontAnalysisMessage": (f"Fronti ICON-EU fino a +{FRONT_MAX_HOURS} h."
+                                               if beyond_horizon else
+                                               "Analisi frontale ICON-EU non disponibile.")})
     if not isinstance(collection, dict) or collection.get("type") != "FeatureCollection":
         return missing
     props = collection.get("properties") or {}
@@ -392,7 +398,8 @@ def export(run, output, hours, workers, fetcher=fetch, *, with_fronts=False):
             ["frontAnalysisStatus"] != "unavailable" for hour in range(0, hours + 1, CADENCE)
         ):
             front_version = FRONT_DATA_VERSION
-        url_prefix = f"runs/{run}" + (f"-fronts-v{front_version}" if front_version else "")
+        signature = f"-h{hours}" if hours > LEGACY_MAP_MAX_HOURS else ""
+        url_prefix = f"runs/{run}{signature}" + (f"-fronts-v{front_version}" if front_version else "")
         terrain_file = "downscaling_terrain.json.gz"
         gzip_json(stage / terrain_file, {"runTime": run_time, "meta": terrain.meta,
                   "terrainHeight": rounded(terrain.values, 1), "source": "DWD ICON-EU HSURF"})
@@ -424,9 +431,10 @@ def export(run, output, hours, workers, fetcher=fetch, *, with_fronts=False):
                     meta["gustWindowHours"] = hour - fields["gust"].start
                 step_file, upper_file = f"step_{hour}.bin.gz", f"upper_{hour}.json.gz"
                 profile = vertical_profile(fields)
-                fronts, front_meta = front_fields(by_hour.get(hour), run_time, valid)
+                fronts, front_meta = front_fields(by_hour.get(hour), run_time, valid,
+                                                  beyond_horizon=hour > FRONT_MAX_HOURS)
                 if with_fronts:
-                    meta.update(front_meta)
+                    meta.update(front_meta, frontMaxLeadHours=min(hours, FRONT_MAX_HOURS))
                 write_msb1(stage / step_file, meta, arrays, profile, fronts)
                 levels = {str(level): pressure_level(fields, level) for level in AIR_LEVELS}
                 gzip_json(stage / upper_file, dict(levels=levels, runTime=run_time,
@@ -441,6 +449,7 @@ def export(run, output, hours, workers, fetcher=fetch, *, with_fronts=False):
                            surfaceFields=list(arrays) if hour > 0 else [name for name in arrays if name != "rain"])
                 if with_fronts:
                     row.update(frontDataVersion=front_version,
+                               frontMaxLeadHours=min(hours, FRONT_MAX_HOURS),
                                hasFronts=front_meta["frontAnalysisStatus"] != "unavailable",
                                frontQcFile=f"{url_prefix}/front_qc.json")
                 storm = {}
@@ -479,7 +488,7 @@ def main():
     parser.add_argument("--without-fronts", action="store_true", help="solo per prove dell’esportazione mappe")
     args = parser.parse_args()
     if not 0 <= args.hours <= MAX_HOURS or args.hours % CADENCE or not 1 <= args.workers <= 12:
-        parser.error("hours deve essere multiplo di 3 fra 0 e 72; workers fra 1 e 12")
+        parser.error(f"hours deve essere multiplo di {CADENCE} fra 0 e {MAX_HOURS}; workers fra 1 e 12")
     if args.run and not re.fullmatch(r"\d{8}(?:00|06|12|18)", args.run):
         parser.error("run non valido")
     run = args.run or latest_run(datetime.now(timezone.utc), args.hours)
