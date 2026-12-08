@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 import gzip
 import hashlib
+from http.client import IncompleteRead, RemoteDisconnected
 import json
 from pathlib import Path
 import re
@@ -174,10 +175,11 @@ def fetch(url, optional=False):
                 if optional:
                     return None
                 raise
-        except (URLError, TimeoutError):
+        except (URLError, TimeoutError, RemoteDisconnected, IncompleteRead) as exc:
             if attempt == 2:
                 if optional:
                     return None
+                exc.add_note(f"Download ICON-EU: {url} (3 tentativi)")
                 raise
         time.sleep(2 * (attempt + 1))
 
