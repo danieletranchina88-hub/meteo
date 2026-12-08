@@ -1,12 +1,13 @@
 """Verifica il nuovo orizzonte con la stessa simulazione dati DWD dei test mappe."""
 import gzip
+from http.client import IncompleteRead, RemoteDisconnected
 import json
 from pathlib import Path
 import struct
 import sys
 import tempfile
 from urllib.error import HTTPError
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "tests"))
 from test_icon_eu_maps import decode, fixture, g, m
@@ -75,4 +76,44 @@ with tempfile.TemporaryDirectory() as tmp, patch.object(m, "read_native", decode
             assert (out / row[key]).is_file(), (row["leadHours"], key)
     assert (out / f"runs/{RUN}/step_72.bin.gz").is_file()
 
+def check_download_retries():
+    url = m.field_url(RUN, 57, "T_2M")
+    response = MagicMock()
+    response.__enter__.return_value.read.return_value = b"grib"
+    with patch.object(m, "urlopen", side_effect=[RemoteDisconnected(), response]) as open_url, \
+            patch.object(m.time, "sleep") as pause:
+        assert m.fetch(url) == b"grib"
+        assert open_url.call_count == 2
+        pause.assert_called_once_with(2)
+
+    with patch.object(m, "urlopen", side_effect=IncompleteRead(b"partial", 1)) as open_url, \
+            patch.object(m.time, "sleep") as pause:
+        try:
+            m.fetch(url)
+        except IncompleteRead as exc:
+            assert url in exc.__notes__[0]
+        else:
+            raise AssertionError("Un campo obbligatorio incompleto deve fallire")
+        assert open_url.call_count == 3
+        assert [c.args for c in pause.call_args_list] == [(2,), (4,)]
+
+    with patch.object(m, "urlopen", side_effect=RemoteDisconnected()) as open_url, \
+            patch.object(m.time, "sleep"):
+        assert m.fetch(url, optional=True) is None
+        assert open_url.call_count == 3
+
+    for optional in (False, True):
+        status = HTTPError(url, 404, "non disponibile", {}, None)
+        with patch.object(m, "urlopen", side_effect=status) as open_url, \
+                patch.object(m.time, "sleep") as pause:
+            try:
+                assert m.fetch(url, optional=optional) is None and optional
+            except HTTPError as exc:
+                assert not optional and exc.code == 404
+            assert open_url.call_count == 1
+            pause.assert_not_called()
+
+
+check_download_retries()
+print("PASS: tentativi limitati con disconnessione o risposta incompleta; 404 invariato")
 print("PASS: +120 h, fronti distinti fino a +78 h, URL immutabili, catalogo atomico e 41 scadenze")
