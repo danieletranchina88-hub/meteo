@@ -1,0 +1,67 @@
+name: Avvio di riserva ICON-EU
+on:
+  push:
+    branches: [meteo-watchdog]
+    paths: ['ops/icon-eu-watchdog.json']
+permissions: {}
+concurrency:
+  group: icon-eu-watchdog
+  cancel-in-progress: false
+
+jobs:
+  dispatch:
+    if: github.repository == 'danieletranchina88-hub/meteo' && github.ref == 'refs/heads/meteo-watchdog'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - name: Verifica il segnale e avvia solo ICON-EU
+        uses: actions/github-script@v7
+        with:
+          script: |
+            async function read(ref, path) {
+              const {data} = await github.rest.repos.getContent({...context.repo, ref, path});
+              return JSON.parse(Buffer.from(data.content, 'base64').toString('utf8'));
+            }
+            const {ciclo, segnalato} = await read(context.sha, 'ops/icon-eu-watchdog.json');
+            const now = Date.now(), ts = Date.parse(ciclo), signal = Date.parse(segnalato);
+            if (!/^\d{4}-\d{2}-\d{2}T(?:00|06|12|18):00:00Z$/.test(ciclo)
+                || !Number.isFinite(ts) || new Date(ts).toISOString() !== ciclo.replace('Z', '.000Z')
+                || now - ts < 4 * 3600000 || now - ts > 8 * 3600000
+                || !Number.isFinite(signal) || signal > now + 60000 || now - signal > 1800000) {
+              core.notice('Segnale fuori finestra o non valido: nessun avvio.');
+              return;
+            }
+            const catalog = await read('icon-eu-data', 'data_weather_eu/catalog.json');
+            const published = Date.parse(catalog[0]?.runTime);
+            if (!Number.isFinite(published) || catalog[0]?.model !== 'ICON-EU')
+              throw new Error('Catalogo ICON-EU non verificabile');
+            if (published >= ts) {
+              core.notice('Ciclo già pubblicato: nessun avvio.');
+              return;
+            }
+            const workflow_id = 'update_icon_eu_maps.yml';
+            const {data} = await github.rest.actions.listWorkflowRuns({
+              ...context.repo, workflow_id, branch: 'main', per_page: 20
+            });
+            if (data.workflow_runs.some(run => run.event !== 'pull_request' && run.status !== 'completed')) {
+              core.notice('Aggiornamento ICON-EU già in corso: nessun avvio.');
+              return;
+            }
+            const cycle = encodeURIComponent(ciclo.slice(0, 16));
+            const base = 'https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p';
+            for (const field of ['T_2M', 'TOT_PREC']) {
+              const probe = await fetch(`${base}/${field}/r/${cycle}/s/PT120H00M.grib2`,
+                {method: 'HEAD', signal: AbortSignal.timeout(15000)});
+              if (probe.status === 404) {
+                core.notice('Il DWD non ha ancora il ciclo completo: nessun avvio.');
+                return;
+              }
+              if (!probe.ok) throw new Error(`Controllo DWD: HTTP ${probe.status}`);
+            }
+            await github.rest.actions.createWorkflowDispatch({
+              ...context.repo, workflow_id, ref: 'main', inputs: {ciclo_atteso: ciclo}
+            });
+            core.notice(`Recupero ICON-EU avviato per ${ciclo}`);
