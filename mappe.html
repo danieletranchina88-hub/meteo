@@ -1010,6 +1010,19 @@
       .toggle-row.disabled[data-toggle="fronts"] { opacity: 1; }
       .toggle-row.disabled[data-toggle="fronts"] .switch { opacity: 0.42; }
       #front-source-label { line-height: 1.33; white-space: normal; }
+      #front-symbol-key {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 5px 8px;
+        margin: 0;
+        padding: 5px 7px 8px;
+        list-style: none;
+        color: inherit;
+        font-size: 11px;
+      }
+      #front-symbol-key[hidden] { display: none; }
+      #front-symbol-key li { display: flex; align-items: center; gap: 5px; }
+      #front-symbol-key svg { flex: 0 0 34px; overflow: visible; }
 
       .scientific-note {
         margin: 0;
@@ -2585,6 +2598,12 @@
               <button class="toggle-row disabled" type="button" data-toggle="fronts" aria-label="Fronti sinottici" aria-describedby="front-source-label" aria-pressed="false" disabled>
                 <span><b>Fronti sinottici</b><small id="front-source-label">Solo su ICON-EU · seleziona il modello europeo</small></span><span class="switch" aria-hidden="true"></span>
               </button>
+              <ul id="front-symbol-key" aria-label="Legenda dei fronti sinottici" hidden>
+                <li><svg width="34" height="16" viewBox="0 0 34 16" aria-hidden="true"><path d="M1 9H33" stroke="#1565c8" stroke-width="2"/><path d="M5 9l4-6 4 6zm16 0 4-6 4 6z" fill="#1565c8"/></svg>Freddo</li>
+                <li><svg width="34" height="16" viewBox="0 0 34 16" aria-hidden="true"><path d="M1 8H33" stroke="#ce263b" stroke-width="2"/><path d="M4 8a5 5 0 0 0 10 0zm16 0a5 5 0 0 0 10 0z" fill="#ce263b"/></svg>Caldo</li>
+                <li><svg width="34" height="16" viewBox="0 0 34 16" aria-hidden="true"><path d="M1 9H33" stroke="#813aba" stroke-width="2"/><path d="M5 9l4-6 4 6zm15 0a5 5 0 0 1 10 0z" fill="#813aba"/></svg>Occluso</li>
+                <li><svg width="34" height="16" viewBox="0 0 34 16" aria-hidden="true"><path d="M1 8H17" stroke="#1565c8" stroke-width="2"/><path d="M17 8H33" stroke="#ce263b" stroke-width="2"/><path d="M5 8l4-6 4 6z" fill="#1565c8"/><path d="M20 8a5 5 0 0 0 10 0z" fill="#ce263b"/></svg>Stazionario</li>
+              </ul>
               <button class="toggle-row" type="button" data-toggle="isobars" aria-pressed="false">
                 <span><b>Isobare e A/B</b><small>passo 2 hPa · principali ogni 8</small></span><span class="switch"></span>
               </button>
@@ -2743,7 +2762,7 @@
                                       <tr><th>Fenomeni</th><td>pioggia debole e diffusa</td><td>pioggia fine e fitta</td><td>in esaurimento</td></tr>
                                       </table>
                                       <p class="front-guide-title occluded">Fronte occluso <small>(simboli viola per entrambi i sottotipi)</small></p>
-                                      <p class="front-guide-note">La scheda del tratto indica «di tipo freddo», «di tipo caldo» o «sottotipo indeterminato». Il sottotipo non modifica il colore della linea.</p>
+                                      <p class="front-guide-note">Triangoli e semicerchi pieni si alternano sullo stesso lato, come nelle carte sinottiche. La scheda indica «di tipo freddo», «di tipo caldo» o «sottotipo indeterminato» senza cambiare il simbolo.</p>
                                       <p class="front-guide-note"><strong>Stazionario:</strong> triangoli blu e semicerchi rossi su lati opposti. <strong>Tipo indeterminato:</strong> cerchi grigi. Se il moto è sostenuto dalla diagnosi, la scheda distingue la direzione stimata della traccia dalla velocità trasversale della linea.</p>
                                       <p class="front-guide-note">Direzione del vento, nubi e precipitazioni dipendono dall'assetto sinottico e dall'orografia: le tabelle non sono regole deterministiche. Le linee si ricavano dai dati DWD ICON-EU con il motore diagnostico del sito: non sono un’analisi ufficiale osservata. Il tratteggio segnala un fronte probabile o un tratto ricostruito, i cerchi indicano un tipo indeterminato.</p>
                                     </details>
@@ -10911,6 +10930,8 @@
           if (picker) picker.style.display = particlesOn ? "" : "none";
         });
 
+        const frontSymbolKey = document.getElementById("front-symbol-key");
+        if (frontSymbolKey) frontSymbolKey.hidden = !showFronts || !prodottoFronti.available;
         const frontSourceLabel = document.getElementById("front-source-label");
         if (frontSourceLabel) {
           if (prodottoFronti.available) {
@@ -14920,7 +14941,7 @@
         vectorContext.restore();
       }
 
-      function walkFront(points, spacing, offset, callback) {
+      function walkFront(points, spacing, offset, callback, useFallback = true) {
         // A step that is zero, negative or not finite would never advance the
         // walk: the same freeze the stationary bands used to cause. The step
         // is a drawing parameter, so refusing a bad one here is cheaper than
@@ -14975,7 +14996,7 @@
           distance += length;
         }
         // Anche un tratto più corto del passo ha un simbolo.
-        if (!drawn && midpoint) callback(...midpoint);
+        if (!drawn && midpoint && useFallback) callback(...midpoint);
       }
 
       // Front cartography scales with the map, the way a hand-drawn chart
@@ -14993,8 +15014,8 @@
       // piu' profondi e meno saturi, perche' su un foglio avorio un blu
       // elettrico non e' un colore che esista.
       const FRONT_SCREEN_INK = {
-        cold: "#0875df", warm: "#e32638",
-        occluded: "#8b3fd0", uncertain: "#30343b",
+        cold: "#1565c8", warm: "#ce263b",
+        occluded: "#813aba", uncertain: "#30343b",
       };
       const FRONT_PAPER_INK = {
         cold: "#12457e", warm: "#a01b22",
@@ -15011,62 +15032,32 @@
         return synopticChart ? "rgba(244,239,227,0.94)" : "rgba(255,255,255,0.94)";
       }
 
-      function drawFrontTriangle(x, y, angle, color, alpha, scale) {
+      function drawFrontPip(x, y, angle, kind, side, color, alpha, scale) {
         const s = scale || 1;
         vectorContext.save();
         vectorContext.translate(x, y);
         vectorContext.rotate(angle);
+        vectorContext.scale(1, side);
         vectorContext.globalAlpha = alpha;
         vectorContext.beginPath();
-        vectorContext.moveTo(-6.2 * s, 0);
-        vectorContext.lineTo(6.2 * s, 0);
-        vectorContext.lineTo(0, -10.5 * s);
+        if (kind === "triangle") {
+          vectorContext.moveTo(-6.3 * s, 0);
+          vectorContext.lineTo(0, -8.6 * s);
+          vectorContext.lineTo(6.3 * s, 0);
+        } else {
+          vectorContext.arc(0, 0, 6.5 * s, Math.PI, 2 * Math.PI, false);
+        }
+        // Halo solamente sul bordo libero: la base resta unita alla linea.
+        vectorContext.strokeStyle = frontHaloColour();
+        vectorContext.lineWidth = 2.45 * s;
+        vectorContext.stroke();
         vectorContext.closePath();
         vectorContext.fillStyle = color;
         vectorContext.fill();
-        vectorContext.strokeStyle = frontHaloColour();
-        vectorContext.lineWidth = 1.25 * s;
-        vectorContext.stroke();
         vectorContext.restore();
       }
 
-      function drawFrontSemicircle(x, y, angle, color, alpha, scale) {
-        const s = scale || 1;
-        vectorContext.save();
-        vectorContext.translate(x, y);
-        vectorContext.rotate(angle);
-        vectorContext.globalAlpha = alpha;
-        vectorContext.beginPath();
-        vectorContext.arc(0, 0, 7 * s, 0, Math.PI, false);
-        vectorContext.strokeStyle = frontHaloColour();
-        vectorContext.lineWidth = 5.6 * s;
-        vectorContext.stroke();
-        vectorContext.strokeStyle = color;
-        vectorContext.lineWidth = 3.3 * s;
-        vectorContext.stroke();
-        vectorContext.restore();
-      }
-
-      // Occluded front: triangle and semicircle on the SAME side (the
-      // triangle bulges toward -y, so this semicircle bulges the same way).
-      function drawOccludedSemicircle(x, y, angle, color, alpha, scale) {
-        const s = scale || 1;
-        vectorContext.save();
-        vectorContext.translate(x, y);
-        vectorContext.rotate(angle);
-        vectorContext.globalAlpha = alpha;
-        vectorContext.beginPath();
-        vectorContext.arc(0, 0, 7 * s, Math.PI, 2 * Math.PI, false);
-        vectorContext.strokeStyle = frontHaloColour();
-        vectorContext.lineWidth = 5.6 * s;
-        vectorContext.stroke();
-        vectorContext.strokeStyle = color;
-        vectorContext.lineWidth = 3.3 * s;
-        vectorContext.stroke();
-        vectorContext.restore();
-      }
-
-      function strokeFrontLine(points, frontType, alpha, scale, probable) {
+      function strokeFrontLine(points, frontType, alpha, scale, probable, spacing) {
         const s = scale || 1;
         vectorContext.save();
         vectorContext.beginPath();
@@ -15078,17 +15069,17 @@
 
         if (frontType === "stationary") {
           // Le bande di colore hanno la stessa fase anche col tratteggio.
-          const band = Math.max(28 * s, 1);
-          const painted = probable ? 20 * s : band;
+          const band = spacing;
+          const painted = probable ? band * 0.75 : band;
           vectorContext.lineCap = "butt";
           vectorContext.setLineDash([painted, 2 * band - painted]);
           vectorContext.lineDashOffset = 0;
           vectorContext.strokeStyle = frontHaloColour();
-          vectorContext.lineWidth = 5.4 * s;
+          vectorContext.lineWidth = 4.7 * s;
           vectorContext.stroke();
           vectorContext.lineDashOffset = band;
           vectorContext.stroke();
-          vectorContext.lineWidth = 2.9 * s;
+          vectorContext.lineWidth = 2.55 * s;
           vectorContext.strokeStyle = frontInk("warm");
           vectorContext.stroke();
           vectorContext.lineDashOffset = 0;
@@ -15097,10 +15088,10 @@
         } else {
           vectorContext.setLineDash(probable || frontType === "uncertain" ? [16 * s, 8 * s] : []);
           vectorContext.strokeStyle = frontHaloColour();
-          vectorContext.lineWidth = 5.4 * s;
+          vectorContext.lineWidth = 4.7 * s;
           vectorContext.stroke();
           vectorContext.strokeStyle = frontInk(frontType);
-          vectorContext.lineWidth = 2.9 * s;
+          vectorContext.lineWidth = 2.55 * s;
           vectorContext.stroke();
         }
         vectorContext.restore();
@@ -15150,27 +15141,30 @@
       // them on opposite sides -- exactly as they are drawn by hand.
       function drawFrontStyled(points, frontType, alpha, scale, probable = false) {
         if (points.length < 2) return;
-        const s = scale || frontDrawScale();
-        strokeFrontLine(points, frontType, alpha, s, probable);
-        // Spacing scales with the symbols so the rhythm of the line stays
-        // constant: symbols that grow without their spacing growing end up
-        // overlapping into a solid band.
-        const spacing = (isMobile() ? 48 : 54) * s;
-        walkFront(points, spacing, 25 * s, function (x, y, angle, index) {
-          if (frontType === "cold") {
-            drawFrontTriangle(x, y, angle, frontInk("cold"), alpha, s);
-          } else if (frontType === "warm") {
-            drawFrontSemicircle(x, y, angle, frontInk("warm"), alpha, s);
-          } else if (frontType === "occluded") {
-            if (index % 2 === 0) {
-              drawFrontTriangle(x, y, angle, frontInk("occluded"), alpha, s);
-            } else {
-              drawOccludedSemicircle(x, y, angle, frontInk("occluded"), alpha, s);
-            }
-          } else if (frontType === "stationary" && index % 2 === 0) {
-            drawFrontTriangle(x, y, angle, frontInk("cold"), alpha, s);
-          } else if (frontType === "stationary") {
-            drawFrontSemicircle(x, y, angle, frontInk("warm"), alpha, s);
+        const s = Number.isFinite(scale) && scale > 0 ? scale : frontDrawScale();
+        const alternating = frontType === "occluded" || frontType === "stationary";
+        let length = 0;
+        if (alternating) {
+          for (let i = 1; i < points.length; i += 1) {
+            const d = Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
+            if (Number.isFinite(d) && d >= 1) length += d;
+          }
+        }
+        const normalSpacing = (isMobile() ? 28 : 31) * s;
+        // I tratti corti conservano la coppia, non diventano false linee
+        // fredde. Sotto 12 px equivalenti resta il solo tracciato.
+        const spacing = alternating && length < normalSpacing * 2
+          ? Math.max(1, length / 2) : normalSpacing;
+        strokeFrontLine(points, frontType, alpha, s, probable, spacing);
+        if (alternating && length < 12 * s) return;
+        const pipScale = alternating ? Math.min(s, spacing / 13) : s;
+        walkFront(points, spacing, spacing / 2, function (x, y, angle, index) {
+          const triangle = frontType === "cold" || (alternating && index % 2 === 0);
+          if (frontType !== "uncertain") {
+            const color = frontType === "occluded" ? frontInk("occluded")
+              : frontInk(triangle ? "cold" : "warm");
+            const side = triangle || frontType === "occluded" ? 1 : -1;
+            drawFrontPip(x, y, angle, triangle ? "triangle" : "semicircle", side, color, alpha, pipScale);
           } else {
             // Il cerchio indica tipo indeterminato, senza suggerire un verso.
             vectorContext.save();
@@ -15184,7 +15178,7 @@
             vectorContext.stroke();
             vectorContext.restore();
           }
-        });
+        }, !alternating);
       }
 
       function fronteProbabile(properties, frontType, segment) {

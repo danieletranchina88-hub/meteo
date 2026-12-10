@@ -282,5 +282,42 @@ prova('gocce e fiocchi restano nella propria fase durante interi fotogrammi', ()
   scenario(400, 640);
 });
 
+prova('simbologia DWD: forme piene, lati corretti e coppia sulle occlusioni brevi', () => {
+  const calls = [];
+  const ctx = {
+    window: {innerWidth: 1200, innerHeight: 700},
+    isMobile: () => false,
+    strokeFrontLine(points, kind, alpha, scale, probable, spacing) {
+      calls.push({kind, probable, spacing});
+    },
+    frontInk: kind => kind,
+    drawFrontPip(x, y, angle, kind, side, color, alpha, scale) {
+      calls.push({x, angle, kind, side, color, scale});
+    },
+  };
+  vm.createContext(ctx);
+  vm.runInContext(implementazione('walkFront') + '\n' + implementazione('drawFrontStyled'), ctx);
+  const draw = (kind, start, end, probable = false) => {
+    calls.length = 0;
+    ctx.drawFrontStyled([{x: start, y: 120}, {x: end, y: 120}], kind, 1, 1, probable);
+    return calls.slice();
+  };
+  const arc = draw('occluded', 100, 145, true);
+  assert.deepEqual(arc.map(x => x.kind), ['occluded', 'triangle', 'semicircle']);
+  assert.deepEqual(arc.slice(1).map(x => [x.side, x.color]), [[1, 'occluded'], [1, 'occluded']]);
+  assert.ok(arc[0].probable, 'non si perde il tratteggio del fronte probabile');
+  assert.deepEqual(draw('stationary', 100, 145).slice(1).map(x => [x.side, x.color]), [[1, 'cold'], [-1, 'warm']]);
+  assert.ok(draw('warm', 100, 212).slice(1).every(x => x.side === -1 && x.kind === 'semicircle'));
+  assert.ok(draw('cold', 100, 212).slice(1).every(x => x.side === 1 && x.kind === 'triangle'));
+  assert.equal(draw('occluded', 100, 107).length, 1, 'sotto la risoluzione leggibile: linea, non falso triangolo');
+  const clipped = draw('occluded', -125, 160);
+  assert.ok(clipped.slice(1).every(x => x.x >= -18), 'rispetta il ritaglio del pannello');
+  ctx.isMobile = () => true;
+  assert.equal(draw('cold', 100, 212)[0].spacing, 28);
+  assert.match(implementazione('drawFrontPip'), /closePath\(\);[\s\S]*?fill\(\);/, 'il semicerchio è pieno');
+  assert.match(html, /aria-label="Legenda dei fronti sinottici" hidden/);
+  assert.match(implementazione('drawFrontsCanvas'), /frontSlice\(points, t0, t1, coordinates\), segType/);
+});
+
 console.log(ok ? 'ESITO: SUPERATO' : 'ESITO: DA RIVEDERE');
 process.exitCode = ok ? 0 : 1;
