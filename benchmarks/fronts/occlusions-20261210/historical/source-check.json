@@ -1,0 +1,50 @@
+{
+  "development/alps_coast/control": {
+    "source": "https://www.wetter3.de/Archiv/DWD/18011700_DWD_Analyse.gif",
+    "sha256": "554239a9b3a69e4cec553b955a478244f5b1aa3ae3851f5af2d3cb3892741efd",
+    "size": [
+      1074,
+      803
+    ]
+  },
+  "development/atlantic/positive": {
+    "source": "https://www.wetter3.de/Archiv/DWD/16121512_DWD_Analyse.gif",
+    "sha256": "13202316f50d39d6a2544144666c9b24706af62bba7417b45ad619ad5bd102c9",
+    "size": [
+      1074,
+      803
+    ]
+  },
+  "development/continental/positive": {
+    "source": "https://www.wetter3.de/Archiv/DWD/17120400_DWD_Analyse.gif",
+    "sha256": "1ade0c09ce40aae3f9820b501600a1ef6c1371e961d7debed99a83cad88c4296",
+    "size": [
+      1074,
+      803
+    ]
+  },
+  "reserved/alps_coast/control": {
+    "source": "https://www.wetter3.de/Archiv/DWD/15030212_DWD_Analyse.gif",
+    "sha256": "ca776277fa9111eb8d021b97800b0f9b4a4c3c8b1eb2e8a9e82b20823f922260",
+    "size": [
+      1074,
+      803
+    ]
+  },
+  "reserved/atlantic/positive": {
+    "source": "https://www.wetter3.de/Archiv/DWD/19112000_DWD_Analyse.gif",
+    "sha256": "42bc9688f87260f08cfe00dbee6a36d0e1716f0632fcfd2a9bed052c95c73aee",
+    "size": [
+      1074,
+      803
+    ]
+  },
+  "reserved/continental/positive": {
+    "source": "https://www.wetter3.de/Archiv/DWD/20030900_DWD_Analyse.gif",
+    "sha256": "f30774f70e7c5136a874b8d3b46e3a2de73c414fb1ee952903f6216b523106be",
+    "size": [
+      1074,
+      803
+    ]
+  }
+}
