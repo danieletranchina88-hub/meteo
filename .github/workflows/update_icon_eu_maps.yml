@@ -3,6 +3,11 @@ on:
   schedule:
     - cron: '47 4,10,16,22 * * *'
   workflow_dispatch:
+    inputs:
+      ciclo_atteso:
+        description: 'Ciclo ICON-EU esatto per il recupero (UTC)'
+        type: string
+        required: false
   push:
     branches: [main]
     paths:
@@ -57,17 +62,52 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 55
     steps:
+      - name: Evita un recupero già pubblicato
+        id: recupero
+        if: github.event_name == 'workflow_dispatch' && inputs.ciclo_atteso != ''
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const ciclo = context.payload.inputs.ciclo_atteso;
+            const ts = Date.parse(ciclo);
+            const age = Date.now() - ts;
+            if (!/^\d{4}-\d{2}-\d{2}T(?:00|06|12|18):00:00Z$/.test(ciclo)
+                || !Number.isFinite(ts) || new Date(ts).toISOString() !== ciclo.replace('Z', '.000Z')
+                || age < 0 || age > 8 * 3600000) {
+              core.setFailed('Ciclo ICON-EU di recupero non valido o scaduto.');
+              return;
+            }
+            const {data} = await github.rest.repos.getContent({
+              ...context.repo, ref: 'icon-eu-data', path: 'data_weather_eu/catalog.json'
+            });
+            const rows = JSON.parse(Buffer.from(data.content, 'base64').toString('utf8'));
+            const published = Date.parse(rows[0]?.runTime);
+            if (!Number.isFinite(published) || rows[0]?.model !== 'ICON-EU')
+              throw new Error('Catalogo ICON-EU non verificabile');
+            core.setOutput('gia_pubblicato', String(published >= ts));
+            core.setOutput('run', ciclo.replace(/[-:T]/g, '').slice(0, 10));
+            if (published >= ts) core.notice('Il ciclo richiesto è già online.');
       - uses: actions/checkout@v4
+        if: steps.recupero.outputs.gia_pubblicato != 'true'
       - uses: actions/setup-python@v5
+        if: steps.recupero.outputs.gia_pubblicato != 'true'
         with:
           python-version: '3.12'
       - run: python -m pip install numpy scipy eccodes xarray contourpy
+        if: steps.recupero.outputs.gia_pubblicato != 'true'
       - name: Prepara la previsione europea DWD
+        if: steps.recupero.outputs.gia_pubblicato != 'true'
         env:
           OPENBLAS_NUM_THREADS: '1'
           OMP_NUM_THREADS: '1'
-        run: python scripts/process_icon_eu_maps.py --output "$RUNNER_TEMP/iconeu/data_weather_eu"
+          CICLO_RECUPERO: ${{ steps.recupero.outputs.run }}
+        run: |
+          set -euo pipefail
+          args=()
+          if [[ -n "$CICLO_RECUPERO" ]]; then args=(--run "$CICLO_RECUPERO"); fi
+          python scripts/process_icon_eu_maps.py --output "$RUNNER_TEMP/iconeu/data_weather_eu" "${args[@]}"
       - name: Pubblica solo sul ramo snapshot ICON-EU
+        if: steps.recupero.outputs.gia_pubblicato != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
