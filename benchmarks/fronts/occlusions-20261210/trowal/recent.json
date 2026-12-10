@@ -1,0 +1,458 @@
+{
+  "0": {
+    "thetae": [
+      {
+        "name": "greenland_to_atlantic_occlusion",
+        "kind": "occluded",
+        "index": 0,
+        "n": 52,
+        "valid": 47,
+        "sectorOn": 0,
+        "pairedOn": 0,
+        "pairedWithin100": 16
+      },
+      {
+        "name": "atlantic_warm",
+        "kind": "warm",
+        "index": 1,
+        "n": 71,
+        "valid": 71,
+        "sectorOn": 8,
+        "pairedOn": 6,
+        "pairedWithin100": 37
+      },
+      {
+        "name": "atlantic_cold",
+        "kind": "cold",
+        "index": 2,
+        "n": 67,
+        "valid": 67,
+        "sectorOn": 0,
+        "pairedOn": 0,
+        "pairedWithin100": 23
+      },
+      {
+        "name": "west_warm",
+        "kind": "warm",
+        "index": 3,
+        "n": 14,
+        "valid": 8,
+        "sectorOn": 0,
+        "pairedOn": 0,
+        "pairedWithin100": 0
+      },
+      {
+        "name": "norway_occlusion",
+        "kind": "occluded",
+        "index": 4,
+        "n": 22,
+        "valid": 21,
+        "sectorOn": 0,
+        "pairedOn": 0,
+        "pairedWithin100": 0
+      },
+      {
+        "name": "norway_occlusion",
+        "kind": "occluded",
+        "index": 5,
+        "n": 114,
+        "valid": 110,
+        "sectorOn": 0,
+        "pairedOn": 0,
+        "pairedWithin100": 20
+      },
+      {
+        "name": "central_cold",
+        "kind": "cold",
+        "index": 6,
+        "n": 34,
+        "valid": 26,
+        "sectorOn": 0,
+        "pairedOn": 0,
+        "pairedWithin100": 0
+      },
+      {
+        "name": "far_ne_occlusion",
+        "kind": "occluded",
+        "index": 7,
+        "n": 39,
+        "valid": 29,
+        "sectorOn": 0,
+        "pairedOn": 0,
+        "pairedWithin100": 0
+      }
+    ],
+    "thickness": {
+      "925": {
+        "coverage": 0.8519870362795381,
+        "threshold": -0.000631798237163787,
+        "result": [
+          {
+            "name": "greenland_to_atlantic_occlusion",
+            "kind": "occluded",
+            "index": 0,
+            "n": 52,
+            "valid": 51,
+            "sectorOn": 8,
+            "pairedOn": 8,
+            "pairedWithin100": 35
+          },
+          {
+            "name": "atlantic_warm",
+            "kind": "warm",
+            "index": 1,
+            "n": 71,
+            "valid": 71,
+            "sectorOn": 6,
+            "pairedOn": 6,
+            "pairedWithin100": 19
+          },
+          {
+            "name": "atlantic_cold",
+            "kind": "cold",
+            "index": 2,
+            "n": 67,
+            "valid": 67,
+            "sectorOn": 13,
+            "pairedOn": 13,
+            "pairedWithin100": 43
+          },
+          {
+            "name": "west_warm",
+            "kind": "warm",
+            "index": 3,
+            "n": 14,
+            "valid": 13,
+            "sectorOn": 0,
+            "pairedOn": 0,
+            "pairedWithin100": 0
+          },
+          {
+            "name": "norway_occlusion",
+            "kind": "occluded",
+            "index": 4,
+            "n": 22,
+            "valid": 21,
+            "sectorOn": 6,
+            "pairedOn": 6,
+            "pairedWithin100": 18
+          },
+          {
+            "name": "norway_occlusion",
+            "kind": "occluded",
+            "index": 5,
+            "n": 114,
+            "valid": 100,
+            "sectorOn": 11,
+            "pairedOn": 11,
+            "pairedWithin100": 59
+          },
+          {
+            "name": "central_cold",
+            "kind": "cold",
+            "index": 6,
+            "n": 34,
+            "valid": 17,
+            "sectorOn": 0,
+            "pairedOn": 0,
+            "pairedWithin100": 10
+          },
+          {
+            "name": "far_ne_occlusion",
+            "kind": "occluded",
+            "index": 7,
+            "n": 39,
+            "valid": 34,
+            "sectorOn": 0,
+            "pairedOn": 0,
+            "pairedWithin100": 0
+          }
+        ]
+      },
+      "1000": {
+        "coverage": 0.39679053522544916,
+        "threshold": -0.0005502068259124182,
+        "result": [
+          {
+            "name": "greenland_to_atlantic_occlusion",
+            "kind": "occluded",
+            "index": 0,
+            "n": 52,
+            "valid": 39,
+            "sectorOn": 16,
+            "pairedOn": 16,
+            "pairedWithin100": 46
+          },
+          {
+            "name": "atlantic_warm",
+            "kind": "warm",
+            "index": 1,
+            "n": 71,
+            "valid": 33,
+            "sectorOn": 0,
+            "pairedOn": 0,
+            "pairedWithin100": 4
+          },
+          {
+            "name": "atlantic_cold",
+            "kind": "cold",
+            "index": 2,
+            "n": 67,
+            "valid": 46,
+            "sectorOn": 12,
+            "pairedOn": 12,
+            "pairedWithin100": 47
+          },
+          {
+            "name": "west_warm",
+            "kind": "warm",
+            "index": 3,
+            "n": 14,
+            "valid": 13,
+            "sectorOn": 0,
+            "pairedOn": 0,
+            "pairedWithin100": 0
+          },
+          {
+            "name": "norway_occlusion",
+            "kind": "occluded",
+            "index": 4,
+            "n": 22,
+            "valid": 0,
+            "sectorOn": 0,
+            "pairedOn": 0,
+            "pairedWithin100": 0
+          },
+          {
+            "name": "norway_occlusion",
+            "kind": "occluded",
+            "index": 5,
+            "n": 114,
+            "valid": 0,
+            "sectorOn": 0,
+            "pairedOn": 0,
+            "pairedWithin100": 0
+          },
+          {
+            "name": "central_cold",
+            "kind": "cold",
+            "index": 6,
+            "n": 34,
+            "valid": 0,
+            "sectorOn": 0,
+            "pairedOn": 0,
+            "pairedWithin100": 0
+          },
+          {
+            "name": "far_ne_occlusion",
+            "kind": "occluded",
+            "index": 7,
+            "n": 39,
+            "valid": 1,
+            "sectorOn": 0,
+            "pairedOn": 0,
+            "pairedWithin100": 9
+          }
+        ]
+      }
+    }
+  },
+  "6": {
+    "thetae": [
+      {
+        "name": "greenland_to_atlantic_occlusion",
+        "kind": "occluded",
+        "index": 0,
+        "n": 58,
+        "valid": 53,
+        "sectorOn": 0,
+        "pairedOn": 0,
+        "pairedWithin100": 4
+      },
+      {
+        "name": "atlantic_warm",
+        "kind": "warm",
+        "index": 1,
+        "n": 61,
+        "valid": 61,
+        "sectorOn": 10,
+        "pairedOn": 10,
+        "pairedWithin100": 32
+      },
+      {
+        "name": "atlantic_cold",
+        "kind": "cold",
+        "index": 2,
+        "n": 98,
+        "valid": 97,
+        "sectorOn": 0,
+        "pairedOn": 0,
+        "pairedWithin100": 10
+      },
+      {
+        "name": "norway_occlusion",
+        "kind": "occluded",
+        "index": 3,
+        "n": 46,
+        "valid": 45,
+        "sectorOn": 0,
+        "pairedOn": 0,
+        "pairedWithin100": 5
+      },
+      {
+        "name": "norway_occlusion",
+        "kind": "occluded",
+        "index": 4,
+        "n": 125,
+        "valid": 124,
+        "sectorOn": 10,
+        "pairedOn": 0,
+        "pairedWithin100": 25
+      },
+      {
+        "name": "far_ne_occlusion",
+        "kind": "occluded",
+        "index": 5,
+        "n": 49,
+        "valid": 37,
+        "sectorOn": 0,
+        "pairedOn": 0,
+        "pairedWithin100": 0
+      }
+    ],
+    "thickness": {
+      "925": {
+        "coverage": 0.8500173059375098,
+        "threshold": -0.0006070695873052405,
+        "result": [
+          {
+            "name": "greenland_to_atlantic_occlusion",
+            "kind": "occluded",
+            "index": 0,
+            "n": 58,
+            "valid": 53,
+            "sectorOn": 19,
+            "pairedOn": 19,
+            "pairedWithin100": 57
+          },
+          {
+            "name": "atlantic_warm",
+            "kind": "warm",
+            "index": 1,
+            "n": 61,
+            "valid": 61,
+            "sectorOn": 10,
+            "pairedOn": 10,
+            "pairedWithin100": 28
+          },
+          {
+            "name": "atlantic_cold",
+            "kind": "cold",
+            "index": 2,
+            "n": 98,
+            "valid": 97,
+            "sectorOn": 14,
+            "pairedOn": 14,
+            "pairedWithin100": 51
+          },
+          {
+            "name": "norway_occlusion",
+            "kind": "occluded",
+            "index": 3,
+            "n": 46,
+            "valid": 45,
+            "sectorOn": 10,
+            "pairedOn": 10,
+            "pairedWithin100": 27
+          },
+          {
+            "name": "norway_occlusion",
+            "kind": "occluded",
+            "index": 4,
+            "n": 125,
+            "valid": 104,
+            "sectorOn": 16,
+            "pairedOn": 16,
+            "pairedWithin100": 86
+          },
+          {
+            "name": "far_ne_occlusion",
+            "kind": "occluded",
+            "index": 5,
+            "n": 49,
+            "valid": 47,
+            "sectorOn": 0,
+            "pairedOn": 0,
+            "pairedWithin100": 0
+          }
+        ]
+      },
+      "1000": {
+        "coverage": 0.3567351562254177,
+        "threshold": -0.000518723507770609,
+        "result": [
+          {
+            "name": "greenland_to_atlantic_occlusion",
+            "kind": "occluded",
+            "index": 0,
+            "n": 58,
+            "valid": 30,
+            "sectorOn": 26,
+            "pairedOn": 26,
+            "pairedWithin100": 35
+          },
+          {
+            "name": "atlantic_warm",
+            "kind": "warm",
+            "index": 1,
+            "n": 61,
+            "valid": 15,
+            "sectorOn": 0,
+            "pairedOn": 0,
+            "pairedWithin100": 0
+          },
+          {
+            "name": "atlantic_cold",
+            "kind": "cold",
+            "index": 2,
+            "n": 98,
+            "valid": 54,
+            "sectorOn": 6,
+            "pairedOn": 6,
+            "pairedWithin100": 28
+          },
+          {
+            "name": "norway_occlusion",
+            "kind": "occluded",
+            "index": 3,
+            "n": 46,
+            "valid": 0,
+            "sectorOn": 0,
+            "pairedOn": 0,
+            "pairedWithin100": 0
+          },
+          {
+            "name": "norway_occlusion",
+            "kind": "occluded",
+            "index": 4,
+            "n": 125,
+            "valid": 0,
+            "sectorOn": 0,
+            "pairedOn": 0,
+            "pairedWithin100": 0
+          },
+          {
+            "name": "far_ne_occlusion",
+            "kind": "occluded",
+            "index": 5,
+            "n": 49,
+            "valid": 10,
+            "sectorOn": 0,
+            "pairedOn": 0,
+            "pairedWithin100": 1
+          }
+        ]
+      }
+    }
+  }
+}

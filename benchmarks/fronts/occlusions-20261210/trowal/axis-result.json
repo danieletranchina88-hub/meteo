@@ -1,0 +1,171 @@
+{
+  "0": {
+    "candidateCount": 10,
+    "lows": 13,
+    "cutoff": 0.000631798237163787,
+    "metrics": {
+      "predictionCount": 10,
+      "labelCount": 8,
+      "truePositives": 0,
+      "falsePositives": 10,
+      "falseNegatives": 8,
+      "frontCountError": 2,
+      "typedMatches": 0,
+      "correctTypes": 0,
+      "matches": [],
+      "predictionOutcomes": [
+        {
+          "matched": false,
+          "score": null
+        },
+        {
+          "matched": false,
+          "score": null
+        },
+        {
+          "matched": false,
+          "score": null
+        },
+        {
+          "matched": false,
+          "score": null
+        },
+        {
+          "matched": false,
+          "score": null
+        },
+        {
+          "matched": false,
+          "score": null
+        },
+        {
+          "matched": false,
+          "score": null
+        },
+        {
+          "matched": false,
+          "score": null
+        },
+        {
+          "matched": false,
+          "score": null
+        },
+        {
+          "matched": false,
+          "score": null
+        }
+      ]
+    },
+    "bestByReference": [
+      {
+        "type": "occluded",
+        "max": 0.36
+      },
+      {
+        "type": "warm",
+        "max": 0.2647
+      },
+      {
+        "type": "cold",
+        "max": 0.4545
+      },
+      {
+        "type": "warm",
+        "max": 0.0
+      },
+      {
+        "type": "occluded",
+        "max": 0.0
+      },
+      {
+        "type": "occluded",
+        "max": 0.1518
+      },
+      {
+        "type": "cold",
+        "max": 0.0
+      },
+      {
+        "type": "occluded",
+        "max": 0.0
+      }
+    ]
+  },
+  "6": {
+    "candidateCount": 6,
+    "lows": 18,
+    "cutoff": 0.0006070695873052405,
+    "metrics": {
+      "predictionCount": 6,
+      "labelCount": 6,
+      "truePositives": 1,
+      "falsePositives": 5,
+      "falseNegatives": 5,
+      "frontCountError": 0,
+      "typedMatches": 1,
+      "correctTypes": 1,
+      "matches": [
+        {
+          "predictionIndex": 3,
+          "labelIndex": 0,
+          "overlap": 0.614,
+          "predictedType": "occluded",
+          "labelledType": "occluded",
+          "typeCorrect": true
+        }
+      ],
+      "predictionOutcomes": [
+        {
+          "matched": false,
+          "score": null
+        },
+        {
+          "matched": false,
+          "score": null
+        },
+        {
+          "matched": false,
+          "score": null
+        },
+        {
+          "matched": true,
+          "score": null
+        },
+        {
+          "matched": false,
+          "score": null
+        },
+        {
+          "matched": false,
+          "score": null
+        }
+      ]
+    },
+    "bestByReference": [
+      {
+        "type": "occluded",
+        "max": 0.614
+      },
+      {
+        "type": "warm",
+        "max": 0.2759
+      },
+      {
+        "type": "cold",
+        "max": 0.1122
+      },
+      {
+        "type": "occluded",
+        "max": 0.0
+      },
+      {
+        "type": "occluded",
+        "max": 0.2033
+      },
+      {
+        "type": "occluded",
+        "max": 0.0
+      }
+    ]
+  }
+}

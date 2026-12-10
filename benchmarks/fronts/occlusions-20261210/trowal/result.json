@@ -1,0 +1,196 @@
+{
+  "2026120818": {
+    "occSectorCells": 2618,
+    "pairedCells": 634,
+    "lows": 35,
+    "reference": [
+      {
+        "name": "north_cold",
+        "kind": "cold",
+        "index": 0,
+        "n": 56,
+        "valid": 56,
+        "sectorOn": 5,
+        "pairedOn": 2,
+        "pairedWithin100": 7
+      },
+      {
+        "name": "north_sea_occlusion",
+        "kind": "occluded",
+        "index": 1,
+        "n": 53,
+        "valid": 53,
+        "sectorOn": 0,
+        "pairedOn": 0,
+        "pairedWithin100": 0
+      },
+      {
+        "name": "north_sea_warm",
+        "kind": "warm",
+        "index": 2,
+        "n": 60,
+        "valid": 60,
+        "sectorOn": 9,
+        "pairedOn": 0,
+        "pairedWithin100": 0
+      },
+      {
+        "name": "atlantic_warm",
+        "kind": "warm",
+        "index": 3,
+        "n": 47,
+        "valid": 45,
+        "sectorOn": 0,
+        "pairedOn": 0,
+        "pairedWithin100": 0
+      },
+      {
+        "name": "atlantic_cold",
+        "kind": "cold",
+        "index": 4,
+        "n": 38,
+        "valid": 38,
+        "sectorOn": 0,
+        "pairedOn": 0,
+        "pairedWithin100": 0
+      },
+      {
+        "name": "baltic_warm",
+        "kind": "warm",
+        "index": 5,
+        "n": 55,
+        "valid": 55,
+        "sectorOn": 0,
+        "pairedOn": 0,
+        "pairedWithin100": 0
+      },
+      {
+        "name": "baltic_cold",
+        "kind": "cold",
+        "index": 6,
+        "n": 72,
+        "valid": 72,
+        "sectorOn": 0,
+        "pairedOn": 0,
+        "pairedWithin100": 1
+      },
+      {
+        "name": "east_south_occlusion",
+        "kind": "occluded",
+        "index": 7,
+        "n": 47,
+        "valid": 47,
+        "sectorOn": 0,
+        "pairedOn": 0,
+        "pairedWithin100": 0
+      },
+      {
+        "name": "east_north_occlusion",
+        "kind": "occluded",
+        "index": 8,
+        "n": 81,
+        "valid": 81,
+        "sectorOn": 0,
+        "pairedOn": 0,
+        "pairedWithin100": 24
+      }
+    ]
+  },
+  "2026120900": {
+    "occSectorCells": 2958,
+    "pairedCells": 749,
+    "lows": 37,
+    "reference": [
+      {
+        "name": "north_cold",
+        "kind": "cold",
+        "index": 0,
+        "n": 56,
+        "valid": 56,
+        "sectorOn": 7,
+        "pairedOn": 3,
+        "pairedWithin100": 6
+      },
+      {
+        "name": "north_sea_occlusion",
+        "kind": "occluded",
+        "index": 1,
+        "n": 53,
+        "valid": 53,
+        "sectorOn": 0,
+        "pairedOn": 0,
+        "pairedWithin100": 0
+      },
+      {
+        "name": "north_sea_warm",
+        "kind": "warm",
+        "index": 2,
+        "n": 60,
+        "valid": 60,
+        "sectorOn": 14,
+        "pairedOn": 0,
+        "pairedWithin100": 8
+      },
+      {
+        "name": "atlantic_warm",
+        "kind": "warm",
+        "index": 3,
+        "n": 47,
+        "valid": 42,
+        "sectorOn": 0,
+        "pairedOn": 0,
+        "pairedWithin100": 0
+      },
+      {
+        "name": "atlantic_cold",
+        "kind": "cold",
+        "index": 4,
+        "n": 38,
+        "valid": 38,
+        "sectorOn": 0,
+        "pairedOn": 0,
+        "pairedWithin100": 0
+      },
+      {
+        "name": "baltic_warm",
+        "kind": "warm",
+        "index": 5,
+        "n": 55,
+        "valid": 55,
+        "sectorOn": 0,
+        "pairedOn": 0,
+        "pairedWithin100": 0
+      },
+      {
+        "name": "baltic_cold",
+        "kind": "cold",
+        "index": 6,
+        "n": 72,
+        "valid": 72,
+        "sectorOn": 0,
+        "pairedOn": 0,
+        "pairedWithin100": 6
+      },
+      {
+        "name": "east_south_occlusion",
+        "kind": "occluded",
+        "index": 7,
+        "n": 47,
+        "valid": 47,
+        "sectorOn": 0,
+        "pairedOn": 0,
+        "pairedWithin100": 0
+      },
+      {
+        "name": "east_north_occlusion",
+        "kind": "occluded",
+        "index": 8,
+        "n": 81,
+        "valid": 81,
+        "sectorOn": 0,
+        "pairedOn": 0,
+        "pairedWithin100": 23
+      }
+    ]
+  }
+}
