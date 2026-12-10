@@ -1,0 +1,192 @@
+{
+  "0": {
+    "raw": {
+      "predictionCount": 10,
+      "labelCount": 8,
+      "truePositives": 0,
+      "falsePositives": 10,
+      "falseNegatives": 8,
+      "frontCountError": 2,
+      "typedMatches": 0,
+      "correctTypes": 0,
+      "matches": [],
+      "predictionOutcomes": [
+        {
+          "matched": false,
+          "score": null
+        },
+        {
+          "matched": false,
+          "score": null
+        },
+        {
+          "matched": false,
+          "score": null
+        },
+        {
+          "matched": false,
+          "score": null
+        },
+        {
+          "matched": false,
+          "score": null
+        },
+        {
+          "matched": false,
+          "score": null
+        },
+        {
+          "matched": false,
+          "score": null
+        },
+        {
+          "matched": false,
+          "score": null
+        },
+        {
+          "matched": false,
+          "score": null
+        },
+        {
+          "matched": false,
+          "score": null
+        }
+      ]
+    },
+    "persistent": {
+      "predictionCount": 7,
+      "labelCount": 8,
+      "truePositives": 0,
+      "falsePositives": 7,
+      "falseNegatives": 8,
+      "frontCountError": -1,
+      "typedMatches": 0,
+      "correctTypes": 0,
+      "matches": [],
+      "predictionOutcomes": [
+        {
+          "matched": false,
+          "score": null
+        },
+        {
+          "matched": false,
+          "score": null
+        },
+        {
+          "matched": false,
+          "score": null
+        },
+        {
+          "matched": false,
+          "score": null
+        },
+        {
+          "matched": false,
+          "score": null
+        },
+        {
+          "matched": false,
+          "score": null
+        },
+        {
+          "matched": false,
+          "score": null
+        }
+      ]
+    }
+  },
+  "6": {
+    "raw": {
+      "predictionCount": 6,
+      "labelCount": 6,
+      "truePositives": 1,
+      "falsePositives": 5,
+      "falseNegatives": 5,
+      "frontCountError": 0,
+      "typedMatches": 1,
+      "correctTypes": 1,
+      "matches": [
+        {
+          "predictionIndex": 3,
+          "labelIndex": 0,
+          "overlap": 0.614,
+          "predictedType": "occluded",
+          "labelledType": "occluded",
+          "typeCorrect": true
+        }
+      ],
+      "predictionOutcomes": [
+        {
+          "matched": false,
+          "score": null
+        },
+        {
+          "matched": false,
+          "score": null
+        },
+        {
+          "matched": false,
+          "score": null
+        },
+        {
+          "matched": true,
+          "score": null
+        },
+        {
+          "matched": false,
+          "score": null
+        },
+        {
+          "matched": false,
+          "score": null
+        }
+      ]
+    },
+    "persistent": {
+      "predictionCount": 6,
+      "labelCount": 6,
+      "truePositives": 1,
+      "falsePositives": 5,
+      "falseNegatives": 5,
+      "frontCountError": 0,
+      "typedMatches": 1,
+      "correctTypes": 1,
+      "matches": [
+        {
+          "predictionIndex": 3,
+          "labelIndex": 0,
+          "overlap": 0.614,
+          "predictedType": "occluded",
+          "labelledType": "occluded",
+          "typeCorrect": true
+        }
+      ],
+      "predictionOutcomes": [
+        {
+          "matched": false,
+          "score": null
+        },
+        {
+          "matched": false,
+          "score": null
+        },
+        {
+          "matched": false,
+          "score": null
+        },
+        {
+          "matched": true,
+          "score": null
+        },
+        {
+          "matched": false,
+          "score": null
+        },
+        {
+          "matched": false,
+          "score": null
+        }
+      ]
+    }
+  }
+}
