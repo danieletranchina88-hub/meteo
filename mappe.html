@@ -15141,13 +15141,15 @@
       // them on opposite sides -- exactly as they are drawn by hand.
       function drawFrontStyled(points, frontType, alpha, scale, probable = false) {
         if (points.length < 2) return;
-        const s = scale || frontDrawScale();
+        const s = Number.isFinite(scale) && scale > 0 ? scale : frontDrawScale();
         const alternating = frontType === "occluded" || frontType === "stationary";
-        const length = points.slice(1).reduce(function (sum, point, index) {
-          const d = Math.hypot(point.x - points[index].x, point.y - points[index].y);
-          return sum + (Number.isFinite(d) && d >= 1 ? d : 0);
-        }, 0);
-        if (!length) return;
+        let length = 0;
+        if (alternating) {
+          for (let i = 1; i < points.length; i += 1) {
+            const d = Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
+            if (Number.isFinite(d) && d >= 1) length += d;
+          }
+        }
         const normalSpacing = (isMobile() ? 28 : 31) * s;
         // I tratti corti conservano la coppia, non diventano false linee
         // fredde. Sotto 12 px equivalenti resta il solo tracciato.

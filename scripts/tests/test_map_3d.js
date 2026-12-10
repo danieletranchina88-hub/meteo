@@ -855,40 +855,6 @@ assert.match(html, /name: "Suolo · rapporto di Bowen"/,
 // sinistra, quindi nel sistema locale del simbolo -y e' il lato caldo e +y
 // il freddo. Da li' discende tutto il resto, e un'inversione accidentale
 // scambierebbe un fronte freddo con uno caldo senza rompere nulla.
-const triangle = html.match(/function drawFrontTriangle\([\s\S]*?\n {6}\}/);
-assert.ok(triangle, "simbolo del fronte freddo assente");
-assert.match(triangle[0], /lineTo\(0, -10\.5 \* s\)/,
-  "il triangolo non punta piu' verso il lato caldo (-y)");
-const warmArc = html.match(/function drawFrontSemicircle\([\s\S]*?\n {6}\}/);
-assert.ok(warmArc, "simbolo del fronte caldo assente");
-assert.match(warmArc[0], /arc\(0, 0, 7 \* s, 0, Math\.PI, false\)/,
-  "il semicerchio caldo non sporge piu' verso il lato freddo (+y)");
-const occludedArc = html.match(/function drawOccludedSemicircle\([\s\S]*?\n {6}\}/);
-assert.ok(occludedArc, "simbolo del fronte occluso assente");
-assert.match(occludedArc[0], /arc\(0, 0, 7 \* s, Math\.PI, 2 \* Math\.PI, false\)/,
-  "sul fronte occluso i due simboli devono stare dalla stessa parte");
-const styled = html.match(/function drawFrontStyled\([\s\S]*?\n {6}\}\n/);
-assert.ok(styled, "disegno del fronte assente");
-// Stazionario: triangolo e semicerchio su lati OPPOSTI, quindi deve usare
-// il semicerchio caldo e non quello dell'occluso.
-assert.match(styled[0], /frontType === "stationary" && index % 2 === 0[\s\S]{0,220}?drawFrontSemicircle/,
-  "il fronte stazionario non alterna i due simboli su lati opposti");
-// Il colore arriva da frontInk, perche' sulla carta gli inchiostri sono altri:
-// qui conta che il fronte occluso usi il semicerchio dallo stesso lato, non
-// con quale tinta lo disegni.
-assert.match(styled[0], /drawOccludedSemicircle\(x, y, angle, frontInk\("occluded"\)/,
-  "il fronte occluso non usa il semicerchio dallo stesso lato del triangolo");
-
-// La scala cartografica lega dimensione dei simboli, spessore della linea e
-// passo fra i simboli: se crescessero separatamente i simboli si
-// sovrapporrebbero in una fascia continua.
-assert.match(html, /function frontDrawScale\(\)/,
-  "manca la scala cartografica dei fronti");
-assert.match(styled[0], /const spacing = \(isMobile\(\) \? 48 : 54\) \* s;/,
-  "il passo fra i simboli non segue la loro dimensione");
-assert.match(styled[0], /strokeFrontLine\(points, frontType, alpha, s, probable\)/,
-  "lo spessore della linea non segue la scala");
-
 // --- Il disegno dei fronti deve terminare, a ogni zoom -----------------------
 // Le altre verifiche di questo file leggono il sorgente; questa lo ESEGUE,
 // perche' il difetto che ha bloccato i telefoni era invisibile a una regex.
@@ -898,8 +864,7 @@ assert.match(styled[0], /strokeFrontLine\(points, frontType, alpha, s, probable\
 // valeva 3,6e-15 -- troppo piccolo per cambiare un numero di grandezza 65. Il
 // ciclo avanzava di nulla, per sempre.
 function frontDrawingApi(viewportWidth, viewportHeight, zoom, budget) {
-  const names = ["walkFront", "drawFrontTriangle", "drawFrontSemicircle",
-                 "drawOccludedSemicircle", "strokeFrontLine", "frontSlice",
+  const names = ["walkFront", "drawFrontPip", "strokeFrontLine", "frontSlice",
                  "frontDrawScale", "drawFrontStyled", "frontInk",
                  "frontHaloColour", "isMobile"];
   // Le tavolozze sono dati, non funzioni, ma il disegno non gira senza: le
@@ -918,7 +883,7 @@ function frontDrawingApi(viewportWidth, viewportHeight, zoom, budget) {
     return found[0];
   }).join("\n");
 
-  const calls = { stroke: 0, fill: 0, arcs: [], dashes: [] };
+  const calls = { stroke: 0, fill: 0, arcs: [], dashes: [], scales: [], vertices: [], translations: [], lineWidths: [] };
   const ctx = new Proxy({}, {
     get(_target, property) {
       if (property === "stroke" || property === "fill") {
@@ -933,15 +898,20 @@ function frontDrawingApi(viewportWidth, viewportHeight, zoom, budget) {
       }
       if (property === "setLineDash") return (dash) => calls.dashes.push(dash);
       if (property === "arc") return (...args) => calls.arcs.push(args);
+      if (property === "scale") return (...args) => calls.scales.push(args);
+      if (property === "translate") return (...args) => calls.translations.push(args);
+      if (property === "lineTo") return (...args) => calls.vertices.push(args);
       if (property === "save" || property === "restore"
-          || property === "beginPath" || property === "moveTo" || property === "lineTo"
-          || property === "translate" || property === "rotate"
+          || property === "beginPath" || property === "moveTo" || property === "rotate"
           || property === "closePath") {
         return function () {};
       }
       return undefined;
     },
-    set() { return true; },
+    set(_target, property, value) {
+      if (property === "lineWidth") calls.lineWidths.push(value);
+      return true;
+    },
   });
 
   const factory = new Function(
@@ -957,6 +927,29 @@ function frontDrawingApi(viewportWidth, viewportHeight, zoom, budget) {
   );
   return { api, calls };
 }
+
+const symbolLine = [{ x: 65, y: 180 }, { x: 105, y: 180 }];
+for (const [frontType, sides] of [
+  ["cold", [1]], ["warm", [-1]], ["occluded", [1, 1]], ["stationary", [1, -1]],
+]) {
+  const { api, calls } = frontDrawingApi(390, 844, 4, 5000);
+  api.drawFrontStyled(symbolLine, frontType, 1, 1);
+  // Il contesto applica questi fattori al simbolo aperto verso -y.
+  assert.deepEqual(calls.scales, sides.map(side => [1, side]), `lato di ${frontType}`);
+  assert.equal(calls.arcs.length, frontType === "cold" ? 0 : 1, `semicerchi di ${frontType}`);
+  assert.equal(calls.fill, sides.length, `pieno e non solo contorno: ${frontType}`);
+  if (frontType !== "warm") assert.ok(calls.vertices.some(([x, y]) => x === 0 && y < -5),
+    `triangolo di ${frontType} non punta verso -y`);
+  if (calls.arcs.length) assert.deepEqual(calls.arcs[0].slice(3), [Math.PI, Math.PI * 2, false]);
+}
+function proportions(scale) {
+  const { api, calls } = frontDrawingApi(390, 844, 4, 5000);
+  api.drawFrontStyled([{x: 20, y: 180}, {x: 350, y: 180}], "cold", 1, scale);
+  return [calls.translations[1][0] - calls.translations[0][0], calls.lineWidths[1]];
+}
+const smallFront = proportions(0.8), largeFront = proportions(1.2);
+for (let i = 0; i < smallFront.length; i += 1) assert.ok(
+  Math.abs(largeFront[i] / smallFront[i] - 1.5) < 1e-8, "passo e spessore devono seguire la scala");
 
 // Un fronte come quelli pubblicati: una dozzina di vertici su ~7 gradi.
 const frontLonLat = [];
