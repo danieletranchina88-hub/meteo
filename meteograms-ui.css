@@ -485,3 +485,59 @@ main {
   .hero-copy .sky-symbol { right: 6%; top: 27%; }
   .hero-copy #place-heading { max-width: 73%; }
 }
+
+/* Sicilia Meteo · Mediterraneo al crepuscolo. Chrome neutro, dati in primo piano. */
+body {
+  --studio-bg: #0a111d; --studio-chrome: #101b2c; --studio-card: #141f31;
+  --studio-line: #374965; --studio-accent: #9ce8e7; --studio-text: #f0f6ff;
+}
+html body { background: radial-gradient(ellipse at 38% 0%, #14263e, var(--studio-bg) 47rem); color: var(--studio-text); }
+body .topbar { background: var(--studio-chrome); border-color: var(--studio-line); backdrop-filter: none; }
+body .brand-mark { background: #193744; color: var(--studio-accent); border-color: #3a6470; border-radius: 12px; }
+body .topbar .eyebrow { color: #b0c2d6; }
+body .site-nav a { display: inline-flex; align-items: center; min-height: 44px; border-radius: 9px; color: #c8d6e8; }
+body .site-nav a:hover, body .site-nav a[aria-current] { background: #22354c; color: #f4f9ff; }
+body .site-nav a.map-link { color: #dcfcff; background: #214656; border: 1px solid #47707f; }
+body .site-nav a.map-link:hover { background: #2b5567; }
+body .hero-copy {
+  --horizon: #254759;
+  padding: clamp(22px, 3.2vw, 42px) !important;
+  border: 1px solid var(--studio-line); border-radius: 20px;
+  background: radial-gradient(ellipse at 88% 18%, #d2eaff22, transparent 56%), linear-gradient(118deg, #132235 18%, var(--horizon));
+}
+body .hero-copy[data-sky="clear"] { --horizon: #535339; }
+body .hero-copy[data-sky="night"] { --horizon: #323c68; }
+body .hero-copy[data-sky="rain"], body .hero-copy[data-sky="storm"] { --horizon: #2e4466; }
+body .hero-copy::before, body .hero-copy::after {
+  inset: auto -15% -40% 24%; height: 110%; clip-path: none; transform: rotate(-15deg);
+  border-radius: 50%; border: 1px solid #e8f4ff24; background: none;
+  box-shadow: 0 0 0 16px #e8f4ff0b, 0 0 0 34px #e8f4ff0d, 0 0 0 58px #e8f4ff0b;
+}
+body .hero-copy::after { display: none; }
+body .hero-copy .hero-kicker { color: var(--studio-accent); font-size: 11px; }
+body .hero-copy h2 { font-size: clamp(34px, 4vw, 60px); letter-spacing: -.042em; line-height: 1.03; }
+body .sky-reading strong { font-weight: 680; letter-spacing: -.055em; }
+body .hero-copy .sky-symbol { color: #e8f6ff; }
+body .run-line span { background: #101b2ce6; color: #d3e2f4; border-color: #48617e; }
+body :is(.location-panel,.daily-panel,.hours-panel,.chart-card,.summary-card,.forecast-bulletin,.weather-strip-card,.table-card,.risk-card) {
+  border-color: var(--studio-line); border-radius: 15px; background: var(--studio-card);
+  box-shadow: 0 6px 20px #00000020;
+}
+body .location-panel :is(input, select) { min-height: 44px; }
+body .primary-button, body .primary-button:hover { background: var(--studio-accent); color: #10232c; box-shadow: none; }
+body .overview-head h2, body .section-head h2 { letter-spacing: -.035em; }
+body .chart-head p { color: #b1c2d6; }
+body .chart-badge { background: #22354d; color: #d8e6f4; }
+body .day-tile { background: #101b2b; border-color: #30455f; }
+body .day-tile[aria-pressed="true"], body .day-tile.active, body .day-tile:hover {
+  background: #1c3647; border-color: #619396;
+}
+body :is(a,button,summary,input,select):focus-visible { outline: 2px solid var(--studio-accent); outline-offset: 3px; }
+@media (max-width: 700px) {
+  body .topbar .site-nav { display: grid; width: 100%; gap: 4px; grid-template-columns: repeat(4,minmax(0,1fr)); }
+  body .site-nav a { font-size: clamp(10px,2.9vw,13px); padding: 4px; text-align: center; justify-content: center; white-space: nowrap; }
+  body .hero-copy { padding: 20px !important; }
+  body .hero-copy .sky-symbol { right: 7%; top: 24%; }
+  body .hero-copy .sky-symbol svg { width: clamp(46px,16vw,68px); }
+  body .sky-reading { padding-right: 60px; }
+}

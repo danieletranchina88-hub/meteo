@@ -795,6 +795,10 @@
         pointer-events: auto;
       }
 
+      body.map-console #legend-card .legend-phase .legend-snow::before {
+        width: 23px;
+      }
+
       .layer-swatch {
         width: 8px;
         height: 33px;
@@ -2255,7 +2259,7 @@
       #meteorological-agents button { min-height: 44px; padding: 8px 14px; cursor: pointer; }
       .agent-presence-button { cursor: pointer; border: 0; background: transparent; color: inherit; padding: 4px 0; min-height: 32px; font: inherit; font-weight: 700; text-decoration: underline; }
     </style>
-    <link rel="stylesheet" href="modern-ui.css?v=map-console-1" />
+    <link rel="stylesheet" href="modern-ui.css?v=mediterraneo-1" />
 
   </head>
   <body class="ingresso map-console">
@@ -2476,25 +2480,25 @@
               <button class="layer-card map-only" type="button" data-layer="none" aria-pressed="false">
                 <span class="layer-swatch"></span><span><b>Solo carta</b><small>nessun campo o analisi sovrapposta</small></span>
               </button>
-              <button class="layer-card active" type="button" data-layer="temp" style="--swatch: linear-gradient(90deg,#7f54e6,#53d3ff,#00a379,#8cd630,#ffca2b,#ff8126,#e32442,#91168d)">
+              <button class="layer-card active" type="button" data-layer="temp" style="--swatch: linear-gradient(90deg,#3965d7,#96e3ff,#05776c,#00ad6e,#97d62c,#ffde46,#ff8d25,#bb1f60,#671a7d)">
                 <span class="layer-swatch"></span><span><b>Temperatura</b><small>a 2 metri</small></span>
               </button>
               <button class="layer-card" type="button" data-layer="feels" style="--swatch: linear-gradient(90deg,#7f54e6,#53d3ff,#00a379,#a1d72a,#ffc928,#ff7c27,#e12443)">
                 <span class="layer-swatch"></span><span><b>Percepita</b><small>caldo · freddo · comfort</small></span>
               </button>
-              <button class="layer-card" type="button" data-layer="wind" style="--swatch: linear-gradient(90deg,#252b49,#2e74ae,#16c7d0,#4ddd6f,#f5da4c,#ff743f,#c62475,#4f1473)">
+              <button class="layer-card" type="button" data-layer="wind" style="--swatch: linear-gradient(90deg,#202a46,#3676ae,#23c0d1,#5fdc82,#ffe35d,#f9792b,#be2263,#52186f)">
                 <span class="layer-swatch"></span><span><b>Vento</b><small>a 10 metri</small></span>
               </button>
-              <button class="layer-card" type="button" data-layer="gust" style="--swatch: linear-gradient(90deg,#252b49,#2e74ae,#16c7d0,#4ddd6f,#f5da4c,#ff743f,#c62475,#4f1473)">
+              <button class="layer-card" type="button" data-layer="gust" style="--swatch: linear-gradient(90deg,#202a46,#3676ae,#23c0d1,#5fdc82,#ffe35d,#f9792b,#be2263,#52186f)">
                 <span class="layer-swatch"></span><span><b>Raffiche</b><small>a 10 metri · scala Beaufort</small></span>
               </button>
-              <button class="layer-card" type="button" data-layer="rain" style="--swatch: linear-gradient(90deg,#4995c8,#30a3df,#24cbbc,#54db86,#fbd04b,#ff8447,#ed496f,#8f1c62)">
+              <button class="layer-card" type="button" data-layer="rain" style="--swatch: linear-gradient(90deg,#158d91,#1db5ac,#2bd9a9,#67e678,#92e44c,#ffdc44,#ff9131,#e73c36,#7f1024)">
                 <span class="layer-swatch"></span><span><b>Precipitazioni</b><small>accumulo del passo</small></span>
               </button>
-              <button class="layer-card" type="button" data-layer="cloud" style="--swatch: linear-gradient(90deg,#33494b,#91a1b6,#dce5ed,#f9fafc)">
+              <button class="layer-card" type="button" data-layer="cloud" style="--swatch: linear-gradient(90deg,#6a7484,#949eae,#c0c9d5,#e1e8f1,#f9fbfe)">
                 <span class="layer-swatch"></span><span><b>Nuvolosità</b><small>copertura totale</small></span>
               </button>
-              <button class="layer-card" type="button" data-layer="rh" style="--swatch: linear-gradient(90deg,#7e3c25,#c6793f,#f9ca73,#a8d8b3,#34afbe,#2456b8)">
+              <button class="layer-card" type="button" data-layer="rh" style="--swatch: linear-gradient(90deg,#fcefd1,#e0caa0,#acb3af,#6c97b1,#3670a1,#24427f)">
                 <span class="layer-swatch"></span><span><b>Umidità</b><small>relativa</small></span>
               </button>
               <button class="layer-card" type="button" data-layer="wetbulb" style="--swatch: linear-gradient(90deg,#7f54e6,#53d3ff,#00a379,#a1d72a,#ffc928,#ff7c27,#e12443)">
@@ -2806,7 +2810,7 @@
       <div id="legend-ticks"></div>
       <div id="legend-vista" hidden></div>
       <span class="legend-phase">
-        <span class="legend-snow" title="Neve prevista, in millimetri d’acqua equivalente">Neve</span>
+        <span class="legend-snow" title="Neve: stessi intervalli della pioggia, in millimetri di equivalente in acqua">Neve</span>
         <span class="legend-rain-cloud" title="Copertura nuvolosa prevista, non precipitazione">Nubi</span>
       </span>
       <p id="legend-note">Fasce discrete per distinguere con precisione le isoterme.</p>
@@ -3048,26 +3052,29 @@
       // (manuale, fig. 46), con tinte più sature, confrontate con le carte Windy e Meteociel.
       // Fasce da 5 °C nel tratto principale, con lo zero come confine esatto.
       // Stacco netto fra turchese, verde, lime, oro e arancio; scala fissa tra run e modelli.
+      // Le fasce seguono una convenzione di lettura, non una tavolozza ufficiale universale.
+      // Crameri et al. (2020), doi:10.1038/s41467-020-19160-7: distinzione
+      // fra scale di intensità, classi e campi con uno zero fisicamente significativo.
       const AIR_TEMP_STOPS = [
-        { v: -75, c: [61, 23, 108] },
-        { v: -60, c: [109, 36, 168] },
-        { v: -45, c: [154, 44, 199] },
-        { v: -30, c: [185, 82, 229] },
-        { v: -25, c: [127, 84, 230] },
-        { v: -20, c: [69, 102, 227] },
-        { v: -15, c: [36, 138, 238] },
-        { v: -10, c: [26, 176, 244] },
-        { v: -5, c: [83, 211, 255] },
-        { v: 0, c: [0, 128, 124] },
-        { v: 5, c: [12, 181, 101] },
-        { v: 10, c: [140, 214, 48] },
-        { v: 15, c: [255, 202, 43] },
-        { v: 20, c: [255, 129, 38] },
-        { v: 25, c: [249, 77, 46] },
-        { v: 30, c: [227, 36, 66] },
-        { v: 35, c: [189, 23, 110] },
-        { v: 40, c: [145, 22, 141] },
-        { v: 45, c: [89, 15, 111] }
+        { v: -75, c: [57, 22, 93] },
+        { v: -60, c: [94, 34, 144] },
+        { v: -45, c: [132, 50, 189] },
+        { v: -30, c: [157, 79, 230] },
+        { v: -25, c: [109, 87, 229] },
+        { v: -20, c: [57, 101, 215] },
+        { v: -15, c: [34, 145, 234] },
+        { v: -10, c: [60, 186, 244] },
+        { v: -5, c: [150, 227, 255] },
+        { v: 0, c: [5, 119, 108] },
+        { v: 5, c: [0, 173, 110] },
+        { v: 10, c: [151, 214, 44] },
+        { v: 15, c: [255, 222, 70] },
+        { v: 20, c: [255, 141, 37] },
+        { v: 25, c: [234, 65, 58] },
+        { v: 30, c: [187, 31, 96] },
+        { v: 35, c: [153, 25, 142] },
+        { v: 40, c: [103, 26, 125] },
+        { v: 45, c: [67, 18, 98] }
       ].map(function (stop) {
         return { ...stop, a: 1 };
       });
@@ -3090,20 +3097,20 @@
       // rosso e viola: le soglie che fanno danni -- 50, 75, 103 km/h -- cadono
       // tutte nella meta' calda della scala e si riconoscono senza legenda.
       const WIND_SPEED_STOPS = [
-        { v: 0, c: [37, 43, 73] },
-        { v: 1, c: [53, 71, 109] },
-        { v: 6, c: [46, 116, 174] },
-        { v: 12, c: [35, 155, 203] },
-        { v: 20, c: [22, 199, 208] },
-        { v: 29, c: [43, 212, 155] },
-        { v: 39, c: [77, 221, 111] },
-        { v: 50, c: [245, 218, 76] },
-        { v: 62, c: [253, 170, 57] },
-        { v: 75, c: [255, 116, 63] },
-        { v: 89, c: [244, 63, 82] },
-        { v: 103, c: [198, 36, 117] },
-        { v: 118, c: [142, 32, 158] },
-        { v: 140, c: [79, 20, 115] }
+        { v: 0, c: [32, 42, 70] },
+        { v: 1, c: [48, 71, 111] },
+        { v: 6, c: [54, 118, 174] },
+        { v: 12, c: [43, 159, 209] },
+        { v: 20, c: [35, 192, 209] },
+        { v: 29, c: [41, 205, 172] },
+        { v: 39, c: [95, 220, 130] },
+        { v: 50, c: [255, 227, 93] },
+        { v: 62, c: [255, 179, 56] },
+        { v: 75, c: [249, 121, 43] },
+        { v: 89, c: [235, 66, 61] },
+        { v: 103, c: [190, 34, 99] },
+        { v: 118, c: [139, 31, 131] },
+        { v: 140, c: [82, 24, 111] }
       ];
 
       // La legenda dedica più spazio al vento debole, senza spostare
@@ -3165,19 +3172,19 @@
         { v: 4500, c: [122, 72, 130] }
       ];
 
-      // Il fondo resta leggibile a pioggia debole. Il salto ciano/verde/oro
-      // distingue l'intensità; la neve conserva una scala lilla separata.
+      // Pioggia da turchese e verde a giallo, arancio e bordeaux (mai viola).
+      // La neve usa una scala violetto separata; sul fondo resta il velo neutro.
       const RAIN_STOPS = [
         { v: 0, c: [0, 0, 0], a: 0 },
-        { v: 0.1, c: [73, 149, 200], a: 0.71 },
-        { v: 0.5, c: [48, 163, 223], a: 0.84 },
-        { v: 1, c: [43, 192, 230], a: 0.91 },
-        { v: 2, c: [36, 203, 188], a: 0.95 },
-        { v: 4, c: [84, 219, 134], a: 0.98 },
-        { v: 10, c: [251, 208, 75], a: 1 },
-        { v: 20, c: [255, 132, 71], a: 1 },
-        { v: 40, c: [237, 73, 111], a: 1 },
-        { v: 80, c: [143, 28, 98], a: 1 }
+        { v: 0.1, c: [21, 141, 145], a: 0.79 },
+        { v: 0.5, c: [29, 181, 172], a: 0.84 },
+        { v: 1, c: [43, 217, 169], a: 0.91 },
+        { v: 2, c: [103, 230, 120], a: 0.95 },
+        { v: 4, c: [146, 228, 76], a: 0.98 },
+        { v: 10, c: [255, 220, 68], a: 1 },
+        { v: 20, c: [255, 145, 49], a: 1 },
+        { v: 40, c: [231, 60, 54], a: 1 },
+        { v: 80, c: [127, 16, 36], a: 1 }
       ];
       // Lo spazio rappresenta le fasce, non altera le soglie né i valori.
       // Lasciamo un campione visibile anche per l'ultima classe, ≥80 mm.
@@ -3189,15 +3196,15 @@
       // riservato al velo di nubi, che non misura la precipitazione.
       const SNOW_STOPS = [
         { v: 0, c: [0, 0, 0], a: 0 },
-        { v: 0.1, c: [174, 124, 255], a: 0.84 },
-        { v: 0.5, c: [173, 106, 255], a: 0.91 },
-        { v: 1, c: [163, 86, 255], a: 0.95 },
-        { v: 2, c: [150, 68, 249], a: 0.97 },
-        { v: 4, c: [137, 54, 234], a: 0.99 },
-        { v: 10, c: [121, 43, 217], a: 1 },
-        { v: 20, c: [104, 35, 198], a: 1 },
-        { v: 40, c: [91, 27, 180], a: 1 },
-        { v: 80, c: [78, 20, 162], a: 1 }
+        { v: 0.1, c: [185, 136, 253], a: 0.84 },
+        { v: 0.5, c: [176, 117, 252], a: 0.91 },
+        { v: 1, c: [164, 96, 245], a: 0.95 },
+        { v: 2, c: [151, 75, 237], a: 0.97 },
+        { v: 4, c: [135, 57, 223], a: 0.99 },
+        { v: 10, c: [118, 44, 203], a: 1 },
+        { v: 20, c: [101, 34, 181], a: 1 },
+        { v: 40, c: [84, 24, 158], a: 1 },
+        { v: 80, c: [69, 17, 137], a: 1 }
       ];
       // Il confine fra pioggia e neve: bulbo umido al suolo. Sotto 0,5 °C la
       // precipitazione e' neve, sopra 1,5 °C pioggia, in mezzo si mescola.
@@ -3209,33 +3216,33 @@
       // Il sereno lascia vedere la carta; la copertura cresce verso il bianco
       // senza inversioni di luminosità e senza trasformare il mare in azzurro pieno.
       const CLOUD_ANCHORS = [
-        { v: 0, c: [82, 102, 124], a: 0 },
-        { v: 10, c: [106, 128, 149], a: 0.24 },
-        { v: 30, c: [145, 161, 182], a: 0.53 },
-        { v: 50, c: [186, 197, 213], a: 0.72 },
-        { v: 70, c: [220, 229, 237], a: 0.87 },
-        { v: 90, c: [249, 250, 252], a: 0.98 },
-        { v: 100, c: [249, 250, 252], a: 0.98 }
+        { v: 0, c: [89, 97, 111], a: 0 },
+        { v: 10, c: [106, 116, 132], a: 0.24 },
+        { v: 30, c: [148, 158, 174], a: 0.53 },
+        { v: 50, c: [192, 201, 213], a: 0.72 },
+        { v: 70, c: [225, 232, 241], a: 0.87 },
+        { v: 90, c: [249, 251, 254], a: 0.98 },
+        { v: 100, c: [249, 251, 254], a: 0.98 }
       ];
       const CLOUD_STOPS = buildDiscreteBands(CLOUD_ANCHORS, 0, 100, 10);
       // Sulla carta della pioggia le nubi sono solo contesto. Un velo
       // acromatico, con trasparenza crescente verso il sereno, non occupa
       // nessuna fascia della scala pluviometrica.
       const RAIN_CLOUD_STOPS = [
-        { v: 0, c: [211, 211, 211], a: 0 },
-        { v: 10, c: [211, 211, 211], a: 0 },
-        { v: 35, c: [211, 211, 211], a: 0.13 },
-        { v: 65, c: [211, 211, 211], a: 0.25 },
-        { v: 100, c: [211, 211, 211], a: 0.42 }
+        { v: 0, c: [218, 218, 218], a: 0 },
+        { v: 10, c: [218, 218, 218], a: 0 },
+        { v: 35, c: [218, 218, 218], a: 0.13 },
+        { v: 65, c: [218, 218, 218], a: 0.25 },
+        { v: 100, c: [218, 218, 218], a: 0.42 }
       ];
 
       const RH_ANCHORS = [
-        { v: 0, c: [126, 60, 37] },
-        { v: 20, c: [198, 121, 63] },
-        { v: 40, c: [249, 202, 115] },
-        { v: 60, c: [168, 216, 179] },
-        { v: 80, c: [52, 175, 190] },
-        { v: 100, c: [36, 86, 184] }
+        { v: 0, c: [252, 239, 209] },
+        { v: 20, c: [224, 202, 160] },
+        { v: 40, c: [172, 179, 175] },
+        { v: 60, c: [108, 151, 177] },
+        { v: 80, c: [54, 112, 161] },
+        { v: 100, c: [36, 66, 127] }
       ];
       const RH_STOPS = buildDiscreteBands(RH_ANCHORS, 0, 100, 5, 1);
 
@@ -3516,7 +3523,7 @@
           decimals: 1,
           ticks: [-75, -30, -10, 0, 10, 20, 30, 40, 45],
           legendAxis: AIR_TEMP_LEGEND_AXIS,
-          note: "Fasce da 5 °C tra −30 e +45 °C, con il gelo separato a 0 °C. Per più dettaglio, attiva le isoterme a 2 °C.",
+          note: "Fasce fisse di 5 °C fra −30 e +45 °C; contorno del gelo a 0 °C. Sovrapponi le isoterme a 2 °C per leggere gradienti interni alle fasce.",
           opacity: 0.95,
           terrainOpacity: 0.3
         },
@@ -3537,7 +3544,7 @@
           stops: WIND_SPEED_STOPS,
           discrete: true,
           decimals: 0,
-          ticks: [0, 6, 12, 20, 29, 39, 50, 62, 75, 89, 103],
+          ticks: [0, 6, 12, 20, 29, 39, 50, 62, 75, 89, 103, 118],
           legendAxis: WIND_LEGEND_AXIS,
           note: "Stessa scala delle raffiche, cosi' il confronto fra i due livelli si legge nel colore: i bordi delle fasce sono i gradi Beaufort in km/h, che sulla media sono la loro definizione. Tre fasce sotto 12 km/h per leggere calma e brezze. Frecce dalle componenti u/v.",
           opacity: 0.93,
@@ -3551,7 +3558,7 @@
           decimals: 0,
           ticks: [0, 6, 12, 20, 39, 50, 62, 75, 89, 103, 118],
           legendAxis: WIND_LEGEND_AXIS,
-          note: "Il picco del vento nell'intervallo, non la media: è il valore che rompe rami e ombrelloni. Stessa scala del vento medio, così la differenza fra i due livelli si vede nel colore. I bordi delle fasce sono i gradi Beaufort, così 50 km/h (vento forte), 75 (burrasca forte) e 103 (tempesta violenta) si riconoscono a colpo d'occhio.",
+          note: "Picco del vento nell’intervallo. Stesse classi cromatiche del vento medio per il confronto diretto; Beaufort classifica il vento medio, non la raffica.",
           opacity: 0.93,
           terrainOpacity: 0.29
         },
@@ -3694,7 +3701,7 @@
           discrete: true,
           decimals: 0,
           ticks: [0, 20, 40, 60, 80, 100],
-          note: "Umidità relativa in fasce nette ogni 5%.",
+          note: "Umidità relativa in fasce del 5%: beige per aria più secca, blu scuro per umidità maggiore.",
           opacity: 0.93,
           terrainOpacity: 0.3
         },
@@ -3706,7 +3713,7 @@
           decimals: 0,
           ticks: [980, 1000, 1008, 1013, 1020, 1028, 1040, 1048],
           legendAxis: PRESS_LEGEND_AXIS,
-          note: "Campo MSLP ICON-2I filtrato su 60 km: fasce e isobare ogni 4 hPa, principali ogni 8 hPa. Colore, lettura puntuale, linee e centri A/B usano la stessa analisi sinottica.",
+          note: "Campo MSLP ICON-2I filtrato su 60 km: fasce e isobare ogni " + ISOBAR_INTERVAL_HPA + " hPa, principali ogni " + ISOBAR_MAJOR_EVERY + " hPa. Colore, lettura puntuale, linee e centri A/B usano la stessa analisi sinottica.",
           opacity: 0.92,
           terrainOpacity: 0.3
         },
@@ -10795,6 +10802,16 @@
 
         ui.legendCard.classList.toggle("legend-precipitation", activeLayer === "rain");
         ui.legendCard.classList.toggle("legend-precipitation-clouds", activeLayer === "rain" && Boolean(getGrid(currentData?.cloud)));
+        if (activeLayer === "rain") {
+          const snowKey = ui.legendCard.querySelector(".legend-snow");
+          const cloudKey = ui.legendCard.querySelector(".legend-rain-cloud");
+          if (snowKey) snowKey.style.setProperty("--swatch", "linear-gradient(to right,"
+            + SNOW_STOPS.slice(1).map(function (stop) { return rgba(stop.c, 1); }).join(",") + ")");
+          if (cloudKey) {
+            const cloud = RAIN_CLOUD_STOPS[RAIN_CLOUD_STOPS.length - 1];
+            cloudKey.style.setProperty("--swatch", rgba(cloud.c, cloud.a));
+          }
+        }
         ui.legendTitle.textContent = info.label;
         ui.legendUnit.textContent = info.unit;
         const unitSeparator = String(info.unit || "").startsWith("/") ? "" : " ";
