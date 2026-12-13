@@ -1287,3 +1287,37 @@ body.map-console #legend-card .legend-rain-cloud {
 @media (max-width: 380px) {
   html body.map-console #timeline #lead-label { display: none; }
 }
+
+/* Sicilia Meteo · Mediterraneo al crepuscolo. Nessun filtro sul canvas. */
+body.map-console:not(.synoptic-chart) {
+  --surface: #141f31; --surface-strong: #101b2c; --surface-soft: #1d2b40;
+  --stroke: #374965; --accent: #9ce8e7; --accent-2: #78cfda;
+  --accent-veil: #214656; --accent-line: #5b909d; --accent-ink: #e3fbff;
+  --on-accent: #10232c; --accent-grad: linear-gradient(145deg,#b3f1ef,#78cfda);
+  --shadow: 0 5px 17px #09111d6b;
+}
+html body.map-console:not(.synoptic-chart) #app-header {
+  background: linear-gradient(180deg,#101b2c 60%,#101b2cf2 100%);
+  border-bottom-color: #435776;
+}
+html body.map-console:not(.synoptic-chart) .brand-mark {
+  color: #9ce8e7; background: #193744; border-color: #3a6470; border-radius: 12px;
+}
+html body.map-console:not(.synoptic-chart) .brand-panel h1 { font-weight: 690; letter-spacing: -.045em; }
+html body.map-console:not(.synoptic-chart) :is(#quick-layers,#timeline,#legend-card,#mobile-quick-fields,#place-search) {
+  border-color: var(--stroke); box-shadow: var(--shadow);
+}
+html body.map-console:not(.synoptic-chart) #quick-layers .layer-card.active,
+html body.map-console:not(.synoptic-chart) #mobile-quick-fields button[aria-pressed="true"] {
+  background: #214656; border-color: #5b909d; color: #e3fbff;
+}
+html body.map-console:not(.synoptic-chart) #play-button {
+  background: #9ce8e7; color: #10232c; border-color: #9ce8e7; box-shadow: none;
+}
+html body.map-console:not(.synoptic-chart) #time-slider::-webkit-slider-runnable-track {
+  background: linear-gradient(90deg, #9ce8e7, #78cfda var(--p), #3c516a var(--p));
+}
+html body.map-console:not(.synoptic-chart) #time-slider::-moz-range-progress { background: #9ce8e7; }
+html body.map-console:not(.synoptic-chart) #timeline-buffer i.ready { background: #649ba6; }
+html body.map-console:not(.synoptic-chart) #time-label { color: #f1f7ff; font-weight: 680; }
+html body.map-console:not(.synoptic-chart) #legend-card .legend-title { color: #f1f7ff; }
