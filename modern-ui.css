@@ -1288,36 +1288,81 @@ body.map-console #legend-card .legend-rain-cloud {
   html body.map-console #timeline #lead-label { display: none; }
 }
 
-/* Sicilia Meteo · Mediterraneo al crepuscolo. Nessun filtro sul canvas. */
+/* Sicilia Meteo • strumenti della carta, senza filtri sul campo scientifico. */
 body.map-console:not(.synoptic-chart) {
-  --surface: #141f31; --surface-strong: #101b2c; --surface-soft: #1d2b40;
-  --stroke: #374965; --accent: #9ce8e7; --accent-2: #78cfda;
-  --accent-veil: #214656; --accent-line: #5b909d; --accent-ink: #e3fbff;
-  --on-accent: #10232c; --accent-grad: linear-gradient(145deg,#b3f1ef,#78cfda);
-  --shadow: 0 5px 17px #09111d6b;
+  --surface: #101f30f7; --surface-strong: #081421; --surface-soft: #1b2f45;
+  --stroke: #344a61; --accent: #70ceff; --accent-2: #99dcff;
+  --accent-veil: #183854; --accent-line: #387ca8; --accent-ink: #e4f6ff;
+  --on-accent: #092438; --accent-grad: linear-gradient(135deg,#a4e1ff,#65c8ff);
+  --shadow: 0 6px 20px #06121e40;
 }
 html body.map-console:not(.synoptic-chart) #app-header {
-  background: linear-gradient(180deg,#101b2c 60%,#101b2cf2 100%);
-  border-bottom-color: #435776;
+  background: #081421; border-bottom: 1px solid #25374a;
 }
 html body.map-console:not(.synoptic-chart) .brand-mark {
-  color: #9ce8e7; background: #193744; border-color: #3a6470; border-radius: 12px;
+  background: none; border: 0; box-shadow: none;
 }
-html body.map-console:not(.synoptic-chart) .brand-panel h1 { font-weight: 690; letter-spacing: -.045em; }
+.brand-mark .sea-logo { width: 100%; }
+html body.map-console .brand-panel h1 { font-size: 19px; font-weight: 720; letter-spacing: -.05em; }
+html body.map-console .brand-panel .brand-dot { color: #70ceff; }
 html body.map-console:not(.synoptic-chart) :is(#quick-layers,#timeline,#legend-card,#mobile-quick-fields,#place-search) {
-  border-color: var(--stroke); box-shadow: var(--shadow);
+  border-color: var(--stroke); box-shadow: var(--shadow); border-radius: 15px;
 }
 html body.map-console:not(.synoptic-chart) #quick-layers .layer-card.active,
 html body.map-console:not(.synoptic-chart) #mobile-quick-fields button[aria-pressed="true"] {
-  background: #214656; border-color: #5b909d; color: #e3fbff;
+  background: var(--accent-veil); border-color: var(--accent-line); color: var(--accent);
 }
 html body.map-console:not(.synoptic-chart) #play-button {
-  background: #9ce8e7; color: #10232c; border-color: #9ce8e7; box-shadow: none;
+  background: var(--accent); color: var(--on-accent); border-color: var(--accent); box-shadow: none;
 }
 html body.map-console:not(.synoptic-chart) #time-slider::-webkit-slider-runnable-track {
-  background: linear-gradient(90deg, #9ce8e7, #78cfda var(--p), #3c516a var(--p));
+  background: linear-gradient(90deg, #70ceff, #99dcff var(--p), #40536a var(--p));
 }
-html body.map-console:not(.synoptic-chart) #time-slider::-moz-range-progress { background: #9ce8e7; }
-html body.map-console:not(.synoptic-chart) #timeline-buffer i.ready { background: #649ba6; }
+html body.map-console:not(.synoptic-chart) #time-slider::-moz-range-progress { background: var(--accent); }
+html body.map-console:not(.synoptic-chart) #timeline-buffer i.ready { background: #599ac3; }
 html body.map-console:not(.synoptic-chart) #time-label { color: #f1f7ff; font-weight: 680; }
-html body.map-console:not(.synoptic-chart) #legend-card .legend-title { color: #f1f7ff; }
+html body.map-console:not(.synoptic-chart) #legend-title { color: #f1f7ff; font-size: 14px; }
+#time-preview,.map-unavailable {
+  position: fixed; z-index: 81; padding: 9px 14px; color: #f4f8ff; background: #0c2036;
+  border: 1px solid #4d86ad; border-radius: 12px; box-shadow: 0 5px 15px #03122555;
+  font: 600 13px/1.5 system-ui,sans-serif; text-align: center;
+}
+#time-preview { transform: translate(-50%,-100%); pointer-events:none; white-space:nowrap; }
+.map-unavailable { left: 50%; top: 50%; width: min(390px,85vw); transform: translate(-50%,-50%); }
+.map-unavailable a { color: #70ceff; }
+@media (min-width: 1180px) and (min-height: 700px) {
+  html body.map-console:not(.synoptic-chart) #quick-layers { width: 165px; padding: 6px; gap: 3px; }
+  html body.map-console #quick-layers :is(.layer-card,.all-fields) {
+    display:flex; flex-direction:row; min-height:44px; padding:0 10px; gap:9px; justify-content:flex-start;
+  }
+  html body.map-console #quick-layers .layer-card b,
+  html body.map-console #quick-layers .all-fields span {
+    display:inline; position:static; opacity:1; transform:none; padding:0; border:0;
+    background:none; box-shadow:none; color:inherit; font: 560 13px system-ui,sans-serif;
+  }
+  html body.map-console #quick-layers .layer-card .icon { width:20px; height:20px; }
+  html body.map-console #quick-layers .all-fields { color:var(--accent); }
+}
+@media (min-width: 960px) {
+  html body.map-console #place-query { font-size:14px; }
+  html body.map-console #view-switch button, html body.map-console #carte-apri { font-size:13px; }
+  html body.map-console #drawer .drawer-section h3 { font-size:15px; }
+  html body.map-console #drawer .layer-card b { font-size:14px; }
+  html body.map-console #drawer .layer-card small { font-size:12px; }
+}
+@media (max-width: 959px) {
+  html body.map-console #mobile-quick-fields { max-width:calc(100vw - 20px); }
+  html body.map-console #mobile-quick-fields button { font-size:12px; min-width:0; flex:1; }
+  html body.map-console #place-query:focus { font-size:16px; }
+}
+@media (max-width: 370px) {
+  html body.map-console #mobile-quick-fields button { padding:0 7px; }
+  html body.map-console #mobile-quick-fields .icon { display:none; }
+}
+
+html body.map-console:not(.synoptic-chart) #app-header .brand-mark { background:none; box-shadow:none; }
+html body.map-console #app-header .brand-dot { text-shadow:none; }
+html body.map-console .atlas-index a { color:#b9e8ff; background:#183854; border-color:#39769f; }
+html body.map-console .atlas-index a:hover { background:#275578; }
+html body.map-console #mobile-quick-fields .icon { flex-shrink:0; }
+html body.map-console #mobile-quick-fields button { flex-basis:auto; }

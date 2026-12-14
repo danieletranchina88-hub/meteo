@@ -138,10 +138,32 @@ function setWeatherView(view) {
   // Status belongs in the tools menu, not in the logo.
   document.querySelector('.drawer-content').append(document.getElementById('agents-open'));
   const query=document.getElementById('place-query'), results=document.getElementById('place-results');
-  query.addEventListener('input',function() {
-    results.replaceChildren(); const value=query.value.trim().toLocaleLowerCase('it');
-    if(value.length < 2) {results.hidden=true;return;}
-    const places=(placeNames || []).filter(p=>p.name.toLocaleLowerCase('it').includes(value)).slice(0,7);
+  function savedPlaces() {
+    try {
+      const area = forecastDomain();
+      return JSON.parse(localStorage.getItem('sicilia-meteo.preferiti.v1')||'[]')
+        .filter(p=>Array.isArray(p) && typeof p[0]==='string' && Number.isFinite(p[1]) && Number.isFinite(p[2]) &&
+          p[1]>=area.south && p[1]<=area.north && p[2]>=area.west && p[2]<=area.east)
+        .slice(0,7).map(([name,lat,lon])=>({name,lat,lon}));
+    } catch (_) { return []; }
+  }
+  const searchKey = window.ForecastCache?.searchKey || (name=>name.trim().toLowerCase());
+  let indexed, localities;
+  function searchPlaces() {
+    results.replaceChildren();
+    const value=searchKey(query.value);
+    const saved = value.length===0;
+    if (!localities || indexed !== placeNames) {
+      indexed = placeNames;
+      const more = (placeNames || []).map(p=>[p.name,p.lat,p.lon]);
+      const all = window.ForecastCache?.placeIndex?.([],more) || more;
+      localities = all.map(([name,lat,lon])=>({name,lat,lon,key:searchKey(name)}));
+    }
+    const rank = p => p.key===value ? -1 : p.key.indexOf(value);
+    const places=saved ? savedPlaces() : localities.filter(p=>p.key.includes(value))
+      .sort((a,b)=>rank(a)-rank(b)).slice(0,7);
+    if(value.length===1 || (saved && !places.length)) {results.hidden=true;return;}
+    if(saved) {const title=document.createElement('p');title.textContent='Preferiti';results.append(title);}
     places.forEach(function(p) {
       const button=document.createElement('button');button.type='button';button.textContent=p.name;
       button.addEventListener('click',function() {
@@ -152,7 +174,9 @@ function setWeatherView(view) {
     });
     if(!places.length) { const label=document.createElement('p');label.textContent=placeNames?'Nessuna località trovata':'Località in caricamento';results.append(label); }
     results.hidden=false;
-  });
+  }
+  query.addEventListener('input',searchPlaces);
+  query.addEventListener('focus',searchPlaces);
   query.addEventListener('keydown',function(e) {
     if(e.key === 'Escape') {results.hidden=true;query.blur();}
     if(e.key === 'ArrowDown') {e.preventDefault();results.querySelector('button')?.focus();}
@@ -270,6 +294,31 @@ function setWeatherView(view) {
       if (!ricerca.contains(document.activeElement) && !campoRicerca.value.trim()) ricerca.classList.remove('aperta');
     }, 150);
   });
+
+  // Anteprima dell'orario richiesto, indipendente dal fotogramma caricato.
+  const slider = document.getElementById('time-slider');
+  const preview = document.createElement('span');
+  preview.id = 'time-preview';
+  preview.hidden = true;
+  preview.setAttribute('aria-hidden','true');
+  document.body.append(preview);
+  function timePreview(e) {
+    if (slider.disabled || !catalog.length || weatherView !== 'forecast') return;
+    const rect = slider.getBoundingClientRect();
+    const fraction = Math.max(0,Math.min(1,(e.clientX-rect.left-8)/Math.max(1,rect.width-16)));
+    const date = parseCatalogDate(catalog[Math.round(fraction*(catalog.length-1))]);
+    if (!date) return;
+    preview.textContent = formatDateTime(date);
+    preview.style.left = Math.max(98,Math.min(innerWidth-98,e.clientX))+'px';
+    preview.style.top = (rect.top-26)+'px';
+    preview.hidden = false;
+  }
+  slider.addEventListener('pointerdown',timePreview);
+  slider.addEventListener('pointermove',timePreview);
+  for (const name of ['pointerleave','pointerup','pointercancel','blur']) {
+    slider.addEventListener(name,()=>{preview.hidden=true;});
+  }
+  window.addEventListener('blur',()=>{preview.hidden=true;});
 
   const previous = document.getElementById('time-prev');
   const next = document.getElementById('time-next');

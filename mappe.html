@@ -2259,7 +2259,7 @@
       #meteorological-agents button { min-height: 44px; padding: 8px 14px; cursor: pointer; }
       .agent-presence-button { cursor: pointer; border: 0; background: transparent; color: inherit; padding: 4px 0; min-height: 32px; font: inherit; font-weight: 700; text-decoration: underline; }
     </style>
-    <link rel="stylesheet" href="modern-ui.css?v=mediterraneo-1" />
+    <link rel="stylesheet" href="modern-ui.css?v=costa-2" />
 
   </head>
   <body class="ingresso map-console">
@@ -2282,17 +2282,13 @@
     </dialog>
     <header id="app-header">
       <div class="brand-panel surface">
-        <div class="brand-mark" aria-hidden="true">
-          <svg class="icon" viewBox="0 0 24 24">
-            <path d="M3 13c2.2 0 2.2-2 4.4-2s2.2 2 4.4 2 2.2-2 4.4-2 2.2 2 4.4 2"></path>
-            <path d="M4 17c2 0 2-1.8 4-1.8s2 1.8 4 1.8 2-1.8 4-1.8 2 1.8 4 1.8"></path>
-            <path d="M11.8 3.5v4.2"></path>
-            <path d="M9.7 5.6h4.2"></path>
-          </svg>
-        </div>
+        <div class="brand-mark" aria-hidden="true"><svg class="sea-logo" viewBox="0 0 46 40" fill="none" aria-hidden="true">
+          <path fill="#ffc461" d="M9 21a14 14 0 0 1 28-2c-11 5-16-5-28 2Z"/>
+          <path stroke="#62ccff" stroke-width="3.6" stroke-linecap="round" d="M3 26c17-12 21 7 40-5M7 33c14-9 19 5 32-3"/>
+        </svg></div>
         <div class="brand-copy">
           <div class="eyebrow">Analisi e previsioni · ICON-2I</div>
-          <h1>Atlante meteo<span class="brand-dot">.</span></h1>
+          <h1>Sicilia<span class="brand-dot">Meteo</span></h1>
           <button type="button" class="agent-presence-button" id="agents-open" aria-haspopup="dialog" aria-controls="meteorological-agents">Stato dell’analisi</button>
           <p id="brand-subtitle" class="brand-subtitle">ICON-2I · deterministico · ≈2,2 km</p>
           <!-- Corsa e validita' in una riga sola, dentro l'intestazione. Sul
@@ -2306,7 +2302,7 @@
              si apre da "altro"; sulla scrivania torna una fila di pulsanti in
              linea. Un solo gruppo di elementi, spostato dal foglio di stile,
              invece di due copie che possono divergere. -->
-        <div id="header-extra"><a class="header-button meteogram-link" href="index.html">Previsioni</a>
+        <div id="header-extra"><a class="header-button meteogram-link" href="index.html" title="Previsioni locali" aria-label="Previsioni locali"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 19a4 4 0 1 1 1-7.88A5.5 5.5 0 0 1 17.8 12a3.5 3.5 0 0 1 .2 7Z"/><path d="M4.6 8a3.6 3.6 0 0 1 5.6-2.7M8 1v1M2.5 3l.8.8M1 8h1"/></svg><span>Previsioni</span></a>
         <a class="header-button meteogram-link" href="index.html#meteogrammi" aria-label="Apri la sezione meteogrammi">
           <svg class="icon" viewBox="0 0 24 24">
             <path d="M4 19V5"></path>
@@ -2315,7 +2311,7 @@
           </svg>
           <span>Meteogrammi</span>
         </a>
-        <a class="header-button" href="radar.html" aria-label="Apri le osservazioni radar e satellitari recenti">
+        <a class="header-button" id="radar-link" href="radar.html" aria-label="Apri le osservazioni radar e satellitari recenti">
           <svg class="icon" viewBox="0 0 24 24">
             <path d="M4 14a8 8 0 0 1 16 0"></path>
             <path d="M8 14a4 4 0 0 1 8 0"></path>
@@ -2795,6 +2791,9 @@
       <button type="button" data-quick-field="wind" aria-pressed="false" aria-label="Vento">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h12a3 3 0 1 0-3-3m-9 7h16a3 3 0 1 1-3 3M3 16h5"></path></svg><span>Vento</span>
       </button>
+      <button type="button" data-quick-field="cloud" aria-pressed="false" aria-label="Nuvolosità">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17a5 5 0 0 1 0-10 6 6 0 0 1 11-1 5.5 5.5 0 0 1 0 11Z"/></svg><span>Nubi</span>
+      </button>
     </nav>
 
     <section id="legend-card" class="surface" aria-label="Legenda del campo attivo">
@@ -2962,7 +2961,7 @@
     </div>
     <div id="toast" role="status" aria-live="polite"></div>
 
-    <script src="forecast-cache.js?v=2"></script>
+    <script src="forecast-cache.js?v=costa-2"></script>
     <script src="point_bulletin.js"></script>
     <script src="local_downscaling.js"></script>
     <script src="meteo-diagnostics.js"></script>
@@ -18377,8 +18376,22 @@
             lon: selectedPoint.lng.toFixed(4),
             name: selectedPoint.title || "Punto selezionato"
           });
+          const valid = parseCatalogDate(catalog[currentIndex]);
+          if (valid && weatherView === "forecast") params.set("valid",valid.toISOString());
           window.location.href = link.pathname + "?" + params.toString() + link.hash;
         });
+      });
+
+      document.getElementById("radar-link").addEventListener("click",function () {
+        this.search = "";
+        if (!selectedPoint) return;
+        const params = new URLSearchParams({
+          lat:selectedPoint.lat.toFixed(4), lon:selectedPoint.lng.toFixed(4),
+          nome:selectedPoint.title || "Punto selezionato"
+        });
+        const valid = parseCatalogDate(catalog[currentIndex]);
+        if (valid && weatherView === "forecast") params.set("ora",valid.toISOString());
+        this.search = params;
       });
 
       ui.slider.addEventListener("input", function () {
@@ -18939,9 +18952,18 @@
 
       resizeCanvases();
       updateModelUi();
-      setupMap();
+      try {
+        setupMap();
+      } catch (error) {
+        console.error(error);
+        const notice = document.createElement("div");
+        notice.className = "map-unavailable";
+        notice.setAttribute("role","alert");
+        notice.innerHTML = 'Mappa non disponibile. Verifica la connessione e il supporto WebGL.<br><a href="index.html">Vai alle previsioni locali</a>';
+        document.body.append(notice);
+      }
     </script>
-    <script src="modern-ui.js"></script>
+    <script src="modern-ui.js?v=costa-2"></script>
 
     <!-- Atmosfera viva rimossa insieme alle nubi 3D. -->
 
