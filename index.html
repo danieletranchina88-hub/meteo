@@ -346,9 +346,12 @@
       } catch (_) { /* La pagina funziona anche senza memoria persistente. */ }
       function initializeCities() {
         const query = new URLSearchParams(location.search);
-        if (query.has("lat") && query.has("lon")) {
-          state.latitude = Number(query.get("lat"));
-          state.longitude = Number(query.get("lon"));
+        const rawLat = query.get("lat")?.trim();
+        const rawLon = query.get("lon")?.trim();
+        const lat = Number(rawLat), lon = Number(rawLon);
+        if (rawLat && rawLon && Number.isFinite(lat) && Number.isFinite(lon)) {
+          state.latitude = lat;
+          state.longitude = lon;
           state.locationName = (query.get("name") || "Punto selezionato").slice(0,80);
         }
         latitudeInput.value = state.latitude.toFixed(4);

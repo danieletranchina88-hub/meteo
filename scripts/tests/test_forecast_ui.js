@@ -571,6 +571,26 @@ async function test(name,fn) {await fn();console.log('PASS '+name);}
 
  });
 
+ await test('meteogram links keep Palermo unless both coordinates are valid numbers',()=>{
+  const home=fs.readFileSync(path.join(__dirname,'../../index.html'),'utf8');
+  const start=home.indexOf('      function initializeCities()');
+  const end=home.indexOf('      function updateFavorite()',start);
+  assert(start>=0 && end>start);
+  const initial={latitude:38.1157,longitude:13.3615,locationName:'Palermo'};
+  const place={};
+  const context=vm.createContext({URLSearchParams,latitudeInput:{},longitudeInput:{},$:()=>place});
+  vm.runInContext(home.slice(start,end),context);
+  for(const search of ['', '?lat=37.51', '?lon=15.08', '?lat=&lon=15.08',
+    '?lat=37.51&lon=%20', '?lat=xxx&lon=15.08', '?lat=37.51&lon=Infinity']){
+    context.location={search};context.state={...initial};context.initializeCities();
+    assert.deepEqual(context.state,initial,search);
+    assert.deepEqual([context.latitudeInput.value,context.longitudeInput.value,place.textContent],['38.1157','13.3615','Palermo'],search);
+  }
+  context.location={search:'?lat=37.5027&lon=15.0873&name=Catania'};
+  context.state={...initial};context.initializeCities();
+  assert.deepEqual([context.latitudeInput.value,context.longitudeInput.value,place.textContent],['37.5027','15.0873','Catania']);
+ });
+
  await test('page IDs are unique and new runtime assets are deployed',()=>{
   for(const file of ['index.html','mappe.html','meteograms.html']) {
     const source=fs.readFileSync(path.join(__dirname,'../..',file),'utf8');
