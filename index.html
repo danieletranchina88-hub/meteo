@@ -1015,7 +1015,32 @@
       function representative(indices) {
         return indices.reduce((a,b) => Math.abs(parseInt(clock.format(dates[a]))-12) <= Math.abs(parseInt(clock.format(dates[b]))-12) ? a : b);
       }
+      function collectDailyRain(times, steps) {
+        const hour = 3600000, rainByDay = new Map();
+        for (let i=1; i<times.length; i++) {
+          const end = times[i].getTime(), start = times[i-1].getTime();
+          if (end-start !== hour) continue;
+          // rainStep covers the preceding hour, not the instant of validity.
+          const day = localDate.format(end-1);
+          let rain = rainByDay.get(day);
+          if (!rain) {
+            rain = {values:[], first:start, last:start, gap:false};
+            rainByDay.set(day,rain);
+          }
+          rain.gap ||= rain.last !== start;
+          rain.last = end;
+          rain.values.push(steps?.[i]);
+        }
+        for (const [day,rain] of rainByDay) {
+          // Local midnight checks work for both 23- and 25-hour days.
+          rain.complete = !rain.gap && localDate.format(rain.first-1) !== day &&
+            localDate.format(rain.last) !== day;
+          rain.total = rain.values.every(finite) ? sum(rain.values) : null;
+        }
+        return rainByDay;
+      }
       function renderDays(series) {
+        const rainByDay = collectDailyRain(dates,series.rainStep);
         const values = (series.temperature2m || []).filter(finite);
         const low = Math.min(...values), span = Math.max(1,Math.max(...values)-low);
         const today = localDate.format(new Date());
@@ -1023,17 +1048,19 @@
         next.setUTCDate(next.getUTCDate()+1);
         $("days").innerHTML = Array.from(groups,([key,indices])=>{
           const temps = indices.map(i=>series.temperature2m?.[i]).filter(finite);
-          const rain = indices.map(i=>series.rainStep?.[i]);
+          const rain = rainByDay.get(key);
           const midday = representative(indices), date = dates[midday], w = weatherSymbol(series,midday);
           const min = temps.length ? Math.min(...temps) : null, max = temps.length ? Math.max(...temps) : null;
           const range = temps.length ? '<i style="left:'+((min-low)/span*95)+'%;width:'+Math.max(5,(max-min)/span*95)+'%"></i>' : "";
           const title = key===today ? "Oggi" : key===localDate.format(next) ? "Domani" : dayName.format(date);
           const note = w.label+' alle '+clock.format(date)+' · '+indices.length+' ore disponibili';
-          const rainSum = rain.every(finite) ? format(sum(rain),1," mm") : "—";
+          const rainSum = format(rain?.total,1," mm");
+          const rainPartial = finite(rain?.total) && !rain.complete;
+          const rainLabel = rainPartial ? 'Pioggia parziale ('+rain.values.length+' h): '+rainSum : 'Pioggia '+rainSum;
           return '<button class="day-tile" data-day="'+key+'" title="'+note+'">'+
             '<span class="day-name"><b>'+title+'</b><small>'+dayNumber.format(date)+(indices.length<20?' · '+indices.length+' h':'')+'</small></span>'+
             '<span class="symbol '+w.className+'" role="img" aria-label="'+note+'">'+w.symbol+'</span>'+
-            '<span class="rain-total" aria-label="Pioggia '+rainSum+'">'+rainSum+'</span>'+
+            '<span class="rain-total" aria-label="'+rainLabel+'" title="'+rainLabel+'">'+rainSum+(rainPartial?" <small>parz.</small>":"")+'</span>'+
             '<span class="min">'+format(min,0,"°")+'</span><span class="range">'+range+'</span><b>'+format(max,0,"°")+'</b></button>';
         }).join("");
       }
