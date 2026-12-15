@@ -591,6 +591,63 @@ async function test(name,fn) {await fn();console.log('PASS '+name);}
   assert.deepEqual([context.latitudeInput.value,context.longitudeInput.value,place.textContent],['37.5027','15.0873','Catania']);
  });
 
+ await test('rain cards use local accumulation intervals, distinguish incomplete days and handle DST',()=>{
+  const home=fs.readFileSync(path.join(__dirname,'../../index.html'),'utf8');
+  function extract(start,end) {
+    const from=home.indexOf(start), to=home.indexOf(end,from+1);
+    assert.ok(from>=0 && to>from,start);
+    return home.slice(from,to);
+  }
+  const days={};
+  const context=vm.createContext({$:()=>days,weatherSymbol:()=>({label:'sereno',symbol:'☀',className:''})});
+  vm.runInContext(extract('function finite(value)','function valueOrNull')+
+    extract('function format(','function escapeHtml')+
+    extract('function sum(values)','function renderSummary')+
+    extract('const localDate =','let selectedHour')+
+    extract('const dayName =','const shortDay')+
+    extract('function representative(indices)','// La linea si interrompe'),context);
+  function range(start,hours) {
+    return Array.from({length:hours+1},(_,i)=>new Date(Date.parse(start)+i*3600000));
+  }
+  function card(key) {
+    return days.innerHTML.split('<button').find(html=>html.includes('data-day="'+key+'"'));
+  }
+  function render(dates,steps) {
+    context.dates=dates;
+    context.groups=new Map();
+    const local=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Rome',year:'numeric',month:'2-digit',day:'2-digit'});
+    dates.forEach((date,i)=>{
+      const day=local.format(date);
+      if(!context.groups.has(day)) context.groups.set(day,[]);
+      context.groups.get(day).push(i);
+    });
+    context.renderDays({temperature2m:dates.map(()=>18),rainStep:steps});
+  }
+  const dates=range('2026-12-14T23:00:00Z',25);
+  const steps=dates.map((_,i)=>i===0?99:i===24?10:i===25?2:0);
+  render(dates,steps);
+  assert.match(card('2026-12-15'),/aria-label="Pioggia 10[.,]0 mm"/);
+  assert.match(card('2026-12-16'),/Pioggia parziale \(1 h\): 2[.,]0 mm/);
+  assert.match(card('2026-12-16'),/parz\.<\/small>/);
+  steps[7]=null;
+  render(dates,steps);
+  assert.match(card('2026-12-15'),/aria-label="Pioggia —"/);
+  render(dates.filter((_,i)=>i!==7),steps.filter((_,i)=>i!==7));
+  assert.match(card('2026-12-15'),/Pioggia parziale \(22 h\): 10[.,]0 mm/);
+  render(dates.slice(12,25),dates.slice(12,25).map(()=>1));
+  assert.match(card('2026-12-15'),/Pioggia parziale \(12 h\): 12[.,]0 mm/);
+  assert.match(card('2026-12-16'),/aria-label="Pioggia —"/);
+
+  for(const [key,start,hours] of [
+    ['2026-03-29','2026-03-28T23:00:00Z',23],
+    ['2026-10-25','2026-10-24T22:00:00Z',25]
+  ]) {
+    const localDay=range(start,hours);
+    render(localDay,localDay.map(()=>1));
+    assert.match(card(key),new RegExp('aria-label="Pioggia '+hours+'[.,]0 mm"'));
+  }
+ });
+
  await test('page IDs are unique and new runtime assets are deployed',()=>{
   for(const file of ['index.html','mappe.html','meteograms.html']) {
     const source=fs.readFileSync(path.join(__dirname,'../..',file),'utf8');
