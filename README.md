@@ -1,187 +1,30 @@
-# Sicilia Meteo · ICON-2I Scientific Platform
+# Sicilia Meteo
 
-Piattaforma meteorologica professionale focalizzata sul modello **ICON-2I** (Icosahedral Nonhydrostatic, 2km resolution).
+[Sito](https://danieletranchina88-hub.github.io/meteo/) · [Atlante delle previsioni](https://danieletranchina88-hub.github.io/meteo/mappe.html) · [Meteogrammi](https://danieletranchina88-hub.github.io/meteo/meteograms.html) · [Radar e satellite](https://danieletranchina88-hub.github.io/meteo/radar.html)
 
-## 🎯 Caratteristiche Principali
+Mappe meteorologiche per la Sicilia e l’Europa. Nell’Atlante si possono cambiare modello, variabile e ora di validità; legenda e unità si aggiornano con il livello selezionato.
 
-### Interfaccia Scientifica Professionale
-- **Sidebar Windy-style**: Selezione rapida parametri con icone minimaliste
-- **Timeline avanzata**: Navigazione temporale fluida con animazione
-- **Legende dinamiche**: Palette colori scientificamente validate per ogni parametro
-- **Tooltip arricchiti**: Informazioni dettagliate al passaggio del mouse
+## Modelli disponibili
 
-### Parametri Meteorologici ICON-2I
+| Modello | Uso nell’Atlante | Cicli pubblicati (UTC) | Scadenze |
+| --- | --- | --- | --- |
+| **ICON-2I** | Dettaglio locale, con particolare attenzione all’Italia e alla Sicilia | 00 e 12 | 73, ogni ora da +0 a +72 h |
+| **ICON-EU** | Quadro europeo e diagnosi dei fronti sinottici | 00, 06, 12 e 18 | 41, ogni 3 ore da +0 a +120 h |
 
-#### Parametri Base
-| Parametro | Unità | Descrizione |
-|-----------|-------|-------------|
-| **Temperatura** | °C | Temperatura a 2m dal suolo |
-| **Vento** | km/h | Velocità e direzione vento a 10m |
-| **Precipitazioni** | mm | Precipitazioni totali (pioggia/neve) |
-| **Nuvolosità** | % | Copertura nuvolosa totale |
-| **Pressione** | hPa | Pressione a livello del mare (MSL) |
-| **Umidità** | % | Umidità relativa a 2m |
+Gli orari dei cicli indicano l’inizializzazione del modello, non l’ora in cui i file diventano disponibili. Su desktop il modello si cambia nell’intestazione; su mobile in **Livelli → Modello di previsione**. Per risoluzione e copertura delle mappe europee vedi [i dettagli di ICON-EU](docs/icon_eu_mappe.md).
 
-#### Parametri Avanzati (Nuovi)
-| Parametro | Unità | Descrizione Scientifica |
-|-----------|-------|------------------------|
-| **CAPE** | J/kg | Convective Available Potential Energy - Energia potenziale convettiva disponibile |
-| **CIN** | J/kg | Convective Inhibition - Energia di inibizione convettiva |
-| **Lifted Index** | °C | Indice di stabilità atmosferica (valori negativi = instabilità) |
-| **Bulk Shear 0-6km** | m/s | Wind shear verticale per identificazione supercelle |
-| **Elicità 0-3km** | m²/s² | Storm Relative Helicity - Potenzialità tornadica |
-| **Visibilità** | km | Visibilità orizzontale (nebbia/foschia) |
+## Come leggere la mappa
 
-### Palette Colori Scientifiche
+- **Temperatura:** aria a 2 m, in °C. La legenda separa il sottozero dalle temperature positive. Il rilievo cartografico non implica risoluzione meteorologica al metro.
+- **Vento e raffiche:** vento a 10 m; le raffiche sono una variabile distinta, dove disponibile. Segui unità e soglie della legenda.
+- **Precipitazioni:** accumulo in **mm**, non intensità in mm/h. La pioggia va dal turchese al bordeaux; il viola identifica la neve, in **mm d’acqua equivalente**, non in centimetri di neve al suolo. Il velo grigio rappresenta le nubi, non la precipitazione. Per ICON-EU l’accumulo riguarda le tre ore precedenti l’ora di validità; il campo è assente a +0 h.
 
-Le palette colori sono state progettate seguendo standard meteorologici internazionali:
+## Fronti sinottici
 
-#### Temperatura (-30°C → +40°C)
-- Blu scuro → Blu → Verde → Giallo → Arancione → Rosso
-- Transizione a 0°C (verde) per identificazione punto di congelamento
+Le linee frontali sono una diagnosi automatica calcolata **solo su ICON-EU**, con i dati [DWD Open Data](https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/). Sono pubblicate fino a **+78 h**; da +81 a +120 h sono disponibili i campi meteo ma non l’analisi frontale. Un livello assente non significa che non ci siano fronti. ICON-2I non usa linee frontali di altri modelli.
 
-#### Vento (0 → 150 km/h)
-- Bianco (calma) → Azzurro → Blu → Viola scuro
-- Scala logaritmica per evidenziare venti forti
+Vedi [metodo e limiti dell’analisi oggettiva dei fronti](docs/algoritmo_fronti.md).
 
-#### Precipitazioni (0 → 50 mm/h)
-- Verde chiaro (pioviggine) → Verde scuro → Rosso (rovesci) → Viola (nubifragi)
+## Contributi
 
-#### CAPE (0 → 4000 J/kg)
-- Bianco (stabile) → Giallo → Arancione → Rosso (molto instabile)
-- Soglie: <1000 debole, 1000-2500 moderato, >2500 forte
-
-### Fronti sinottici e tracciamento
-
-I fronti operativi sono calcolati dal sito **solo su ICON-EU**, con i dati
-[DWD](https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/) e il motore
-fisico multilivello. ICON-2I non mostra fronti né viene usato come ripiego.
-Per sorgenti, interpretazione e limiti vedi [il metodo](docs/algoritmo_fronti.md).
-
-Tipi e segnali diagnostici (le condizioni non sono regole operative isolate):
-
-#### Classificazione Tipo Fronte
-- **Freddo**: Avvezione termica ≤ -1.5 K/(3h), trough di pressione
-- **Caldo**: Avvezione termica ≥ 1.0 K/(3h)
-- **Occluso**: Struttura verticale complessa (cold-type o warm-type)
-- **Stazionario**: Velocità < 5 km/h o avvezione debole
-
-#### Tracking Temporale
-- Identificazione dello stesso fronte attraverso time steps consecutivi
-- Calcolo velocità di propagazione (km/h)
-- Rilevamento automatico di frontogenesi e frontolisi
-- Nowcasting della posizione futura (6h ahead)
-
-Vedi `scripts/example_usage.py` per esempi completi.
-
-### Strumenti Scientifici
-
-#### Meteogrammi Avanzati
-- Grafici interattivi con zoom e tooltip
-- Visualizzazione multi-parametro sincronizzata
-- Confronto osservazioni vs modello
-
-#### Sezioni Verticali (Pianificato)
-- Cross-sections atmosferiche
-- Profili verticali temperatura/umidità/vento
-- Identificazione fronti e inversioni termiche
-
-#### Diagramma Skew-T/log-P (Pianificato)
-- Analisi termodinamica completa
-- Calcolo CAPE/CIN grafico
-- LFC (Level of Free Convection) e EL (Equilibrium Level)
-- Wind barbs a vari livelli
-
-#### Hodograph (Pianificato)
-- Grafico polare vento 0-10km
-- Calcolo Bulk Shear e SRH
-- Classificazione tipologia temporale
-
-### Architettura Tecnica
-
-#### Frontend
-- **MapLibre GL 5.24.0**: Rendering mappe vettoriali ad alte prestazioni
-- **Web Workers**: Elaborazione raster senza bloccare l'interfaccia
-- **Canvas API**: Rendering particelle vento e vettori
-- **Sistema di caching**: FrameCache con budget di memoria controllato
-
-#### Backend (Python)
-- **Pipeline elaborazione**: `scripts/` e `meteo_analysis/`
-- **Rilevamento fronti**: Algoritmi avanzati di analisi sinottica
-- **Downscaling locale**: Correzioni fisiche basate su osservazioni
-- **Nowcasting**: Previsioni a brevissimo termine per nuvole
-
-#### Ottimizzazioni ICON-2I
-- **Risoluzione 2km**: Sfruttata per dettagli orografici fini
-- **Pre-warming frame**: Animazioni fluide con precaricamento
-- **Tile caching**: Cache aggressiva per zoom alti
-- **Lazy loading**: Caricamento dati solo per area visibile
-
-## 🚀 Utilizzo
-
-### Navigazione Mappa
-- **Zoom**: Rotella mouse o pinch su mobile
-- **Pan**: Trascinamento con mouse/dito
-- **Selezione punto**: Click sulla mappa per dettagli località
-
-### Sidebar Parametri
-1. Clicca sull'icona del parametro desiderato nella sidebar sinistra
-2. La mappa mostra immediatamente il layer selezionato
-3. La legenda in basso a destra si aggiorna automaticamente
-
-### Timeline Temporale
-1. Usa i controlli play/pause per animare le previsioni
-2. Trascina lo scrubber per navigare nel tempo
-3. Clicca sulla track per saltare a un orario specifico
-
-### Tooltip Dettagliati
-- Passa il mouse sulla mappa per vedere i valori dei parametri
-- Informazioni multiple visualizzate contemporaneamente
-- Coordinate geografiche ed elevazione mostrate
-
-## 📊 Focus ICON-2I
-
-Questo progetto è ottimizzato esclusivamente per il modello **ICON-2I**:
-- **Risoluzione spaziale**: 2 km (ideale per dettagli locali)
-- **Copertura**: Europa con focus su Italia/Sicilia
-- **Frequenza aggiornamento**: Ogni 6 ore (00, 06, 12, 18 UTC)
-- **Orizzonte previsionale**: 72 ore
-
-### Vantaggi ICON-2I
-- Alta risoluzione per fenomeni locali (brezze, effetti orografici)
-- Buona rappresentazione di fronti e sistemi convettivi
-- Aggiornamenti frequenti per nowcasting
-
-## 🔧 Sviluppi Futuri
-
-### Priorità Alta
-- [ ] Implementazione Skew-T/log-P nei meteogrammi
-- [ ] Sezioni verticali (cross-sections) interattive
-- [ ] Hodograph per analisi vento in quota
-- [ ] Verifica modello vs osservazioni (MAE, RMSE, Bias)
-
-### Priorità Media
-- [ ] Layer specifici: riflettività simulata, tipo precipitazione
-- [ ] Service Workers per caching offline
-- [ ] Ottimizzazioni WebGL per rendering complesso
-- [ ] Integrazione dati stazioni meteo in tempo reale
-
-### Priorità Bassa
-- [ ] Modalità scura/chiara personalizzabile
-- [ ] Esportazione dati (CSV, JSON)
-- [ ] API pubblica per accesso programmatico
-- [ ] Widget embeddable per siti esterni
-
-## 📝 Licenza
-
-Progetto open source per uso scientifico e didattico.
-
-## 🤝 Contributi
-
-Contributi e suggerimenti sono benvenuti. Per segnalare bug o proporre nuove funzionalità, aprire una issue su GitHub.
-
----
-
-**Ultimo aggiornamento**: 2026-10-09  
-**Modello**: ICON-2I (2km)  
-**Sviluppato per**: Analisi meteorologica professionale
+Per segnalare un problema, indica pagina, modello, ciclo e ora di validità. Se riguarda la mappa, aggiungi il livello e, se possibile, il collegamento alla vista.
