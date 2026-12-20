@@ -149,6 +149,16 @@ function setWeatherView(view) {
   }
   const searchKey = window.ForecastCache?.searchKey || (name=>name.trim().toLowerCase());
   let indexed, localities;
+  function typedPlaceAllowed(p, area) {
+    return !area || (p.lat >= area.south && p.lat <= area.north &&
+      p.lon >= area.west && p.lon <= area.east);
+  }
+  function typedSearchArea() {
+    // L'osservato è navigabile oltre i confini del modello. Se mancano i
+    // metadati EU, non applicare per errore i limiti di ICON-2I.
+    return weatherView === 'forecast' && (activeModel !== 'iconeu' || currentData?.meta)
+      ? forecastDomain() : null;
+  }
   function searchPlaces() {
     results.replaceChildren();
     const value=searchKey(query.value);
@@ -160,13 +170,15 @@ function setWeatherView(view) {
       localities = all.map(([name,lat,lon])=>({name,lat,lon,key:searchKey(name)}));
     }
     const rank = p => p.key===value ? -1 : p.key.indexOf(value);
-    const places=saved ? savedPlaces() : localities.filter(p=>p.key.includes(value))
+    const area=typedSearchArea();
+    const places=saved ? savedPlaces() : localities.filter(p=>p.key.includes(value) && typedPlaceAllowed(p,area))
       .sort((a,b)=>rank(a)-rank(b)).slice(0,7);
     if(value.length===1 || (saved && !places.length)) {results.hidden=true;return;}
     if(saved) {const title=document.createElement('p');title.textContent='Preferiti';results.append(title);}
     places.forEach(function(p) {
       const button=document.createElement('button');button.type='button';button.textContent=p.name;
       button.addEventListener('click',function() {
+        if (!saved && !typedPlaceAllowed(p,typedSearchArea())) {searchPlaces();return;}
         map.flyTo({center:[p.lon,p.lat],zoom:8,duration:prefersReducedMotion?0:650});
         if(weatherView === 'forecast') showPoint(p.lon,p.lat,p.name);
         query.value=p.name;results.hidden=true;
@@ -177,8 +189,10 @@ function setWeatherView(view) {
   }
   query.addEventListener('input',searchPlaces);
   query.addEventListener('focus',searchPlaces);
+  document.addEventListener('forecast-model-changed',()=>{if(!results.hidden) searchPlaces();});
   query.addEventListener('keydown',function(e) {
     if(e.key === 'Escape') {results.hidden=true;query.blur();}
+    if(results.hidden) return;
     if(e.key === 'ArrowDown') {e.preventDefault();results.querySelector('button')?.focus();}
     if(e.key === 'Enter') results.querySelector('button')?.click();
   });

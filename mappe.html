@@ -6015,6 +6015,7 @@
           catalog = nextCatalog;
           currentData = next;
           currentIndex = nextIndex;
+          document.dispatchEvent(new Event("forecast-model-changed"));
           stepResources.clear(); extraResources.clear(); weatherFrames.clear(); prefetchFailures.clear();
           cacheStep(nextIndex, next);
           upperData = stormData = null;
@@ -18963,7 +18964,7 @@
         document.body.append(notice);
       }
     </script>
-    <script src="modern-ui.js?v=costa-2"></script>
+    <script src="modern-ui.js?v=costa-3"></script>
 
     <!-- Atmosfera viva rimossa insieme alle nubi 3D. -->
 
