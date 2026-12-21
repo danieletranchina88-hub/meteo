@@ -200,6 +200,207 @@
           </article>
           <article class="chart-card wide" data-chart-group="surface">
             <div class="chart-head"><div><h3>Vento al suolo</h3><p>Vento medio e raffiche. Le frecce seguono il flusso; tabella e CSV indicano la provenienza.</p></div><span class="chart-badge">km/h</span></div>
+            <div id="legend-wind" class="legend"></div><div id="chart-wind" class="chart-wrap"></div><div id="wind-direction" class="direction-strip"></div>
+          </article>
+          <article class="chart-card wide" data-chart-group="surface">
+            <div class="chart-head"><div><h3>Umidità, nuvolosità e nebbia</h3><p>Campi prognostici e indice diagnostico di nebbia non calibrato</p></div><span class="chart-badge">%</span></div>
+            <div id="legend-moisture" class="legend"></div><div id="chart-moisture" class="chart-wrap"></div>
+          </article>
+          <article class="chart-card" data-chart-group="hazards">
+            <div class="chart-head"><div><h3>Visibilità orizzontale</h3><p>Stima da saturazione e nebbia superficiale</p></div><span class="chart-badge">km</span></div>
+            <div id="legend-visibility" class="legend"></div><div id="chart-visibility" class="chart-wrap"></div>
+          </article>
+          <article class="chart-card" data-chart-group="convection">
+            <div class="chart-head"><div><h3>Algoritmo temporali</h3><p>Score deterministico, coerenza/copertura e contraddizioni interne</p></div><span class="chart-badge">0–100</span></div>
+            <div id="legend-convection" class="legend"></div><div id="chart-convection" class="chart-wrap"></div>
+          </article>
+          <article class="chart-card wide" data-chart-group="convection">
+            <div class="chart-head"><div><h3>Energia e inibizione convettiva</h3><p>ML-CAPE positivo e ML-CIN negativo forniti da ICON-2I</p></div><span class="chart-badge">J/kg</span></div>
+            <div id="legend-cape" class="legend"></div><div id="chart-cape" class="chart-wrap"></div>
+          </article>
+          <article class="chart-card" data-chart-group="convection">
+            <div class="chart-head"><div><h3>Moto verticale a 700 hPa</h3><p>Valori negativi indicano sollevamento atmosferico</p></div><span class="chart-badge">Pa/s</span></div>
+            <div id="legend-omega" class="legend"></div><div id="chart-omega" class="chart-wrap"></div>
+          </article>
+          <article class="chart-card wide" data-chart-group="convection">
+            <div class="chart-head"><div><h3>Distanza dalla struttura frontale</h3><p>Distanza minima dalle linee frontali fisiche pubblicate</p></div><span class="chart-badge">km</span></div>
+            <div id="legend-front-distance" class="legend"></div><div id="chart-front-distance" class="chart-wrap"></div>
+          </article>
+        </section>
+
+        <section class="risk-card" data-chart-group="hazards">
+          <div class="chart-head"><div><h3>Sequenza dei rischi diagnostici</h3><p>Ogni segmento rappresenta un’ora di previsione</p></div><span class="chart-badge">0–72 h</span></div>
+          <div id="risk-lines" class="risk-lines"></div>
+        </section>
+
+        <section class="table-card">
+          <div class="table-head"><button id="download"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg> CSV</button><h3>Dettaglio orario completo</h3><p>Scorri orizzontalmente per consultare tutti i parametri principali.</p></div>
+          <div class="table-scroll"><table id="hourly-table"></table></div>
+        </section>
+
+        <p class="method-note">Singolo run deterministico ICON-2I. Le serie sono interpolate bilinearmente fra i quattro punti dell’archivio dedicato (passo circa 0,20°), senza riempire valori mancanti. L'indice temporalesco 0–100 non è una probabilità calibrata. La sua coerenza interna non misura lo skill del modello. Il prodotto non sostituisce osservazioni, ensemble, allerte o bollettini ufficiali. <a href="https://github.com/danieletranchina88-hub/meteo/blob/main/docs/algoritmi_pericoli.md" target="_blank" rel="noopener">Formule, soglie e limitazioni</a>. Ricerca dei comuni siciliani basata sui dati di <a href="https://github.com/opendatasicilia/comuni-italiani/tree/main/dati" target="_blank" rel="noopener">Open Data Sicilia</a>. Le coordinate indicano un punto di riferimento comunale.</p>
+      </div>
+    </main>
+
+    <script src="forecast-cache.js?v=costa-2"></script>
+    <script src="point_bulletin.js"></script>
+    <script>
+      "use strict";
+
+      const CITIES = [
+        ["Palermo", 38.1157, 13.3615], ["Catania", 37.5079, 15.0830],
+        ["Messina", 38.1938, 15.5540], ["Trapani", 38.0176, 12.5372],
+        ["Agrigento", 37.3111, 13.5765], ["Caltanissetta", 37.4901, 14.0629],
+        ["Enna", 37.5655, 14.2742], ["Ragusa", 36.9269, 14.7255],
+        ["Siracusa", 37.0755, 15.2866], ["Roma", 41.9028, 12.4964],
+        ["Milano", 45.4642, 9.1900], ["Napoli", 40.8518, 14.2681],
+        ["Torino", 45.0703, 7.6869], ["Bologna", 44.4949, 11.3426],
+        ["Firenze", 43.7696, 11.2558], ["Genova", 44.4056, 8.9463],
+        ["Venezia", 45.4408, 12.3155], ["Bari", 41.1171, 16.8719],
+        ["Cagliari", 39.2238, 9.1217], ["Ancona", 43.6158, 13.5189],
+        ["Perugia", 43.1107, 12.3908], ["Pescara", 42.4618, 14.2161],
+        ["L'Aquila", 42.3498, 13.3995], ["Campobasso", 41.5603, 14.6627],
+        ["Potenza", 40.6404, 15.8056], ["Catanzaro", 38.9098, 16.5877],
+        ["Lecce", 40.3515, 18.1750], ["Trieste", 45.6495, 13.7768],
+        ["Trento", 46.0748, 11.1217], ["Bolzano", 46.4983, 11.3548],
+        ["Aosta", 45.7370, 7.3201]
+      ];
+
+      const state = {
+        manifest: null, tile: null, series: null,
+        latitude: 38.1157, longitude: 13.3615, locationName: "Palermo"
+      };
+      const statusNode = document.getElementById("status");
+      const contentNode = document.getElementById("content");
+      const latitudeInput = document.getElementById("latitude");
+      const longitudeInput = document.getElementById("longitude");
+
+      function finite(value) {
+        return value !== null && value !== undefined && value !== "" &&
+          Number.isFinite(Number(value));
+      }
+      function valueOrNull(value) { return finite(value) ? Number(value) : null; }
+      function clamp(value, minimum, maximum) { return Math.max(minimum, Math.min(maximum, value)); }
+      function format(value, decimals, suffix) {
+        // Decimali con la virgola, come sulla mappa.
+        return finite(value) ? Number(value).toFixed(decimals).replace(".", ",") + (suffix || "") : "—";
+      }
+      function escapeHtml(value) {
+        return String(value).replace(/[&<>"']/g, character => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        }[character]));
+      }
+      const timeFormats = [
+        new Intl.DateTimeFormat("it-IT", { timeZone:"Europe/Rome", day:"2-digit", hour:"2-digit" }),
+        new Intl.DateTimeFormat("it-IT", { timeZone:"Europe/Rome", weekday:"short", day:"2-digit", month:"short", hour:"2-digit", minute:"2-digit" })
+      ];
+      function dateLabel(value, long) {
+        return timeFormats[long ? 1 : 0].format(new Date(value));
+      }
+      function runLabel(value) {
+        return new Intl.DateTimeFormat("it-IT", {
+          day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit",
+          timeZone: "UTC", timeZoneName: "short"
+        }).format(new Date(value));
+      }
+      function setStatus(message, error) {
+        statusNode.textContent = message;
+        statusNode.classList.toggle("error", Boolean(error));
+        statusNode.hidden = false;
+        if (error) {
+          const retry = document.createElement("button");
+          retry.textContent = "Riprova";
+          retry.onclick = () => location.reload();
+          statusNode.append(" ",retry);
+        }
+      }
+
+      async function fetchJsonResource(url) {
+        const response = await fetch(url, {cache:"no-cache"});
+        if (!response.ok) throw new Error("risorsa non disponibile (" + response.status + ")");
+        if (!url.endsWith(".gz")) return response.json();
+        const encoding = (response.headers.get("content-encoding") || "").toLowerCase();
+        if (encoding.includes("gzip")) return response.json();
+        if (!response.body || typeof DecompressionStream === "undefined") {
+          throw new Error("il browser non supporta la decompressione dei dati");
+        }
+        return new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).json();
+      }
+
+      const $ = id => document.getElementById(id);
+      const dialog = $("locations");
+      const search = $("city-search");
+      const favoritesKey = "sicilia-meteo.preferiti.v1";
+      const inDomain = (lat,lon) => {
+        const d = state.manifest?.domain || {south:33.7,north:48.9,west:3,east:22};
+        return finite(lat) && finite(lon) && lat >= d.south && lat <= d.north && lon >= d.west && lon <= d.east;
+      };
+      const normalize = window.ForecastCache?.searchKey || (name=>name.trim().toLowerCase());
+      const searchIndex = extra => window.ForecastCache?.placeIndex?.(CITIES,extra) || CITIES.concat(extra);
+      const placeKey = ([,lat,lon]) => Number(lat).toFixed(4) + "," + Number(lon).toFixed(4);
+      const currentPlace = () => [state.locationName,state.latitude,state.longitude];
+      let favorites = [], places = searchIndex([]), placesRequest;
+      try {
+        favorites = JSON.parse(localStorage.getItem(favoritesKey) || "[]").filter(p =>
+          Array.isArray(p) && typeof p[0] === "string" && inDomain(p[1],p[2])).slice(0,20);
+      } catch (_) { /* La pagina funziona anche senza memoria persistente. */ }
+      function initializeCities() {
+        const query = new URLSearchParams(location.search);
+        const rawLat = query.get("lat")?.trim();
+        const rawLon = query.get("lon")?.trim();
+        const lat = Number(rawLat), lon = Number(rawLon);
+        if (rawLat && rawLon && Number.isFinite(lat) && Number.isFinite(lon)) {
+          state.latitude = lat;
+          state.longitude = lon;
+          state.locationName = (query.get("name") || "Punto selezionato").slice(0,80);
+        }
+        latitudeInput.value = state.latitude.toFixed(4);
+        longitudeInput.value = state.longitude.toFixed(4);
+        $("place-heading").textContent = state.locationName;
+      }
+      function updateFavorite() {
+        const saved = favorites.some(p => placeKey(p) === placeKey(currentPlace()));
+        $("favorite").setAttribute("aria-pressed", String(saved));
+        $("favorite").title = saved ? "Rimuovi dai preferiti" : "Salva nei preferiti";
+        $("favorite").setAttribute("aria-label", $("favorite").title);
+      }
+      let feedbackTimer;
+      function feedback(text) {
+        clearTimeout(feedbackTimer);
+        $("feedback").textContent = text;
+        feedbackTimer = setTimeout(() => $("feedback").textContent = "",3000);
+      }
+      $("favorite").onclick = () => {
+        const saved = $("favorite").getAttribute("aria-pressed") === "true";
+        favorites = saved ? favorites.filter(p => placeKey(p)!==placeKey(currentPlace())) : [currentPlace(), ...favorites].slice(0,20);
+        updateFavorite();
+        try { localStorage.setItem(favoritesKey,JSON.stringify(favorites)); }
+        catch (_) { feedback("Preferiti disponibili solo in questa scheda"); }
+      };
+      function choosePlace([name,lat,lon]) {
+        if (!inDomain(lat,lon)) { $("geo-message").textContent = "Località fuori dal dominio ICON-2I."; return; }
+        dialog.close();
+        latitudeInput.value = Number(lat).toFixed(4);
+        longitudeInput.value = Number(lon).toFixed(4);
+        state.locationName = name;
+        window.scrollTo(0,0);
+        loadLocation();
+      }
+      function showMatches() {
+        const q = normalize(search.value);
+        const box = $("matches");
+        box.replaceChildren();
+        const matches = places.filter(p => normalize(p[0]).includes(q) && inDomain(p[1],p[2]));
+        if (q) matches.sort((a,b) => (normalize(a[0])===q ? -1 : normalize(a[0]).indexOf(q)) - (normalize(b[0])===q ? -1 : normalize(b[0]).indexOf(q)));
+        function group(label, list, icon) {
+          if (!list.length) return;
+          const title = document.createElement("h3");
+          title.textContent = label;
+          box.append(title);
+          for (const p of list) {
+            const option = document.createElement("button");
+            option.innerHTML = icon + escapeHtml(p[0]) + '<small>' + Number(p[1]).toFixed(2) + '° N · ' + Number(p[2]).toFixed(2) + '° E</small>';
+            option.onclick = () => choosePlace(p);
             box.append(option);
           }
         }
@@ -374,3 +575,793 @@
       function windSpeed(u, v) { return mapValues(u, v, (a, b) => Math.hypot(a, b) * 3.6); }
       function windDirection(u, v) {
         return mapValues(u, v, (a, b) => a === 0 && b === 0 ? null : (Math.atan2(a, b) * 180 / Math.PI + 540) % 360);
+      }
+      function compass(degrees) {
+        if (!finite(degrees)) return "—";
+        return ["N","NE","E","SE","S","SO","O","NO"][Math.round(Number(degrees) / 45) % 8];
+      }
+
+      function seriesExtent(seriesList, fixedDomain) {
+        if (fixedDomain) return fixedDomain.slice();
+        const values = seriesList.flatMap(series => series.values.filter(finite).map(Number));
+        if (!values.length) return null;
+        let minimum = Math.min(...values), maximum = Math.max(...values);
+        if (minimum === maximum) { minimum -= 1; maximum += 1; }
+        const padding = (maximum - minimum) * .12;
+        return [minimum - padding, maximum + padding];
+      }
+      function pathSegments(values, xScale, yScale) {
+        const segments = []; let current = [];
+        values.forEach((value, index) => {
+          if (finite(value)) current.push([xScale(index), yScale(Number(value))]);
+          else if (current.length) { segments.push(current); current = []; }
+        });
+        if (current.length) segments.push(current);
+        return segments.map(points => {
+          if (points.length < 2) {
+            return { points, path:`M${points[0][0].toFixed(1)},${points[0][1].toFixed(1)}` };
+          }
+          let path = `M${points[0][0].toFixed(1)},${points[0][1].toFixed(1)}`;
+          for (let index = 1; index < points.length; index += 1) {
+            const previous = points[index - 1];
+            const currentPoint = points[index];
+            const midpoint = (previous[0] + currentPoint[0]) / 2;
+            path += ` C${midpoint.toFixed(1)},${previous[1].toFixed(1)} ${midpoint.toFixed(1)},${currentPoint[1].toFixed(1)} ${currentPoint[0].toFixed(1)},${currentPoint[1].toFixed(1)}`;
+          }
+          return { points, path };
+        });
+      }
+      function legendHtml(seriesList) {
+        return seriesList.map(series =>
+          `<span class="legend-item"><span class="legend-dot" style="background:${series.color}"></span>${escapeHtml(series.label)}</span>`
+        ).join("");
+      }
+
+      function renderChart(id, seriesList, options) {
+        options = options || {};
+        const container = document.getElementById(id);
+        if (container.closest("[hidden]")) return;
+        const legend = document.getElementById("legend-" + id.replace("chart-", ""));
+        if (legend) legend.innerHTML = legendHtml(seriesList);
+        const extent = seriesExtent(seriesList, options.domain);
+        const count = state.series.times.length;
+        if (!extent || !count) {
+          container.innerHTML = '<div class="chart-empty">Parametro non disponibile in questo run</div>';
+          return;
+        }
+        // Keep SVG text at its intended pixel size on narrow screens.
+        const width = Math.max(280, container.clientWidth || 600);
+        const height = 290, left = 48, right = 18, top = 20, bottom = 40;
+        const plotWidth = width - left - right, plotHeight = height - top - bottom;
+        const xScale = index => left + (count <= 1 ? 0 : index / (count - 1) * plotWidth);
+        const yScale = value => top + (extent[1] - value) / (extent[1] - extent[0]) * plotHeight;
+        const gradientPrefix = id.replace(/[^a-z0-9]/gi, "");
+        let definitions = "";
+        seriesList.forEach((series, index) => {
+          definitions += `<linearGradient id="${gradientPrefix}-line-${index}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${series.color}" stop-opacity=".18"></stop><stop offset="100%" stop-color="${series.color}" stop-opacity=".01"></stop></linearGradient>`;
+          definitions += `<linearGradient id="${gradientPrefix}-bar-${index}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${series.color}" stop-opacity="1"></stop><stop offset="100%" stop-color="${series.color}" stop-opacity=".58"></stop></linearGradient>`;
+        });
+        let svg = `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeHtml(options.aria || "Grafico meteorologico")}"><defs>${definitions}</defs>`;
+        const dayRanges = [];
+        let rangeStart = 0;
+        for (let index = 1; index <= count; index += 1) {
+          const previousDay = localDate.format(new Date(state.series.times[index - 1].validTime));
+          const currentDay = index < count ? localDate.format(new Date(state.series.times[index].validTime)) : null;
+          if (previousDay !== currentDay) {
+            dayRanges.push([rangeStart, index - 1]);
+            rangeStart = index;
+          }
+        }
+        // Stessa altezza solare usata dalle icone, indipendente dal fuso del browser.
+        let nightStart = null;
+        for (let index = 0; index <= count; index += 1) {
+          const isNight = index < count && solarElevation(dates[index],state.latitude,state.longitude) < -0.8;
+          if (isNight && nightStart === null) nightStart = index;
+          if ((!isNight || index === count) && nightStart !== null) {
+            const sx = nightStart === 0 ? left : (xScale(nightStart - 1) + xScale(nightStart)) / 2;
+            const ex = index >= count ? width - right : (xScale(index - 1) + xScale(index)) / 2;
+            svg += `<rect class="night-shade" x="${sx}" y="${top}" width="${Math.max(0, ex - sx)}" height="${plotHeight}"></rect>`;
+            nightStart = null;
+          }
+        }
+        dayRanges.forEach((range, dayIndex) => {
+          const startX = range[0] === 0 ? left : (xScale(range[0] - 1) + xScale(range[0])) / 2;
+          const endX = range[1] === count - 1 ? width - right : (xScale(range[1]) + xScale(range[1] + 1)) / 2;
+          if (dayIndex) svg += `<line class="day-divider" x1="${startX}" x2="${startX}" y1="${top}" y2="${height-bottom}"></line>`;
+          const labelDate = new Date(state.series.times[range[0]].validTime);
+          const dayLabel = new Intl.DateTimeFormat("it-IT", { timeZone:"Europe/Rome", weekday:"short", day:"2-digit" }).format(labelDate);
+          if (endX-startX>42) svg += `<text class="day-label" x="${(startX+endX)/2}" y="${top+19}" text-anchor="middle">${escapeHtml(dayLabel)}</text>`;
+        });
+        for (let tick = 0; tick <= 5; tick += 1) {
+          const value = extent[1] - (extent[1] - extent[0]) * tick / 5;
+          const y = yScale(value);
+          svg += `<line class="chart-grid" x1="${left}" x2="${width-right}" y1="${y}" y2="${y}"></line>`;
+          svg += `<text class="chart-axis" x="${left-10}" y="${y+6}" text-anchor="end">${Number(value).toFixed(options.axisDecimals ?? 0).replace(".", ",")}</text>`;
+        }
+        const axisUnit = options.unit || (seriesList[0] && seriesList[0].unit) || "";
+        if (axisUnit) {
+          svg += `<text class="chart-unit" x="${left-10}" y="${top-6}" text-anchor="end">${escapeHtml(axisUnit)}</text>`;
+        }
+        // Linea dello zero solo quando i dati attraversano davvero lo 0
+        // (0 °C in inverno, ascesa/discesa per omega): non per la pioggia,
+        // dove lo zero e' solo effetto del padding dell'asse.
+        const crossesZero = seriesList.some(
+          series => series.values.some(value => finite(value) && Number(value) < 0)
+        );
+        if (crossesZero && extent[1] > 0) {
+          const zero = yScale(0);
+          svg += `<line class="chart-zero" x1="${left}" x2="${width-right}" y1="${zero}" y2="${zero}"></line>`;
+        }
+        // Tacche orarie ogni 6 h (00/06/12/18), come nei meteogrammi ufficiali.
+        state.series.times.forEach((time, index) => {
+          const hour = parseInt(clock.format(new Date(time.validTime)));
+          if (hour % 6 !== 0) return;
+          const x = xScale(index);
+          svg += `<line class="chart-tick" x1="${x}" x2="${x}" y1="${height-bottom}" y2="${height-bottom+5}"></line>`;
+          svg += `<text class="chart-hour" x="${x}" y="${height-11}" text-anchor="middle">${String(hour).padStart(2,"0")}</text>`;
+        });
+        seriesList.forEach((series, seriesIndex) => {
+          if (series.bars) {
+            const barWidth = Math.max(2, plotWidth / count * .6);
+            const base = yScale(Math.max(0, extent[0]));
+            series.values.forEach((value, index) => {
+              if (!finite(value) || Number(value) <= 0) return;
+              const y = yScale(Number(value));
+              svg += `<rect x="${xScale(index)-barWidth/2}" y="${Math.min(y,base)}" width="${barWidth}" height="${Math.max(1,Math.abs(base-y))}" rx="1" fill="${series.color}" fill-opacity="0.82"></rect>`;
+            });
+          } else {
+            pathSegments(series.values, xScale, yScale).forEach(segment => {
+              if (seriesIndex === 0 && series.fill !== false && segment.points.length > 1) {
+                const first = segment.points[0], last = segment.points[segment.points.length - 1];
+                const area = `${segment.path} L${last[0].toFixed(1)},${(height-bottom).toFixed(1)} L${first[0].toFixed(1)},${(height-bottom).toFixed(1)} Z`;
+                svg += `<path d="${area}" fill="url(#${gradientPrefix}-line-${seriesIndex})"></path>`;
+              }
+              svg += `<path d="${segment.path}" fill="none" stroke="${series.color}" stroke-width="${series.width || 2.4}" stroke-linecap="round" stroke-linejoin="round"></path>`;
+            });
+          }
+        });
+        const primaryValues = seriesList[0] && seriesList[0].values || [];
+        const primaryFinite = primaryValues.map((value,index) => finite(value) ? { value:Number(value), index } : null).filter(Boolean);
+        if (primaryFinite.length && !seriesList[0].bars) {
+          const minimum = primaryFinite.reduce((a,b) => a.value < b.value ? a : b);
+          const maximum = primaryFinite.reduce((a,b) => a.value > b.value ? a : b);
+          const extremeDecimals = seriesList[0].decimals ?? (options.axisDecimals ?? 0);
+          const extremeUnit = seriesList[0].unit || "";
+          [[maximum, true], [minimum, false]].forEach(entry => {
+            const pointValue = entry[0], isMax = entry[1];
+            const cx = xScale(pointValue.index), cy = yScale(pointValue.value);
+            // Etichetta sopra il punto, ma sotto se troppo vicina al bordo
+            // superiore (dove ci sono i nomi dei giorni) o inferiore.
+            const dy = isMax
+              ? (cy - top < 30 ? 16 : -9)
+              : (height - bottom - cy < 24 ? -9 : 16);
+            svg += `<circle class="chart-extreme" cx="${cx}" cy="${cy}" r="3.6" fill="${seriesList[0].color}"></circle>`;
+            svg += `<text class="chart-extreme-label" x="${cx}" y="${cy + dy}" text-anchor="middle">${escapeHtml(format(pointValue.value, extremeDecimals, extremeUnit))}</text>`;
+          });
+        }
+        svg += `<line class="chart-cursor" x1="${left}" x2="${left}" y1="${top}" y2="${height-bottom}"></line>`;
+        svg += `<rect class="interaction" x="${left}" y="${top}" width="${plotWidth}" height="${plotHeight}" fill="transparent"></rect></svg>`;
+        container.innerHTML = svg + '<div class="chart-tooltip"></div>';
+        const svgNode = container.querySelector("svg");
+        const cursor = container.querySelector(".chart-cursor");
+        const tooltip = container.querySelector(".chart-tooltip");
+        function showHour(index) {
+          if (index === null) { cursor.style.opacity = "0"; tooltip.style.display = "none"; return; }
+          const ratio = xScale(index) / width;
+          const x = xScale(index);
+          cursor.setAttribute("x1", x); cursor.setAttribute("x2", x); cursor.style.opacity = "1";
+          tooltip.innerHTML = `<b>${escapeHtml(dateLabel(state.series.times[index].validTime, true))} · +${state.series.times[index].leadHours}h</b>` +
+            seriesList.map(series => `${escapeHtml(series.label)}: ${format(series.values[index], series.decimals ?? 1, series.unit || "")}`).join("<br>");
+          tooltip.style.display = "block";
+          tooltip.style.left = clamp(ratio * container.clientWidth - 78, 4, container.clientWidth - 194) + "px";
+        }
+        // One shared hour across all charts; SVG margins are excluded from the hit test.
+        container.showForecastHour = showHour;
+        let previousHour = -1;
+        function point(event) {
+          const rectangle = svgNode.getBoundingClientRect();
+          const chartX = (event.clientX - rectangle.left) / rectangle.width * width;
+          const ratio = clamp((chartX - left) / plotWidth, 0, 1);
+          const index = Math.round(ratio * (count - 1));
+          if (index === previousHour) return;
+          previousHour = index;
+          document.querySelectorAll(".chart-card:not([hidden]) .chart-wrap").forEach(chart => chart.showForecastHour?.(index));
+        }
+        svgNode.setAttribute("tabindex","0");
+        svgNode.setAttribute("aria-label", (options.aria || "Grafico meteo") + ". Frecce per scorrere le ore.");
+        let keyboardHour = 0;
+        svgNode.addEventListener("keydown",event=>{
+          if(!["ArrowLeft","ArrowRight","Home","End"].includes(event.key)) return;
+          event.preventDefault();
+          keyboardHour = event.key === "Home" ? 0 : event.key === "End" ? count-1 : clamp(keyboardHour + (event.key === "ArrowRight" ? 1 : -1),0,count-1);
+          document.querySelectorAll(".chart-wrap").forEach(chart=>chart.showForecastHour?.(keyboardHour));
+        });
+        svgNode.addEventListener("pointermove", point);
+        svgNode.addEventListener("pointerdown", point);
+        svgNode.addEventListener("pointerleave", () => {
+          previousHour = -1;
+          document.querySelectorAll(".chart-wrap").forEach(chart => chart.showForecastHour?.(null));
+        });
+      }
+
+      function renderDirection(values, speeds) {
+        const node = document.getElementById("wind-direction");
+        node.innerHTML = values.map((value, index) => ({ value, index }))
+          .filter(item => item.index % 3 === 0 || item.index === values.length - 1)
+          .map(item => {
+            const { value, index } = item;
+            const time = state.series.times[index].validTime;
+            const label = index % 6 === 0 ? dateLabel(time, false) : "";
+            const rotation = finite(value) ? (Number(value) + 180) % 360 : null;
+            const direction = rotation === null
+              ? (speeds[index] === 0 ? "Calma di vento" : "Direzione non disponibile")
+              : `Da ${compass(value)}, verso ${compass(rotation)}`;
+            const description = escapeHtml(`${dateLabel(time, true)}: ${direction}`);
+            const transform = rotation === null ? "" : ` style="transform:rotate(${rotation}deg)"`;
+            return `<div class="direction-cell" title="${description}"><span role="img" aria-label="${description}"${transform}>${rotation === null ? "—" : "↑"}</span><small aria-hidden="true">${escapeHtml(label)}</small></div>`;
+        }).join("");
+      }
+
+      // Icone disegnate, non emoji: le emoji cambiano forma e colore da un
+      // sistema all'altro e su una pagina di dati sembrano un giocattolo.
+      // Tratto unico, stesso spessore delle icone della mappa.
+      const WEATHER_ICONS = {
+        sole: '<circle cx="12" cy="12" r="4.2"></circle><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"></path>',
+        luna: '<path d="M19.5 14.2A8 8 0 0 1 9.8 4.5a8 8 0 1 0 9.7 9.7Z"></path>',
+        variabile: '<circle cx="8.2" cy="8.4" r="3"></circle><path d="M8.2 2.6v1.5M2.4 8.4h1.5M4.1 4.3l1.1 1.1M12.3 4.3l-1.1 1.1"></path><path d="M9 19.5h8.2a3.6 3.6 0 0 0 .5-7.2 5 5 0 0 0-9.4 1.3A3 3 0 0 0 9 19.5Z"></path>',
+        variabileNotte: '<path d="M10.8 7.6A4.6 4.6 0 0 1 5.6 2.9a4.6 4.6 0 1 0 5.2 4.7Z"></path><path d="M9 19.5h8.2a3.6 3.6 0 0 0 .5-7.2 5 5 0 0 0-9.4 1.3A3 3 0 0 0 9 19.5Z"></path>',
+        coperto: '<path d="M7 18.5h10.4a4.2 4.2 0 0 0 .6-8.4 6 6 0 0 0-11.4 1.6A3.5 3.5 0 0 0 7 18.5Z"></path>',
+        rovesci: '<path d="M7 15.5h10.4a4.2 4.2 0 0 0 .6-8.4A6 6 0 0 0 6.6 8.7 3.5 3.5 0 0 0 7 15.5Z"></path><path d="M9.5 18.2l-.8 2.3M14.5 18.2l-.8 2.3"></path>',
+        pioggia: '<path d="M7 14.5h10.4a4.2 4.2 0 0 0 .6-8.4A6 6 0 0 0 6.6 7.7 3.5 3.5 0 0 0 7 14.5Z"></path><path d="M8 17.2l-1.1 3.3M12.2 17.2l-1.1 3.3M16.4 17.2l-1.1 3.3"></path>',
+        temporale: '<path d="M7 14.5h10.4a4.2 4.2 0 0 0 .6-8.4A6 6 0 0 0 6.6 7.7 3.5 3.5 0 0 0 7 14.5Z"></path><path d="M12.6 15.6l-2.4 3.4h3l-1.8 3" stroke-linejoin="round"></path>'
+      };
+
+      function weatherIcon(name) {
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'
+          + (WEATHER_ICONS[name] || WEATHER_ICONS.coperto) + '</svg>';
+      }
+
+      // Altezza del sole sull'orizzonte, in gradi. Formula approssimata
+      // (declinazione ed equazione del tempo al primo ordine): sbaglia meno
+      // di un grado, piu' che abbastanza per distinguere il giorno dalla notte.
+      function solarElevation(date, latitude, longitude) {
+        const giorno = (Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate())
+          - Date.UTC(date.getUTCFullYear(), 0, 0)) / 86400000;
+        const ore = date.getUTCHours() + date.getUTCMinutes() / 60;
+        const gamma = 2 * Math.PI / 365 * (giorno - 1 + (ore - 12) / 24);
+        const declinazione = 0.006918 - 0.399912 * Math.cos(gamma) + 0.070257 * Math.sin(gamma)
+          - 0.006758 * Math.cos(2 * gamma) + 0.000907 * Math.sin(2 * gamma);
+        const equazione = 229.18 * (0.000075 + 0.001868 * Math.cos(gamma) - 0.032077 * Math.sin(gamma)
+          - 0.014615 * Math.cos(2 * gamma) - 0.040849 * Math.sin(2 * gamma));
+        const oraSolare = ore + longitude / 15 + equazione / 60;
+        const angoloOrario = (oraSolare - 12) * 15 * Math.PI / 180;
+        const lat = latitude * Math.PI / 180;
+        return Math.asin(Math.sin(lat) * Math.sin(declinazione)
+          + Math.cos(lat) * Math.cos(declinazione) * Math.cos(angoloOrario)) * 180 / Math.PI;
+      }
+
+      function weatherSymbol(series, index) {
+        const storm = series.convectionProbability && series.convectionProbability[index];
+        const rain = series.rainStep && series.rainStep[index];
+        const cloud = series.cloudCover && series.cloudCover[index];
+        const quando = new Date(series.times[index].validTime);
+        const notte = Number.isFinite(state.latitude) && Number.isFinite(state.longitude)
+          && !Number.isNaN(quando.getTime())
+          && solarElevation(quando, state.latitude, state.longitude) < -0.8;
+        if (finite(storm) && Number(storm) >= 70) return { symbol:weatherIcon("temporale"), label:"temporali", className:"storm" };
+        if (finite(rain) && Number(rain) >= 2) return { symbol:weatherIcon("pioggia"), label:"pioggia", className:"rain" };
+        if (finite(rain) && Number(rain) >= .1) return { symbol:weatherIcon("rovesci"), label:"rovesci", className:"rain" };
+        if (finite(cloud) && Number(cloud) >= 80) return { symbol:weatherIcon("coperto"), label:"coperto", className:"" };
+        if (finite(cloud) && Number(cloud) >= 45) return { symbol:weatherIcon(notte ? "variabileNotte" : "variabile"), label:"variabile", className:"" };
+        if (!finite(cloud)) return {symbol:"—", label:"dato assente", className:""};
+        return { symbol:weatherIcon(notte ? "luna" : "sole"), label:"sereno", className: notte ? "night" : "clear" };
+      }
+
+      function renderWeatherStrip(series) {
+        const indexes = series.times.map((_, index) => index)
+          .filter(index => index % 3 === 0 || index === series.times.length - 1);
+        document.getElementById("weather-strip").innerHTML = indexes.map(index => {
+          const condition = weatherSymbol(series, index);
+          const time = new Date(series.times[index].validTime);
+          const when = new Intl.DateTimeFormat("it-IT", {
+            timeZone:"Europe/Rome", weekday:"short", hour:"2-digit"
+          }).format(time);
+          const extra = finite(series.rainStep[index]) && Number(series.rainStep[index]) >= .1
+            ? format(series.rainStep[index], 1, " mm")
+            : (finite((series.convectionProbability || [])[index]) && Number(series.convectionProbability[index]) >= 40
+              ? format(series.convectionProbability[index], 0, "/100 temp.") : condition.label);
+          return `<div class="weather-cell ${condition.className}" title="${escapeHtml(dateLabel(series.times[index].validTime, true))}">` +
+            `<span class="when">${escapeHtml(when)}</span><span class="symbol" aria-hidden="true">${condition.symbol}</span>` +
+            `<b>${format(series.temperature2m[index],0,"°")}</b><small>${escapeHtml(extra)}</small></div>`;
+        }).join("");
+      }
+
+      function renderRisks(series) {
+        const definitions = [
+          ["Indice nebbia", series.fogProbability, value => value >= 65 ? "high" : value >= 35 ? "medium" : value > 10 ? "low" : ""],
+          ["Indice temporali", series.convectionProbability, value => value >= 70 ? "high" : value >= 40 ? "medium" : value > 15 ? "low" : ""],
+          ["Rischio gelicidio", series.freezingRainRisk, value => value >= 2 ? "high" : value >= 1 ? "medium" : ""],
+          ["Foehn", series.foehnIndex, value => value === 1 ? "north" : value === 2 ? "south" : ""]
+        ];
+        document.getElementById("risk-lines").innerHTML = definitions.map(definition =>
+          `<div class="risk-row"><b>${definition[0]}</b><div class="risk-track">` +
+          (definition[1] || []).map((value, index) =>
+            `<span class="risk-cell ${finite(value) ? definition[2](Number(value)) : ""}" title="${escapeHtml(dateLabel(series.times[index].validTime, true))}: ${format(value,0,"")}"></span>`
+          ).join("") + "</div></div>"
+        ).join("");
+      }
+
+      function minMax(values) {
+        const finiteValues = (values || []).filter(finite).map(Number);
+        return finiteValues.length ? [Math.min(...finiteValues), Math.max(...finiteValues)] : [null, null];
+      }
+      function sum(values) {
+        return (values || []).filter(finite).reduce((total, value) => total + Number(value), 0);
+      }
+      function renderSummary(series) {
+        const temperature = minMax(series.temperature2m);
+        const wind = minMax(series.wind10);
+        const gust = minMax(series.gust10);
+        const convection = minMax(series.convectionProbability);
+        const visibility = minMax(series.visibilityKm);
+        const convectionIndex = (series.convectionProbability || []).reduce((best, value, index) =>
+          finite(value) && (!best || Number(value) > best.value)
+            ? { value:Number(value), index:index } : best, null);
+        const confidenceAtPeak = convectionIndex && series.stormConfidence
+          ? series.stormConfidence[convectionIndex.index] : null;
+        const cards = [
+          ["Temperatura minima", format(temperature[0],1," °C"), "nelle 72 ore"],
+          ["Temperatura massima", format(temperature[1],1," °C"), "nelle 72 ore"],
+          ["Pioggia totale", format(series.rainStep?.length && series.rainStep.every(finite) ? sum(series.rainStep) : null,1," mm"), "somma dei passi"],
+          ["Vento / raffica", format(gust[1] !== null ? Math.max(wind[1] || 0, gust[1]) : wind[1],0," km/h"), gust[1] !== null ? "massimo previsto" : "vento a 10 metri"],
+          ["Picco indice temporali", format(convection[1],0,"/100"), finite(confidenceAtPeak) ? "coerenza interna " + format(confidenceAtPeak,0,"/100") : "score massimo"],
+          ["Visibilità minima", format(visibility[0],1," km"), "stima diagnostica"]
+        ];
+        document.getElementById("summary").innerHTML = cards.map(card =>
+          `<article class="summary-card"><small>${card[0]}</small><strong>${card[1]}</strong><span>${card[2]}</span></article>`
+        ).join("");
+      }
+
+      function renderPointBulletin(series) {
+        const builder = window.MeteoPointBulletin && window.MeteoPointBulletin.buildPointBulletin;
+        if (!builder) return;
+        const bulletin = builder(series, state.locationName);
+        document.getElementById("point-bulletin-title").textContent = bulletin.title;
+        document.getElementById("point-bulletin-validity").textContent = "Validità " + bulletin.validity;
+        document.getElementById("point-bulletin-confidence").textContent =
+          "Copertura dati " + (bulletin.dataCoverage || bulletin.confidence) + " · completezza " + bulletin.completeness + "%";
+        const sections = bulletin.sections || bulletin.paragraphs.map(text => ({ title:"Analisi", text:text }));
+        document.getElementById("point-bulletin-copy").replaceChildren(
+          ...sections.map(section => {
+            const paragraph = document.createElement("p");
+            const title = document.createElement("strong");
+            title.textContent = section.title;
+            paragraph.appendChild(title);
+            paragraph.appendChild(document.createTextNode(section.text));
+            return paragraph;
+          })
+        );
+        document.getElementById("point-bulletin-note").textContent = bulletin.disclaimer;
+      }
+
+      function renderTable(series) {
+        const rows = series.times.map((time, index) => {
+          const direction = series.direction10[index];
+          return `<tr><td>${escapeHtml(dateLabel(time.validTime, true))}<br>+${time.leadHours}h</td>` +
+            `<td>${format(series.temperature2m[index],1,"°")}</td>` +
+            `<td>${format(series.feelsLike[index],1,"°")}</td>` +
+            `<td>${format(series.dewPoint[index],1,"°")}</td>` +
+            `<td>${format(series.rainStep[index],2,"")}</td>` +
+            `<td>${format(series.wind10[index],0,"")} ${compass(direction)}</td>` +
+            `<td>${format(series.gust10[index],0,"")}</td>` +
+            `<td>${format(series.relativeHumidity2m[index],0,"%")}</td>` +
+            `<td>${format(series.cloudCover[index],0,"%")}</td>` +
+            `<td>${format(series.pressureMsl[index],1,"")}</td>` +
+            `<td>${format(series.convectionProbability[index],0,"/100")}</td>` +
+            `<td>${format((series.stormConfidence || [])[index],0,"/100")}</td>` +
+            `<td>${format(series.capeMl[index],0,"")}</td>` +
+            `<td>${format(series.cinMl[index],0,"")}</td>` +
+            `<td>${format(series.visibilityKm[index],1,"")}</td></tr>`;
+        }).join("");
+        document.getElementById("hourly-table").innerHTML =
+          "<thead><tr><th>Validità</th><th>T 2m</th><th>Percepita</th><th>Rugiada</th><th>Pioggia mm</th><th>Vento km/h</th><th>Raffica km/h</th><th>UR</th><th>Nubi</th><th>Pressione</th><th>Indice temp.</th><th>Coer.</th><th>CAPE</th><th>CIN</th><th>Vis. km</th></tr></thead><tbody>" + rows + "</tbody>";
+      }
+
+      const localDate = new Intl.DateTimeFormat("sv-SE", {timeZone:"Europe/Rome", year:"numeric", month:"2-digit", day:"2-digit"});
+      const dayTitle = new Intl.DateTimeFormat("it-IT", {timeZone:"Europe/Rome", weekday:"long", day:"numeric", month:"short"});
+      const clock = new Intl.DateTimeFormat("it-IT", {timeZone:"Europe/Rome", hour:"2-digit", minute:"2-digit"});
+      let selectedHour = 0, hourStep = 1, dates = [], groups = new Map();
+      let requestedTime = Date.parse(new URLSearchParams(location.search).get("valid"));
+      const dayName = new Intl.DateTimeFormat("it-IT", {timeZone:"Europe/Rome",weekday:"long"});
+      const dayNumber = new Intl.DateTimeFormat("it-IT", {timeZone:"Europe/Rome",day:"numeric",month:"short"});
+      const shortDay = new Intl.DateTimeFormat("it-IT",{timeZone:"Europe/Rome",weekday:"short"});
+      const strip = $("day-hours");
+      const closestNow = () => nearestIndex(dates,Date.now());
+      const at = (key,i,digits,unit) => format(state.series[key]?.[i],digits,unit);
+      const placeParams = () => new URLSearchParams({lat:state.latitude.toFixed(4),lon:state.longitude.toFixed(4)});
+      function permalink() {
+        const url = new URL(location.pathname,location.origin);
+        url.search = placeParams();
+        url.searchParams.set("name",state.locationName);
+        url.searchParams.set("valid",dates[selectedHour].toISOString());
+        return url.href;
+      }
+      $("share").onclick = async () => {
+        const url = permalink();
+        try { await navigator.clipboard.writeText(url); feedback("Link copiato"); }
+        catch (_) { window.prompt("Copia il link alla previsione",url); }
+      };
+      function renderReading() {
+        const i = selectedHour, date = dates[i], weather = weatherSymbol(state.series,i);
+        const elevation = solarElevation(date,state.latitude,state.longitude);
+        const hero = document.querySelector(".hero");
+        hero.dataset.light = elevation < -0.8 ? "night" : elevation < 12 ? "golden" : "day";
+        hero.dataset.sky = weather.className || (weather.label === "coperto" ? "overcast" : "mixed");
+        const outdated = Date.now() > dates[dates.length-1].getTime()+3600000;
+        $("headline-weather").innerHTML =
+          '<div class="valid-at">'+ (outdated ? 'Archivio · ' : 'Previsione · ') + dayTitle.format(date) + ' · ore ' + clock.format(date) + '</div>' +
+          '<div class="reading"><strong>'+at("temperature2m",i,0,"°")+'</strong><span class="sky-symbol '+weather.className+'">'+weather.symbol+'</span>'+
+          '<div><b>'+weather.label+'</b><span>Percepita '+at("feelsLike",i,0,"°")+'</span></div></div>'+
+          '<div class="metrics">' + [
+            ['<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h9a3 3 0 1 0-3-3M2 12h17a2.5 2.5 0 1 0-2.5-2.5M4 16h10a3 3 0 1 1-3 3"/></svg>','Vento',at("wind10",i,0," km/h")],
+            ['<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2C10 6 5 10 5 14a7 7 0 0 0 14 0c0-4-5-8-7-12Z"/><path d="M8.5 14a3.5 3.5 0 0 0 3.5 3.5"/></svg>','Umidità',at("relativeHumidity2m",i,0,"%")],
+            ['<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15a4.5 4.5 0 1 1 1-8.9A5.7 5.7 0 0 1 17.6 8a3.5 3.5 0 0 1 .5 7M8 17l-1 3m5-4-1 4m5-3-1 3"/></svg>','Pioggia',at("rainStep",i,1," mm")],
+            ['<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18a10 10 0 1 1 18 0H3ZM12 14l5-5M6 12h1m5-6v1"/><circle cx="12" cy="14" r="1"/></svg>','Pressione',at("pressureMsl",i,0," hPa")]
+          ].map(([icon,label,value])=>'<div>'+icon+'<span>'+label+'</span><b>'+value+'</b></div>').join("")+'</div>';
+        $("now").hidden = outdated || i===closestNow();
+        const params = placeParams();
+        params.set("nome",state.locationName);
+        params.set("ora",date.toISOString());
+        document.querySelectorAll(".map-link").forEach(a=>a.href="mappe.html?"+params);
+        document.querySelector(".radar-link").href = "radar.html?"+params;
+        const key = localDate.format(date);
+        for (const tile of $("days").children) tile.setAttribute("aria-pressed",String(tile.dataset.day===key));
+        for (const button of strip.querySelectorAll("button")) button.setAttribute("aria-pressed",String(+button.dataset.hour===i));
+      }
+      function representative(indices) {
+        return indices.reduce((a,b) => Math.abs(parseInt(clock.format(dates[a]))-12) <= Math.abs(parseInt(clock.format(dates[b]))-12) ? a : b);
+      }
+      function collectDailyRain(times, steps) {
+        const hour = 3600000, rainByDay = new Map();
+        for (let i=1; i<times.length; i++) {
+          const end = times[i].getTime(), start = times[i-1].getTime();
+          if (end-start !== hour) continue;
+          // rainStep covers the preceding hour, not the instant of validity.
+          const day = localDate.format(end-1);
+          let rain = rainByDay.get(day);
+          if (!rain) {
+            rain = {values:[], first:start, last:start, gap:false};
+            rainByDay.set(day,rain);
+          }
+          rain.gap ||= rain.last !== start;
+          rain.last = end;
+          rain.values.push(steps?.[i]);
+        }
+        for (const [day,rain] of rainByDay) {
+          // Local midnight checks work for both 23- and 25-hour days.
+          rain.complete = !rain.gap && localDate.format(rain.first-1) !== day &&
+            localDate.format(rain.last) !== day;
+          rain.total = rain.values.every(finite) ? sum(rain.values) : null;
+        }
+        return rainByDay;
+      }
+      function renderDays(series) {
+        const rainByDay = collectDailyRain(dates,series.rainStep);
+        const values = (series.temperature2m || []).filter(finite);
+        const low = Math.min(...values), span = Math.max(1,Math.max(...values)-low);
+        const today = localDate.format(new Date());
+        const next = new Date(today + "T12:00:00Z");
+        next.setUTCDate(next.getUTCDate()+1);
+        $("days").innerHTML = Array.from(groups,([key,indices])=>{
+          const temps = indices.map(i=>series.temperature2m?.[i]).filter(finite);
+          const rain = rainByDay.get(key);
+          const midday = representative(indices), date = dates[midday], w = weatherSymbol(series,midday);
+          const min = temps.length ? Math.min(...temps) : null, max = temps.length ? Math.max(...temps) : null;
+          const range = temps.length ? '<i style="left:'+((min-low)/span*95)+'%;width:'+Math.max(5,(max-min)/span*95)+'%"></i>' : "";
+          const title = key===today ? "Oggi" : key===localDate.format(next) ? "Domani" : dayName.format(date);
+          const note = w.label+' alle '+clock.format(date)+' · '+indices.length+' ore disponibili';
+          const rainSum = format(rain?.total,1," mm");
+          const rainPartial = finite(rain?.total) && !rain.complete;
+          const rainLabel = rainPartial ? 'Pioggia parziale ('+rain.values.length+' h): '+rainSum : 'Pioggia '+rainSum;
+          return '<button class="day-tile" data-day="'+key+'" title="'+note+'">'+
+            '<span class="day-name"><b>'+title+'</b><small>'+dayNumber.format(date)+(indices.length<20?' · '+indices.length+' h':'')+'</small></span>'+
+            '<span class="symbol '+w.className+'" role="img" aria-label="'+note+'">'+w.symbol+'</span>'+
+            '<span class="rain-total" aria-label="'+rainLabel+'" title="'+rainLabel+'">'+rainSum+(rainPartial?" <small>parz.</small>":"")+'</span>'+
+            '<span class="min">'+format(min,0,"°")+'</span><span class="range">'+range+'</span><b>'+format(max,0,"°")+'</b></button>';
+        }).join("");
+      }
+      // La linea si interrompe sui dati mancanti. L'asse segue i campioni visualizzati.
+      function hourlyGraph(indices) {
+        const values = indices.map(i=>state.series.temperature2m?.[i]);
+        const good = values.filter(finite);
+        if (!good.length) return "";
+        const lo = Math.min(...good), range = Math.max(1,Math.max(...good)-lo);
+        const width = values.length*80;
+        let lines = "", dots = "", start, previous;
+        values.forEach((value,i)=>{
+          if (!finite(value)) return;
+          const x = i*80+40, y = +(48-(value-lo)/range*39).toFixed(2);
+          if (!finite(values[i-1])) { start=x; previous="M"+x+" "+y; }
+          else previous+=" L"+x+" "+y;
+          if (!finite(values[i+1])) {
+            lines+='<path d="'+previous+' V72H'+start+'Z" fill="url(#thermal-fill)"/><path d="'+previous+'" fill="none" stroke="#ffc56b" stroke-width="2.2"/>';
+          }
+          dots+='<circle cx="'+x+'" cy="'+y+'" r="3.7" fill="#ffce80" stroke="#312e31" stroke-width="1.4"/>';
+        });
+        return '<svg class="thermal" viewBox="0 0 '+width+' 72" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="thermal-fill" x2="0" y2="1"><stop stop-color="#ffb446" stop-opacity=".25"/><stop offset="1" stop-color="#ffb446" stop-opacity="0"/></linearGradient></defs>'+lines+dots+'</svg>';
+      }
+      function renderHours() {
+        const indices = dates.map((_,i)=>i).filter(i=>(i-selectedHour)%hourStep===0);
+        strip.innerHTML='<div class="track" style="--count:'+indices.length+'">'+hourlyGraph(indices)+indices.map(i=>{
+          const w=weatherSymbol(state.series,i), date=dates[i];
+          const day = shortDay.format(date);
+          const note = dayTitle.format(date)+' '+clock.format(date)+', '+w.label+', '+at('temperature2m',i,0,' gradi')+
+            ', pioggia oraria '+at('rainStep',i,1,' mm')+', vento '+at('wind10',i,0,' km/h');
+          return '<button data-hour="'+i+'" title="'+note+'" aria-label="'+note+'"><time datetime="'+date.toISOString()+'">'+
+            '<small>'+day+'</small>'+clock.format(date)+'</time><span class="symbol '+w.className+'">'+w.symbol+'</span>'+
+            '<b>'+at("temperature2m",i,0,"°")+'</b><span class="rain-value"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2C10 6 5 10 5 14a7 7 0 0 0 14 0c0-4-5-8-7-12Z"/><path d="M8.5 14a3.5 3.5 0 0 0 3.5 3.5"/></svg>'+at("rainStep",i,1,"")+'<small> mm</small></span>'+
+            '<span class="wind-value">'+at("wind10",i,0,"")+'<small> km/h</small></span></button>';
+        }).join("")+'</div>';
+      }
+      function checkScroll() {
+        $("earlier").disabled = strip.scrollLeft<2;
+        $("later").disabled = strip.scrollLeft+strip.clientWidth>=strip.scrollWidth-2;
+      }
+      function revealSelection() {
+        const item = strip.querySelector('[aria-pressed="true"]');
+        if (item) strip.scrollLeft = item.offsetLeft - Math.min(item.offsetWidth,strip.clientWidth/4);
+        const day = $("days").querySelector('[aria-pressed="true"]');
+        if (day) $("days").scrollLeft = day.offsetLeft-8;
+        checkScroll();
+      }
+      function selectHour(i, rebuild=false) {
+        selectedHour = i;
+        if (rebuild || !strip.querySelector('[data-hour="'+i+'"]')) renderHours();
+        renderReading();
+        if (rebuild) revealSelection();
+      }
+      function renderOverview(series) {
+        dates = series.times.map(t=>new Date(t.validTime));
+        if (!dates.length) throw new Error("nessuna scadenza disponibile");
+        groups = new Map();
+        dates.forEach((date,i)=>{
+          const day=localDate.format(date);
+          if (!groups.has(day)) groups.set(day,[]);
+          groups.get(day).push(i);
+        });
+        renderDays(series);
+        const linked = dates.findIndex(date=>date.getTime()===requestedTime);
+        selectHour(linked<0 ? closestNow() : linked,true);
+        if (Number.isFinite(requestedTime) && linked<0) feedback("Ora del link fuori dal ciclo disponibile");
+        requestedTime = NaN;
+        $("period").textContent= dateLabel(dates[0],true)+" – "+dateLabel(dates.at(-1),true);
+        updateFavorite();
+        $("share").disabled = $("favorite").disabled = false;
+      }
+      $("days").onclick = event=>{
+        const tile = event.target.closest("[data-day]");
+        if (!tile) return;
+        const indices = groups.get(tile.dataset.day);
+        selectHour(indices.includes(closestNow()) ? closestNow() : representative(indices),true);
+      };
+      strip.onclick = event=>{
+        const item=event.target.closest("[data-hour]");
+        if (item) selectHour(+item.dataset.hour);
+      };
+      strip.onkeydown = event=>{
+        if (!["ArrowLeft","ArrowRight"].includes(event.key)) return;
+        const target = event.key==="ArrowLeft" ? event.target.previousElementSibling : event.target.nextElementSibling;
+        if (target?.matches("button")) { event.preventDefault(); target.focus(); selectHour(+target.dataset.hour); }
+      };
+      $("now").onclick = () => selectHour(closestNow(),true);
+      strip.addEventListener("scroll",checkScroll,{passive:true});
+      new ResizeObserver(()=>{ if (!contentNode.hidden) revealSelection(); }).observe(strip);
+      for (const [id,sign] of [["earlier",-1],["later",1]]) {
+        $(id).onclick=()=>strip.scrollBy({left:sign*strip.clientWidth*.8,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+      }
+      document.querySelector(".switch-step").onclick = event=>{
+        const button=event.target.closest("[data-step]");
+        if(!button) return;
+        hourStep=Number(button.dataset.step);
+        document.querySelectorAll("[data-step]").forEach(item=>item.setAttribute("aria-pressed",String(item===button)));
+        selectHour(selectedHour,true);
+      };
+
+      function renderAll() {
+        const s = state.series;
+        s.dewPoint = dewPoint(s.temperature2m, s.relativeHumidity2m);
+        s.wind10 = windSpeed(s.windU10, s.windV10);
+        s.gust10 = (s.windGust10 || []).map(value => finite(value) ? Number(value) * 3.6 : null);
+        s.direction10 = windDirection(s.windU10, s.windV10);
+        s.visibilityKm = (s.visibility || []).map(value => finite(value) ? Number(value) / 1000 : null);
+
+        renderOverview(s);
+        renderSummary(s);
+        renderPointBulletin(s);
+        renderWeatherStrip(s);
+        renderRisks(s);
+        renderTable(s);
+        scheduleCharts();
+      }
+
+      function drawCharts() {
+        const s = state.series;
+        renderChart("chart-temperature", [
+          { label:"Temperatura", values:s.temperature2m || [], color:"#ff6b7a", unit:" °C", decimals:1 },
+          { label:"Percepita", values:s.feelsLike || [], color:"#ffad4d", unit:" °C", decimals:1 },
+          { label:"Punto di rugiada", values:s.dewPoint, color:"#46b7ea", unit:" °C", decimals:1 }
+        ], { axisDecimals:0, aria:"Temperatura nelle 72 ore" });
+        renderChart("chart-rain", [
+          { label:"Precipitazione", values:s.rainStep || [], color:"#46b7ea", unit:" mm", decimals:2, bars:true }
+        ], { domain:[0, Math.max(1, ...((s.rainStep || []).filter(finite).map(Number)))], axisDecimals:1 });
+        renderChart("chart-pressure", [
+          { label:"Pressione", values:s.pressureMsl || [], color:"#b08cff", unit:" hPa", decimals:1 }
+        ], { axisDecimals:0 });
+        renderChart("chart-wind", [
+          { label:"Vento a 10 m", values:s.wind10, color:"#46b7ea", unit:" km/h", decimals:0 },
+          { label:"Raffica", values:s.gust10, color:"#ffad4d", unit:" km/h", decimals:0, fill:false }
+        ], { domain:[0, Math.max(20, ...s.wind10.filter(finite), ...s.gust10.filter(finite))], axisDecimals:0 });
+        renderDirection(s.direction10, s.wind10);
+        renderChart("chart-moisture", [
+          { label:"UR 2 m", values:s.relativeHumidity2m || [], color:"#46b7ea", unit:"%", decimals:0 },
+          { label:"Nuvolosità", values:s.cloudCover || [], color:"#a9bccb", unit:"%", decimals:0 },
+          { label:"Indice nebbia", values:s.fogProbability || [], color:"#3fd29b", unit:"/100", decimals:0 }
+        ], { domain:[0,100], axisDecimals:0 });
+        renderChart("chart-visibility", [
+          { label:"Visibilità", values:s.visibilityKm, color:"#3fd29b", unit:" km", decimals:1 }
+        ], { domain:[0, Math.max(10, ...s.visibilityKm.filter(finite))], axisDecimals:0 });
+        renderChart("chart-convection", [
+          { label:"Score", values:s.convectionProbability || [], color:"#ff6b7a", unit:"/100", decimals:0 },
+          { label:"Coerenza interna", values:s.stormConfidence || [], color:"#46b7ea", unit:"/100", decimals:0, fill:false },
+          { label:"Contraddizioni", values:s.stormContradiction || [], color:"#a9bccb", unit:"/100", decimals:0, fill:false, width:1.6 }
+        ], { domain:[0,100], axisDecimals:0 });
+        renderChart("chart-cape", [
+          { label:"ML-CAPE", values:s.capeMl || [], color:"#ff6b7a", unit:" J/kg", decimals:0 },
+          { label:"ML-CIN", values:s.cinMl || [], color:"#46b7ea", unit:" J/kg", decimals:0 }
+        ], { axisDecimals:0 });
+        renderChart("chart-omega", [
+          { label:"Omega 700", values:s.omega700 || [], color:"#b08cff", unit:" Pa/s", decimals:3 }
+        ], { axisDecimals:2 });
+        renderChart("chart-front-distance", [
+          { label:"Distanza", values:s.frontDistanceKm || [], color:"#46b7ea", unit:" km", decimals:0 }
+        ], { domain:[0, Math.max(100, ...((s.frontDistanceKm || []).filter(finite).map(Number)))], axisDecimals:0 });
+      }
+
+      let locationRequest = 0;
+      async function loadLocation() {
+        const request = ++locationRequest;
+        contentNode.hidden = true;
+        $("share").disabled = $("favorite").disabled = true;
+        $("favorite").setAttribute("aria-pressed","false");
+        $("now").hidden = true;
+        feedback("");
+        for (const a of document.querySelectorAll(".map-link, .radar-link")) a.search = "";
+        state.series = null;
+        document.getElementById("headline-weather").replaceChildren();
+        document.getElementById("place-heading").textContent = state.locationName;
+        if (!state.manifest) return;
+        const lat = Number(latitudeInput.value), lon = Number(longitudeInput.value);
+        if (!finite(lat) || !finite(lon)) return setStatus("Inserisci coordinate valide.", true);
+        const domain = state.manifest.domain;
+        if (lat < domain.south || lat > domain.north || lon < domain.west || lon > domain.east) {
+          return setStatus("Il punto è fuori dal dominio ICON-2I disponibile.", true);
+        }
+        state.latitude = lat; state.longitude = lon;
+        const tileMeta = selectTile(lat, lon);
+        if (!tileMeta) return setStatus("Riquadro meteogrammi non disponibile per questo punto.", true);
+        setStatus("Caricamento delle previsioni per " + state.locationName + "…");
+        try {
+          const tile = await getTile(tileMeta.file);
+          if(request !== locationRequest) return;
+          state.tile = tile;
+          state.series = extractSeries(tile, lat, lon);
+
+          contentNode.hidden = false;
+          renderAll();
+          statusNode.hidden = true;
+          if(location.hash === "#meteogrammi" && !window.chartsOpened){ window.chartsOpened=true; document.getElementById("meteogrammi").scrollIntoView(); }
+        } catch (error) {
+          if(request !== locationRequest) return;
+          contentNode.hidden = true;
+          setStatus("Impossibile caricare la previsione. " + error.message, true);
+        }
+      }
+
+      // Tre riquadri in memoria, separati per ciclo del modello.
+      const tiles = new Map();
+      async function getTile(file) {
+        const run = state.manifest.runTime;
+        const key = run + "/" + file;
+        if (!tiles.has(key)) {
+          const pending = fetchJsonResource("data_weather/meteograms/" + file).then(data=>{
+            if (Date.parse(data.runTime) !== Date.parse(run)) throw new Error("aggiornamento dati in corso, riprova fra poco");
+            return data;
+          });
+          tiles.set(key,pending);
+          pending.catch(()=>{ if (tiles.get(key)===pending) tiles.delete(key); });
+          if (tiles.size>3) tiles.delete(tiles.keys().next().value);
+        }
+        return tiles.get(key);
+      }
+      $("download").onclick = () => {
+        const fields = {temperature2m:"Temperatura °C",feelsLike:"Percepita °C",dewPoint:"Rugiada °C",rainStep:"Pioggia mm",
+          wind10:"Vento km/h",direction10:"Direzione di provenienza °",gust10:"Raffica km/h",relativeHumidity2m:"UR %",
+          cloudCover:"Nubi %",pressureMsl:"Pressione hPa",convectionProbability:"Indice temporali 0-100",
+          stormConfidence:"Coerenza 0-100",capeMl:"CAPE J/kg",cinMl:"CIN J/kg",visibilityKm:"Visibilità km"};
+        const rows = [["Ciclo UTC","Validità UTC","Latitudine","Longitudine",...Object.values(fields)]];
+        state.series.times.forEach((time,i)=>rows.push([state.manifest.runTime,time.validTime,format(state.latitude,4,""),
+          format(state.longitude,4,""),...Object.keys(fields).map(k=>finite(state.series[k]?.[i])?at(k,i,2,""):"")]));
+        const csv = rows.map(row=>row.join(";")).join("\r\n");
+        const a = document.createElement("a");
+        a.href=URL.createObjectURL(new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"}));
+        a.download="ICON-2I_"+state.latitude+"_"+state.longitude+".csv";
+        a.click();
+        setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+      };
+      function updateNav() {
+        const charts = $("meteogrammi").getBoundingClientRect().top<=120 && !contentNode.hidden;
+        for (const a of document.querySelectorAll('.site-nav a[href^="#"]')) {
+          if (a.hash===(charts?"#meteogrammi":"#previsioni")) a.setAttribute("aria-current","page");
+          else a.removeAttribute("aria-current");
+        }
+      }
+      window.addEventListener("scroll",updateNav,{passive:true});
+
+      document.querySelectorAll(".tab").forEach(button => {
+        button.setAttribute("aria-pressed",String(button.classList.contains("active")));
+        button.addEventListener("click", () => {
+          document.querySelectorAll(".tab").forEach(item => { item.classList.toggle("active", item === button); item.setAttribute("aria-pressed",String(item===button)); });
+          const group = button.dataset.group;
+          document.querySelectorAll("[data-chart-group]").forEach(card => {
+            card.hidden = group !== "all" && card.dataset.chartGroup !== group;
+          });
+          scheduleCharts();
+        });
+      });
+
+      document.querySelectorAll("[data-chart-group]").forEach(card => { card.hidden = card.dataset.chartGroup !== "surface"; });
+
+      // Only a width change redraws the charts; scrolling and pointer moves do not.
+      const chartGrid = document.querySelector(".charts-grid");
+      let chartLayoutWidth = 0, chartFrame = 0, chartDirty = true;
+      let chartsNearby = !("IntersectionObserver" in window);
+      function scheduleCharts() {
+        chartDirty = true;
+        if (!chartsNearby || chartFrame || !state.series || contentNode.hidden) return;
+        chartFrame = requestAnimationFrame(() => {
+          chartFrame = 0;
+          if (!chartsNearby || contentNode.hidden) return;
+          drawCharts();
+          chartDirty = false;
+        });
+      }
+      if (!chartsNearby) {
+        new IntersectionObserver(([entry]) => {
+          chartsNearby = entry.isIntersecting;
+          if (chartsNearby && chartDirty) scheduleCharts();
+        }, {rootMargin:"650px 0px"}).observe(chartGrid);
+      }
+      new ResizeObserver(entries => {
+        const width = Math.round(entries[0].contentRect.width);
+        if (width === chartLayoutWidth) return;
+        chartLayoutWidth = width;
+        scheduleCharts();
+      }).observe(chartGrid);
+
+      async function initialize() {
+        initializeCities();
+        try {
+          state.manifest = await fetchJsonResource("data_weather/meteograms/catalog.json");
+          document.getElementById("run-time").textContent = "Run " + runLabel(state.manifest.runTime);
+          const hours = state.manifest.hours;
+          document.getElementById("forecast-range").textContent =
+            hours.length + " scadenze · +" + hours[0] + " → +" + hours[hours.length - 1] + " h";
+          await loadLocation();
+        } catch (error) {
+          setStatus("Archivio ICON-2I non disponibile. " + error.message, true);
+        }
+      }
+      initialize();
+    </script>
+  </body>
+</html>
