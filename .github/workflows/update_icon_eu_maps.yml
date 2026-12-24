@@ -13,6 +13,8 @@ on:
     paths:
       - '.github/workflows/update_icon_eu_maps.yml'
       - 'scripts/process_icon_eu_maps.py'
+      - 'scripts/icon_eu_preflight.py'
+      - 'scripts/tests/test_icon_eu_preflight.py'
       - 'scripts/tests/test_icon_eu_maps.py'
       - 'scripts/test_icon_eu_extended.py'
       - 'scripts/tests/test_icon_eu_front_native.py'
@@ -24,6 +26,8 @@ on:
     paths:
       - '.github/workflows/update_icon_eu_maps.yml'
       - 'scripts/process_icon_eu_maps.py'
+      - 'scripts/icon_eu_preflight.py'
+      - 'scripts/tests/test_icon_eu_preflight.py'
       - 'scripts/tests/test_icon_eu_maps.py'
       - 'scripts/test_icon_eu_extended.py'
       - 'scripts/tests/test_icon_eu_front_native.py'
@@ -50,6 +54,7 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install numpy scipy eccodes xarray contourpy
       - run: |
+          python scripts/tests/test_icon_eu_preflight.py
           python scripts/test_icon_eu_extended.py
           python scripts/tests/test_icon_eu_front_native.py
           python scripts/tests/test_front_occlusion.py
@@ -95,19 +100,25 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install numpy scipy eccodes xarray contourpy
         if: steps.recupero.outputs.gia_pubblicato != 'true'
+      - name: Verifica ciclo ordinario già pubblicato
+        id: ordinario
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/icon_eu_preflight.py
       - name: Prepara la previsione europea DWD
-        if: steps.recupero.outputs.gia_pubblicato != 'true'
+        if: steps.recupero.outputs.gia_pubblicato != 'true' && steps.ordinario.outputs.gia_pubblicato != 'true'
         env:
           OPENBLAS_NUM_THREADS: '1'
           OMP_NUM_THREADS: '1'
-          CICLO_RECUPERO: ${{ steps.recupero.outputs.run }}
+          CICLO_RECUPERO: ${{ steps.recupero.outputs.run || steps.ordinario.outputs.run }}
         run: |
           set -euo pipefail
           args=()
           if [[ -n "$CICLO_RECUPERO" ]]; then args=(--run "$CICLO_RECUPERO"); fi
           python scripts/process_icon_eu_maps.py --output "$RUNNER_TEMP/iconeu/data_weather_eu" "${args[@]}"
       - name: Pubblica solo sul ramo snapshot ICON-EU
-        if: steps.recupero.outputs.gia_pubblicato != 'true'
+        if: steps.recupero.outputs.gia_pubblicato != 'true' && steps.ordinario.outputs.gia_pubblicato != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
