@@ -433,5 +433,38 @@ if not 17.0 <= shift_km <= 19.0:
     print("  FAIL: lo steering deve valere un quarto del vento di strato")
     ok = False
 
+# U) Il moto trasversale non segue gli estremi o il centro della polilinea.
+def _heading_candidate(west, east, latitude, flow=0.0, reverse=False):
+    axis = np.column_stack((np.linspace(west, east, 21), np.full(21, latitude)))
+    if reverse:
+        axis = axis[::-1].copy()
+    return {
+        "coordinates": axis,
+        "warmNormal": np.tile([0., -1.], (len(axis), 1)),
+        "airmassMotionKmh": flow, "ofaSpeedMps": -flow / 3.6,
+        "tendencyMotionKmh": flow,
+    }
+
+def _classify_two(a, b):
+    track = ft.Track(901, 0, a)
+    track.hours.append(3); track.lines[3] = b
+    return ft.classify_track(track, 3)
+
+initial = _heading_candidate(-12, 8, 54)
+extended = _heading_candidate(-3, 23, 54, reverse=True)
+assert np.allclose(ft._normal_motion_vector(initial, extended, 3), [0, 0], atol=.01)
+assert _classify_two(initial, extended)["motionBearingDeg"] is None
+shifted = _heading_candidate(-3, 23, 53.4, 22, reverse=True)
+motion = ft._normal_motion_vector(initial, shifted, 3)
+assert abs(motion[0]) < .02 and -23 < motion[1] < -21, motion
+assert _classify_two(initial, shifted)["motionBearingDeg"] == 180.0
+assert _classify_two(_heading_candidate(-12, 8, 54, 22), _heading_candidate(-10, -5, 54.6, 22))["motionBearingDeg"] is None  # one physical signal disagrees
+initial_warm = _heading_candidate(-12, 8, 54, -22)
+short_warm = _heading_candidate(-10, -5, 54.6, -22, reverse=True)
+assert _classify_two(initial_warm, short_warm)["motionBearingDeg"] == 0.0
+far = _heading_candidate(20, 33, 54)
+assert np.all(np.isnan(ft._normal_motion_vector(initial, far, 3)))
+print("U) moto trasversale: estensione, spostamento, inversione dei vertici, assenza di supporto")
+
 print("\nESITO:", "SUPERATO" if ok else "DA RIVEDERE")
 raise SystemExit(0 if ok else 1)
