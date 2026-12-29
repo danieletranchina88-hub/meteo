@@ -3,6 +3,7 @@ NWP pubblica gia' run piu' nuovi: il sito ha continuato a rieseguire con
 successo un run vecchio di 43 ore, perche' get_latest_run_files() guardava
 solo il catalogo. Queste prove fissano il confronto fra le due fonti.
 """
+import os
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -141,6 +142,78 @@ def test_nessuna_fonte_disponibile_non_pubblica_nulla():
     assert file_list == []
 
 
+class ArchiveReached(Exception):
+    """Sentinel for entering ordinary processing without downloading data."""
+
+
+def _check_processor(minimum, selected, files, source, should_proceed, expected_error=None):
+    with patch.dict(os.environ, {"CICLO_ATTESO": minimum}), \
+         patch.object(process_data, "get_latest_run_files", return_value=(selected, files, source)) as selector, \
+         patch.object(process_data.RawGribArchive, "from_environment", side_effect=ArchiveReached) as archive, \
+         patch.object(process_data, "collect_observations") as observations, \
+         patch.object(process_data.os, "makedirs") as mkdir, \
+         patch.object(process_data.shutil, "rmtree") as remove, \
+         patch.object(process_data, "download_surface_fields_direct") as direct_download:
+        try:
+            process_data.process_data()
+        except ArchiveReached:
+            assert should_proceed, "un ciclo vecchio è entrato nell'elaborazione"
+            archive.assert_called_once_with(run_time=process_data.iso_z(selected))
+        except SystemExit as error:
+            assert not should_proceed, "un ciclo valido è stato respinto"
+            assert error.code != 0, "il ciclo automatico assente deve fallire"
+            assert expected_error in str(error), str(error)
+            archive.assert_not_called()
+        else:
+            raise AssertionError("il processore non ha né respinto né iniziato il ciclo")
+        if expected_error == "CICLO_ATTESO non valido":
+            selector.assert_not_called()
+        else:
+            selector.assert_called_once_with()
+        observations.assert_not_called()
+        mkdir.assert_not_called()
+        remove.assert_not_called()
+        direct_download.assert_not_called()
+
+
+def test_minimo_automatico_ferma_cicli_vecchi_e_assenti():
+    expected = "2026-09-20T00:00:00Z"
+    for selected, files, source in [
+        (datetime(2026, 9, 19, 12, tzinfo=timezone.utc), ["old.grib"], "catalog"),
+        (datetime(2026, 9, 19, 12, tzinfo=timezone.utc), ["__nwp_direct__"], "nwp-direct"),
+        (None, [], "catalog"),
+        (datetime(2026, 9, 20, 0, tzinfo=timezone.utc), [], "catalog"),
+    ]:
+        _check_processor(expected, selected, files, source, False, "Mantengo i dati pubblicati")
+
+
+def test_minimo_automatico_lascia_avanzare_ciclo_esatto_o_piu_recente():
+    expected = "2026-09-20T00:00:00Z"
+    for hour in (0, 12):
+        for source, files in (("catalog", ["ok.grib"]), ("nwp-direct", ["__nwp_direct__"])):
+            _check_processor(expected, datetime(2026, 9, 20, hour, tzinfo=timezone.utc), files, source, True)
+
+
+def test_senza_minimo_automatico_la_selezione_manuale_resta_invariata():
+    selected = datetime(2026, 9, 19, 12, tzinfo=timezone.utc)
+    _check_processor("", selected, ["old.grib"], "catalog", True)
+    with patch.dict(os.environ, {"CICLO_ATTESO": ""}), \
+         patch.object(process_data, "get_latest_run_files", return_value=(None, [], "catalog")), \
+         patch.object(process_data.RawGribArchive, "from_environment") as archive:
+        try:
+            process_data.process_data()
+        except SystemExit as error:
+            assert error.code == 0
+        else:
+            raise AssertionError("uscita manuale assente")
+        archive.assert_not_called()
+
+
+def test_minimo_non_valido_fallisce_prima_della_selezione():
+    for value in ("sbagliato", "2026-02-30T00:00:00Z", "2026-09-20T06:00:00Z", "2026-09-20T00:00:00", "2026-09-20T00:00:00+00:00"):
+        _check_processor(value, None, [], "catalog", False, "CICLO_ATTESO non valido")
+
+
 if __name__ == "__main__":
     test_directory_piu_recente_del_catalogo_vince()
     test_catalogo_vince_quando_e_gia_allineato()
@@ -148,4 +221,8 @@ if __name__ == "__main__":
     test_cartella_senza_t2m_ancora_in_scrittura_viene_scartata()
     test_catalogo_irraggiungibile_usa_comunque_la_directory()
     test_nessuna_fonte_disponibile_non_pubblica_nulla()
+    test_minimo_automatico_ferma_cicli_vecchi_e_assenti()
+    test_minimo_automatico_lascia_avanzare_ciclo_esatto_o_piu_recente()
+    test_senza_minimo_automatico_la_selezione_manuale_resta_invariata()
+    test_minimo_non_valido_fallisce_prima_della_selezione()
     print("Run-selection tests passed")

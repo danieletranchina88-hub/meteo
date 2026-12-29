@@ -1666,8 +1666,33 @@ def temperature_celsius(values):
     return result
 
 
+def minimum_expected_run():
+    """Optional UTC cycle requested by the automatic workflow (00/12 UTC)."""
+    value = os.environ.get("CICLO_ATTESO", "")
+    if not value:
+        return None
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}T(?:00|12):00:00Z", value):
+        raise SystemExit(f"CICLO_ATTESO non valido: {value!r}")
+    try:
+        return datetime.strptime(value, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    except ValueError:
+        raise SystemExit(f"CICLO_ATTESO non valido: {value!r}") from None
+
+
 def process_data():
+    expected_run = minimum_expected_run()
     run_dt, file_list, run_source = get_latest_run_files()
+    # Use the result of the existing single catalog/direct-source selection.
+    # Reject stale or missing automatic cycles before archive setup, temporary
+    # directory changes or downloading any GRIB; keep the final workflow check.
+    if expected_run is not None and (
+        run_dt is None or not file_list or run_dt < expected_run
+    ):
+        selected = iso_z(run_dt) if run_dt is not None else "nessuno"
+        raise SystemExit(
+            f"Il ciclo {iso_z(expected_run)} non è ancora disponibile "
+            f"(selezionato: {selected}). Mantengo i dati pubblicati."
+        )
     if not file_list:
         print("Nessun dato trovato.")
         sys.exit(0)

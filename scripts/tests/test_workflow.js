@@ -420,6 +420,19 @@ prova('il segnale di riserva avvia solo il workflow su main per il ciclo corrent
   }
 });
 
+prova('il minimo automatico arriva al processore e resta verificato prima della pubblicazione', () => {
+  const processor = blocco('      - name: Run ICON-2I processor',
+    '      - name: Verifica il ciclo prodotto dalle esecuzioni automatiche');
+  const verifica = blocco('      - name: Verifica il ciclo prodotto dalle esecuzioni automatiche',
+    '      - name: Calcola downscaling locale da osservazioni e ICON');
+  const env = /CICLO_ATTESO: \$\{\{ needs\.ambito\.outputs\.ciclo_atteso \}\}/;
+  assert.match(processor, env);
+  assert.match(processor, /run: python scripts\/process_data\.py/);
+  assert.match(verifica, env);
+  assert.match(verifica, /datetime\.fromisoformat\(riga\['runTime'\]\) < atteso/);
+  assert.match(verifica, /if not catalogo:/);
+});
+
 Promise.all(inCorso).then(() => {
   console.log(ok ? 'ESITO: SUPERATO' : 'ESITO: DA RIVEDERE');
   process.exitCode = ok ? 0 : 1;

@@ -522,6 +522,7 @@ jobs:
 
       - name: Run ICON-2I processor
         env:
+          CICLO_ATTESO: ${{ needs.ambito.outputs.ciclo_atteso }}
           # Storage is intentionally opt-in.  With no bucket secret the
           # processor continues in verified sample-only mode; with a bucket it
           # fails closed on any raw-GRIB upload or checksum mismatch.
