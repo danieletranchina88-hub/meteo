@@ -1990,6 +1990,31 @@
         animation: spin 0.76s linear infinite;
       }
 
+      #forecast-cycle-warning:not([hidden]) {
+        position: fixed;
+        top: calc(var(--testa, 60px) + var(--safe-top) + 10px);
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 31;
+        max-width: calc(100vw - 120px);
+        min-height: 34px;
+        padding: 6px 12px;
+        border: 1px solid #e8ba6e;
+        border-radius: 9px;
+        color: #ffe7b5;
+        background: #192a36;
+        font-size: 12px;
+        font-weight: 700;
+        box-shadow: 0 3px 14px rgba(0,0,0,.4);
+        cursor: pointer;
+      }
+
+      @media (max-width: 1099px) {
+        #forecast-cycle-warning:not([hidden]) {
+          top: calc(var(--testa, 60px) + var(--safe-top) + 116px);
+        }
+      }
+
       #toast {
         position: fixed;
         z-index: 95;
@@ -2959,6 +2984,7 @@
     <div id="loading" role="status" aria-live="polite">
       <span class="spinner"></span><span id="loading-text">Caricamento modello…</span>
     </div>
+    <button id="forecast-cycle-warning" type="button" hidden aria-label="Dati non allineati: aggiorna la pagina">Dati non allineati · Aggiorna</button>
     <div id="toast" role="status" aria-live="polite"></div>
 
     <script src="forecast-cache.js?v=costa-2"></script>
@@ -5617,15 +5643,19 @@
       }
 
       function requestStormData() {
-        const index = currentIndex, model = activeModel;
+        const index = currentIndex, model = activeModel, sequence = catalog;
         fetchExtra(index,"storm").then(function(data) {
-          if(index !== currentIndex || model !== activeModel) return;
+          if(index !== currentIndex || model !== activeModel || sequence !== catalog) return;
           if(!data) throw new Error("Campo assente");
           stormData = data; stormIndex = index;
           renderWeather(); updateLegend(); refreshSelectedPoint(); scheduleFrameWarmup();
-        }).catch(function() {
-          if(index !== currentIndex || model !== activeModel) return;
-          toast("Campo non disponibile per questa scadenza"); selectedLevel = "surface"; setLayer("temp");
+        }).catch(function(error) {
+          if(index !== currentIndex || model !== activeModel || sequence !== catalog) return;
+          if (error?.code === "FORECAST_TIME_MISMATCH") {
+            stormData = null; stormIndex = -1; markForecastMismatch();
+            toast("Dati non allineati: aggiorna la pagina");
+          } else toast("Campo non disponibile per questa scadenza");
+          selectedLevel = "surface"; setLayer("temp");
         });
       }
 
@@ -5645,9 +5675,9 @@
       }
 
       function requestUpperData() {
-        const index = currentIndex, model = activeModel, key = activeLayer;
+        const index = currentIndex, model = activeModel, key = activeLayer, sequence = catalog;
         fetchExtra(index,"upper").then(function(data) {
-          if(index !== currentIndex || model !== activeModel) return;
+          if(index !== currentIndex || model !== activeModel || sequence !== catalog) return;
           if(!data) throw new Error("Campo assente");
           upperData = data; upperIndex = index;
           // Il campo in quota e' arrivato: se il run non porta l'anomalia lo
@@ -5659,8 +5689,14 @@
           }
           // Anche i valori sulle citta' si leggono dal campo appena arrivato.
           renderWeather(); updateLegend(); refreshSelectedPoint(); requestVectorRender(); scheduleFrameWarmup();
-        }).catch(function() {
-          if(index !== currentIndex || model !== activeModel || key !== activeLayer) return;
+        }).catch(function(error) {
+          if(index !== currentIndex || model !== activeModel || key !== activeLayer || sequence !== catalog) return;
+          if (error?.code === "FORECAST_TIME_MISMATCH") {
+            upperData = null; upperIndex = -1; markForecastMismatch();
+            toast("Dati non allineati: aggiorna la pagina");
+            selectedLevel = "surface"; setLayer("temp");
+            return;
+          }
           if (isDiagnostic925(key)) {
             upperData = null; upperIndex = index;
             renderWeather(); updateLayerUi(); updateLegend(); refreshSelectedPoint();
@@ -5791,23 +5827,58 @@
           dataWorker.postMessage({id:id,url:new URL(url,location.href).href});
         });
       }
+      // I nomi ICON-2I sono riutilizzati a ogni ciclo. Controllare PRIMA
+      // della cache impedisce di abbinare una griglia nuova a un'ora vecchia.
+      function validateForecastTimes(item, meta) {
+        for (const field of ["runTime", "validTime"]) {
+          const expected = Date.parse(item?.[field]);
+          const actual = Date.parse(meta?.[field]);
+          if (!Number.isFinite(expected) || !Number.isFinite(actual) || expected !== actual) {
+            const error = new Error("Scadenza incoerente con il catalogo");
+            error.code = "FORECAST_TIME_MISMATCH";
+            throw error;
+          }
+        }
+      }
+      let forecastMismatchCatalog = null;
+      function markForecastMismatch() {
+        forecastMismatchCatalog = catalog;
+        updateBufferUi();
+      }
+      function forecastFileUrl(model, item, path) {
+        const url = MODEL_INFO[model].directory + "/" + path;
+        // Separare la cache HTTP dei nomi mutabili fra cicli. La validazione
+        // dei timestamp resta indispensabile se la pubblicazione cambia.
+        return model === "icon2i" ? url + "?run=" + encodeURIComponent(item.runTime) : url;
+      }
       function fetchStep(index) {
         const item = catalog[index];
         if (!item) return Promise.reject(new Error("Scadenza assente"));
-        const url = MODEL_INFO[activeModel].directory + "/" + item.file;
-        return stepResources.load(index, function() { return requestPreparedStep(url); });
+        const url = forecastFileUrl(activeModel, item, item.file);
+        return stepResources.load(index, function() {
+          return requestPreparedStep(url).then(function(data) {
+            validateForecastTimes(item, data?.meta);
+            if (!data.temp) throw new Error("Campo di temperatura assente");
+            return data;
+          });
+        });
       }
       function extraKey(index,kind) {
         const item = catalog[index];
         const hour = item.hour !== undefined ? item.hour : item.leadHours;
         const path = item[kind + "File"] || kind + "_" + hour + ".json.gz";
-        return MODEL_INFO[activeModel].directory + "/" + path;
+        return forecastFileUrl(activeModel, item, path);
       }
       function fetchExtra(index,kind) {
         if (!catalog[index] || catalog[index][kind] === false) return Promise.resolve(null);
+        const item = catalog[index];
         const key = extraKey(index,kind);
         return extraResources.load(key,function() {
-          return fetchJsonResource(key).then(function(data) { if(kind === "upper") compactUpperData(data); return data; });
+          return fetchJsonResource(key).then(function(data) {
+            validateForecastTimes(item, data);
+            if (kind === "upper") compactUpperData(data);
+            return data;
+          });
         });
       }
       function activeExtraKind() { return usesUpperData(activeLayer) ? "upper" : usesStormData(activeLayer) ? "storm" : null; }
@@ -5820,8 +5891,12 @@
           if (sequence !== catalog) return;
           trimMobileSteps(currentIndex);
           updateBufferUi(); scheduleFrameWarmup();
-        } catch (_) {
-          if (sequence === catalog) { prefetchFailures.set(index, Date.now()); updateBufferUi(); }
+        } catch (error) {
+          if (sequence === catalog) {
+            prefetchFailures.set(index, Date.now());
+            if (error?.code === "FORECAST_TIME_MISMATCH") markForecastMismatch();
+            else updateBufferUi();
+          }
         }
       }
       let explicitLoadInFlight = false;
@@ -5846,7 +5921,7 @@
         }
       }
       function prefetchWholeRun(fromIndex) {
-        if (document.hidden || modelSwitchInFlight || explicitLoadInFlight || deferredSliderIndex !== null) return;
+        if (document.hidden || modelSwitchInFlight || explicitLoadInFlight || deferredSliderIndex !== null || forecastMismatchCatalog === catalog) return;
         trimMobileSteps(fromIndex);
         const limited = isMobile() || activeModel === "iconeu" || navigator.connection?.saveData;
         const limit = limited ? 1 : 3;
@@ -5882,7 +5957,11 @@
           if (el.children[i].classList.contains("ready") !== cached) el.children[i].classList.toggle("ready", cached);
           if (cached) ready++;
         }
-        const nextStatus = ready === catalog.length ? "Sequenza scaricata" : "Sequenza " + ready + "/" + catalog.length;
+        const mismatch = forecastMismatchCatalog === catalog;
+        document.getElementById("forecast-cycle-warning").hidden = !mismatch;
+        const nextStatus = mismatch
+          ? "Dati non allineati: aggiorna la pagina"
+          : ready === catalog.length ? "Sequenza scaricata" : "Sequenza " + ready + "/" + catalog.length;
         if (status.textContent !== nextStatus) status.textContent = nextStatus;
       }
       function buildTimelineDays() {
@@ -5990,12 +6069,9 @@
           const nextCatalog = await requestModelCatalog(nextModel);
           const nextIndex = closestModelStep(nextCatalog, keepTime);
           const row = nextCatalog[nextIndex];
-          const next = await requestPreparedStep(MODEL_INFO[nextModel].directory + "/" + row.file);
-          if (!next?.meta || !next.temp ||
-              (row.runTime && Date.parse(row.runTime) !== Date.parse(next.meta.runTime)) ||
-              (row.validTime && Date.parse(row.validTime) !== Date.parse(next.meta.validTime))) {
-            throw new Error("Scadenza incoerente con il catalogo");
-          }
+          const next = await requestPreparedStep(forecastFileUrl(nextModel, row, row.file));
+          validateForecastTimes(row, next?.meta);
+          if (!next.temp) throw new Error("Campo di temperatura assente");
 
           // Non applichiamo nulla prima di avere un primo campo valido: anche
           // con il feed EU irraggiungibile restano visibili modello e ora attuali.
@@ -6043,7 +6119,9 @@
           return true;
         } catch (error) {
           console.error(error);
-          toast(MODEL_INFO[nextModel].label + " non disponibile: mantengo la carta attuale");
+          toast(error?.code === "FORECAST_TIME_MISMATCH"
+            ? "Dati non allineati: aggiorna la pagina. Mantengo la carta attuale."
+            : MODEL_INFO[nextModel].label + " non disponibile: mantengo la carta attuale");
           return false;
         } finally {
           modelSwitchInFlight = false;
@@ -6085,7 +6163,10 @@
         try {
           const kind = activeExtraKind();
           let extra = kind ? fetchExtra(index,kind) : Promise.resolve(null);
-          if (kind === "upper" && isDiagnostic925(activeLayer)) extra = extra.catch(function () { return null; });
+          if (kind === "upper" && isDiagnostic925(activeLayer)) extra = extra.catch(function (error) {
+            if (error?.code === "FORECAST_TIME_MISMATCH") throw error;
+            return null;
+          });
           const values = await Promise.all([fetchStep(index), extra]);
           const nextData = values[0];
           if (token !== loadingToken) return;
@@ -6111,8 +6192,16 @@
           renderWeather(false,commitUi);
           return true;
         } catch (error) {
+          if (token !== loadingToken) return;
           console.error(error);
-          toast("Errore nel caricamento del passo selezionato");
+          if (error?.code === "FORECAST_TIME_MISMATCH") {
+            setPlaying(false);
+            ui.slider.value = String(currentIndex);
+            ui.slider.setAttribute("aria-valuetext", ui.timeLabel.textContent);
+            aggiornaTrattoPercorso();
+            markForecastMismatch();
+            toast("Dati non allineati: aggiorna la pagina. Mantengo l'ultima carta valida.");
+          } else toast("Errore nel caricamento del passo selezionato");
           return false;
         } finally {
           if (explicitLoadInFlight === token) { explicitLoadInFlight = false; hideLoading(); }
@@ -18427,6 +18516,8 @@
           requestSliderStep(Number(ui.slider.value));
         }
       });
+
+      document.getElementById("forecast-cycle-warning").addEventListener("click", function () { location.reload(); });
 
       ui.playButton.addEventListener("click", function () {
         if (showSatelliteClouds) {
