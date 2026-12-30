@@ -48,7 +48,7 @@ function fixture() {
     'updateLegend','renderWeather','updateIsobars','updateMapPresentation','updateStationMarkers','requestUpperData',
     'requestStormData','startParticles','requestVectorRender','refreshSelectedPoint','scheduleFrameWarmup','closeDrawerOnMobile']) ctx[name]=()=>{};
   vm.createContext(ctx);
-  for (const name of ['requestModelCatalog','closestModelStep','setModel','forecastDomain','extraKey']) vm.runInContext(fn(name),ctx);
+  for (const name of ['validateForecastTimes','forecastFileUrl','requestModelCatalog','closestModelStep','setModel','forecastDomain','extraKey']) vm.runInContext(fn(name),ctx);
   return ctx;
 }
 (async () => {
@@ -146,4 +146,87 @@ query.emit("keydown",{key:"Enter"});
 assert.equal(fly.length,2); assert.equal(points.length,1,"observed view must not request a forecast point");
 assert.match(atlas,/currentData = next;\s*currentIndex = nextIndex;\s*document\.dispatchEvent\(new Event\("forecast-model-changed"\)\)/);
 console.log("Atlas place search: model coverage, ranking, keyboard, switch and satellite OK");
+})();
+(() => {
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const path = require('node:path');
+const root = path.join(__dirname, '../..');
+const html = fs.readFileSync(path.join(root,'mappe.html'),'utf8');
+const {ResourceCache} = require(path.join(root,'forecast-cache.js'));
+const oldRun = '2026-12-29T12:00:00Z', newRun = '2026-12-30T00:00:00Z';
+const row = {file:'step_36.bin.gz', hour:36, runTime:oldRun, validTime:'2026-12-31T00:00:00Z'};
+const nextRow = {...row, runTime:newRun, validTime:'2026-12-31T12:00:00Z'};
+const original = {temp:[19],meta:{runTime:oldRun,validTime:'2026-12-29T12:00:00Z'}};
+const payload = meta => ({temp:[13],meta});
+function fixture(kind=null, layer='temp') {
+ const ctx = {catalog:[{...row,file:'step_0.bin.gz',hour:0,validTime:oldRun},row],currentData:original,currentIndex:0,
+   activeModel:'icon2i',MODEL_INFO:{icon2i:{directory:'italia'}},activeLayer:layer,
+   activeExtraKind:()=>kind,stepResources:new ResourceCache(),extraResources:new ResourceCache(),
+   weatherView:'forecast',modelSwitchInFlight:false,loadingToken:0,rasterPublishToken:0,rasterRenderToken:0,
+   pendingRasterCallback:null,lastRasterSignature:'',explicitLoadInFlight:false,stepReady:()=>false,
+   showParticles:false,console:{error(){}},document:{getElementById:()=>({})},
+   ui:{slider:{value:'1',setAttribute:(k,v)=>{ctx.ariaValue=v;}},timeLabel:{textContent:'ora precedente'}},requests:0,extraRequests:0,commits:[],notices:[],playing:true,alerts:0,
+   requestPreparedStep:async()=>{ctx.requests++;return payload(row);},
+   fetchJsonResource:async()=>{ctx.extraRequests++;return {...row};},
+   renderWeather:(_warm,ready)=>{ctx.commits.push(ctx.currentData.meta);ready?.();},
+   toast:t=>ctx.notices.push(t),setPlaying:v=>{ctx.playing=v;},updateBufferUi:()=>{ctx.alerts++;},
+   compactUpperData:()=>{},showLoading:()=>{},hideLoading:()=>{},aggiornaTrattoPercorso:()=>{},
+ };
+ for(const name of ['updateTimeUi','updateLayerUi','updateBulletinUi','updateLegend','updateIsobars','updateMapPresentation','requestVectorRender','refreshSelectedPoint','prefetchWholeRun','scheduleFrameWarmup'])ctx[name]=()=>{};
+ vm.createContext(ctx);
+ vm.runInContext('let forecastMismatchCatalog = null;',ctx);
+ for(const name of ['validateForecastTimes','forecastFileUrl','markForecastMismatch','fetchStep','extraKey','fetchExtra','isDiagnostic925','loadStep','prefetchStep','requestStormData','requestUpperData']){
+   const start=html.search(new RegExp('      (?:async )?function '+name+'\\('));
+   if(start>=0)vm.runInContext(html.slice(start,html.indexOf('\n      }',start)+8),ctx);
+ }
+ return ctx;
+}
+(async()=>{
+ for(const meta of [nextRow,{...row,validTime:nextRow.validTime},{...row,runTime:newRun}, {}, {...row,validTime:'invalid'}]){
+  const ctx=fixture();ctx.requestPreparedStep=async()=>payload(meta);
+  assert.equal(await ctx.loadStep(1),false,'reject mismatched binary forecast before commit');
+  assert.equal(ctx.currentData,original);assert.equal(ctx.currentIndex,0);assert.equal(ctx.ui.slider.value,'0');assert.equal(ctx.ariaValue,'ora precedente');
+  assert.equal(ctx.stepResources.has(1),false);assert.equal(ctx.commits.length,0);assert.equal(ctx.playing,false);
+  assert.match(ctx.notices.at(-1),/aggiorna la pagina/);
+ }
+ const reverse=fixture();reverse.catalog[1]=nextRow;
+ reverse.requestPreparedStep=async()=>payload(row);
+ assert.equal(await reverse.loadStep(1),false);assert.equal(reverse.stepResources.has(1),false);
+ const good=fixture();
+ assert.match(good.forecastFileUrl('icon2i', row, row.file), /\?run=2026-12-29T12%3A00%3A00Z$/);
+ assert.notEqual(good.forecastFileUrl('icon2i', row, row.file),good.forecastFileUrl('icon2i',nextRow,row.file));
+ assert.equal(await good.loadStep(1),true);assert.equal(await good.loadStep(1),true);
+ assert.equal(good.requests,1);assert.equal(good.commits.length,2);assert.equal(good.currentIndex,1);
+ for(const [kind,layer] of [['upper','tadv925'],['upper','t850'],['storm','cape']]){
+  for(const meta of [nextRow,{...row,validTime:nextRow.validTime},{}]){
+   const ctx=fixture(kind,layer);ctx.fetchJsonResource=async()=>meta;
+   assert.equal(await ctx.loadStep(1),false,kind+' mismatch cannot advance');
+   assert.equal(ctx.currentData,original);assert.equal(ctx.currentIndex,0);assert.equal(ctx.extraResources.has(ctx.extraKey(1,kind)),false);
+  }
+  const ctx=fixture(kind,layer);assert.equal(await ctx.loadStep(1),true);assert.equal(await ctx.loadStep(1),true);
+  assert.equal(ctx.extraRequests,1);assert.equal(ctx.requests,1);
+ }
+ const prefetch=fixture();prefetch.prefetchFailures=new Map();prefetch.trimMobileSteps=()=>{};
+ prefetch.requestPreparedStep=async()=>payload(nextRow);
+ await prefetch.prefetchStep(1,prefetch.catalog);
+ assert.equal(prefetch.stepResources.has(1),false);assert.equal(prefetch.prefetchFailures.has(1),true);
+ assert.equal(prefetch.alerts,1);assert.equal(prefetch.commits.length,0);
+ for (const [kind,method,layer] of [['upper','requestUpperData','t850'],['storm','requestStormData','cape']]) {
+  const ctx=fixture(kind,layer);ctx.selectedLevel='850';ctx[kind+'Data']={old:true};ctx[kind+'Index']=0;
+  ctx.setLayer=key=>{ctx.activeLayer=key;};ctx.fetchJsonResource=async()=>nextRow;
+  ctx[method]();await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(ctx[kind+'Data'],null);assert.equal(ctx[kind+'Index'],-1);
+  assert.equal(ctx.activeLayer,'temp');assert.equal(ctx.currentData,original);assert.equal(ctx.commits.length,0);
+  assert.equal(ctx.alerts,1);assert.equal(ctx.extraResources.has(ctx.extraKey(0,kind)),false);
+ }
+ // Arrivo tardivo dopo cambio di catalogo: non sporca la nuova cache e non avvisa.
+ const late=fixture();let release;late.requestPreparedStep=()=>new Promise(resolve=>{release=resolve;});
+ const pending=late.loadStep(1);await Promise.resolve();
+ late.catalog=[nextRow];late.loadingToken++;late.stepResources.clear();late.currentIndex=0;
+ release(payload(nextRow));await pending;
+ assert.equal(late.stepResources.has(1),false);assert.equal(late.notices.length,0);
+ console.log('PASS rollover: griglie, temporali, quota, cache e risposte tardive');
+})().catch(error=>{console.error(error);process.exitCode=1;});
 })();
