@@ -657,4 +657,89 @@ async function test(name,fn) {await fn();console.log('PASS '+name);}
   const workflow=fs.readFileSync(path.join(__dirname,'../../.github/workflows/update_meteo.yml'),'utf8');
   for(const asset of ['forecast-cache.js','meteo-diagnostics.js','modern-ui.js','modern-ui.css','meteograms-ui.css'])assert(workflow.includes(asset),asset);
  });
+
+ // Tests di rollover della home: eseguono le funzioni reali in un DOM minimo.
+ {
+ const home=fs.readFileSync(path.join(__dirname,"../../index.html"),"utf8");
+const oldRun = "2026-12-30T12:00:00Z", newRun = "2026-12-31T00:00:00Z", thirdRun = "2026-12-31T12:00:00Z";
+const manifest = (runTime, suffix="") => ({model:"ICON-2I",runTime,hours:[0,1,2],spacingDegrees:.2,
+  domain:{south:33,north:49,west:3,east:22},
+  tiles:[["p",12,14],["c",14.2,16],["r",10,11.8]].map(([file,west,east])=>({file:file+suffix+".json.gz",west,east,south:33,north:49}))});
+const tile = (runTime,temperature=10) => ({runTime,times:[{validTime:runTime}],temperature});
+function deferred(){let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b});return {promise,resolve,reject}}
+function extract(from,to){const a=home.indexOf(from),b=home.indexOf(to,a+1);assert(a>=0&&b>a,from);return home.slice(a,b);}
+function harness(fetcher) {
+  const elements=new Map(),get=id=>{if(!elements.has(id))elements.set(id,{textContent:"",hidden:false,disabled:false,setAttribute(){},replaceChildren(){}});return elements.get(id)};
+  const calls=[],commits=[],links=[{search:"?old"},{search:"?old"}];let csv;
+  const ctx=vm.createContext({state:{manifest:manifest(oldRun),locationName:"Palermo",series:null,tile:null},
+    contentNode:get("content"),statusNode:get("status"),latitudeInput:{value:38.1},longitudeInput:{value:13.3},
+    document:{getElementById:get,querySelectorAll:()=>links,createElement:()=>({click(){}})},$:get,
+    location:{hash:""},window:{},feedback(){},finite:v=>Number.isFinite(Number(v)),
+    setStatus:(message,error)=>{get("status").textContent=message;get("status").error=error;get("status").hidden=false;},
+    runLabel:r=>r,extractSeries:t=>({times:t.times,temperature2m:[t.temperature]}),format:String,at:()=>'10',
+    renderAll:()=>{commits.push([ctx.state.locationName,ctx.state.manifest.runTime,ctx.state.tile.runTime,ctx.state.series.temperature2m[0]]);for(const l of links)l.search="?valid="+ctx.state.series.times[0].validTime;},
+    fetchJsonResource:async url=>{const file=url.split("/").at(-1);calls.push(file);return fetcher(file,calls.length);},
+    Blob,URL:{createObjectURL:blob=>{csv=blob;return "blob:test"},revokeObjectURL(){}},setTimeout(){}});
+  vm.runInContext(extract("function selectTile(","function nearestIndex(")+
+    (home.includes("function updateManifestUI(")?extract("function updateManifestUI(","let locationRequest = 0;"):"")+
+    extract("let locationRequest = 0;","function updateNav("),ctx);
+  const choose=(name,lon)=>{ctx.state.locationName=name;ctx.longitudeInput.value=lon;return ctx.loadLocation();};
+  return {ctx,get,calls,commits,links,choose,csv:async()=>{get("download").onclick();return csv?.text()}};
+}
+
+ await test("matching tile is loaded once and cached; rollover refreshes index and retries new tile",async()=>{
+   let fresh=false;
+   const h=harness(file=>file==="catalog.json"?manifest(newRun,"2"):tile(fresh?newRun:oldRun,fresh?21:10));
+   await h.choose("Palermo",13.3);await h.choose("Palermo",13.3);
+   assert.deepEqual(h.calls,["p.json.gz"]);fresh=true;
+   await h.choose("Catania",15.1);
+   assert.deepEqual(h.calls,["p.json.gz","c.json.gz","catalog.json","c2.json.gz"]);
+   assert.deepEqual(h.commits.at(-1),["Catania",newRun,newRun,21]);
+   assert.equal(h.get("run-time").textContent,"Run "+newRun);
+   assert.equal(h.get("forecast-range").textContent,"3 scadenze · +0 → +2 h");
+   assert.equal(h.get("content").hidden,false);assert.equal(h.get("download").disabled,false);
+   assert(h.links.every(x=>x.search.includes(newRun)));assert.match(await h.csv(),new RegExp(newRun));
+   await h.choose("Catania",15.1);assert.equal(h.calls.length,4);
+ });
+ for(const [name,reply,expected] of [
+   ["same index",()=>manifest(oldRun),2],["older index",()=>manifest("2026-12-30T00:00:00Z"),2],
+   ["malformed index",()=>({...manifest(newRun),hours:[]}),2],
+   ["outside new domain",()=>({...manifest(newRun),domain:{south:33,north:49,west:3,east:14}}),2],
+   ["second mismatch",()=>manifest(newRun),3]
+ ]) await test(name+" fails safely without a retry loop",async()=>{
+   const h=harness((file,n)=>file==="catalog.json"?reply():tile(n===1?newRun:thirdRun));
+   await h.choose("Catania",15.1);
+   assert.equal(h.calls.length,expected);assert.equal(h.ctx.state.manifest.runTime,oldRun);
+   assert.equal(h.ctx.state.series,null);assert.equal(h.ctx.state.tile,null);assert.equal(h.get("content").hidden,true);
+   assert.equal(h.get("download").disabled,true);assert.equal(await h.csv(),undefined);
+ });
+ await test("ordinary network error and invalid run never refresh index",async()=>{
+   for (const fetcher of [()=>{throw Error("offline")},()=>tile("bad")]){
+     const h=harness(fetcher);await h.choose("Catania",15.1);assert.deepEqual(h.calls,["c.json.gz"]);
+     assert.equal(h.get("content").hidden,true);
+   }
+ });
+ await test("stale mismatch after selection changes cannot refresh or overwrite",async()=>{
+   const gate=deferred(),h=harness(file=>file==="c.json.gz"?gate.promise:tile(oldRun));
+   const a=h.choose("Catania",15.1);await h.choose("Palermo",13.3);
+   gate.resolve(tile(newRun));await a;
+   assert.deepEqual(h.calls,["c.json.gz","p.json.gz"]);assert.deepEqual(h.commits,[["Palermo",oldRun,oldRun,10]]);
+ });
+ await test("stale refreshed manifest cannot start a second tile request",async()=>{
+   const gate=deferred(),started=deferred();
+   const h=harness(file=>file==="catalog.json"?(started.resolve(),gate.promise):tile(file==="c.json.gz"?newRun:oldRun));
+   const a=h.choose("Catania",15.1);await started.promise;await h.choose("Palermo",13.3);gate.resolve(manifest(newRun));await a;
+   assert.deepEqual(h.calls,["c.json.gz","catalog.json","p.json.gz"]);assert.deepEqual(h.commits,[["Palermo",oldRun,oldRun,10]]);
+ });
+ await test("stale retry response preserves newer selection and its CSV/links",async()=>{
+   const gate=deferred(),started=deferred();
+   const h=harness(file=>file==="catalog.json"?manifest(newRun,"2"):file==="c2.json.gz"?(started.resolve(),gate.promise):tile(file==="c.json.gz"?newRun:oldRun));
+   const a=h.choose("Catania",15.1);await started.promise;
+   assert.equal(h.get("download").disabled,true);assert.equal(await h.csv(),undefined);
+   await h.choose("Roma",11.1);gate.resolve(tile(newRun));await a;
+   assert.deepEqual(h.commits,[["Roma",oldRun,oldRun,10]]);assert.equal(h.get("run-time").textContent,"Run "+oldRun);
+   assert(h.links.every(x=>x.search.includes(oldRun)));assert.match(await h.csv(),new RegExp(oldRun));
+ });
+
+ }
 })().catch(error=>{console.error(error);process.exitCode=1;});

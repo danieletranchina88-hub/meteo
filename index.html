@@ -495,9 +495,9 @@
       }
       drawCoast();
 
-      function selectTile(lat, lon) {
-        const tolerance = (state.manifest.spacingDegrees || .2) * .55;
-        return state.manifest.tiles.find(tile =>
+      function selectTile(lat, lon, manifest = state.manifest) {
+        const tolerance = (manifest.spacingDegrees || .2) * .55;
+        return manifest.tiles.find(tile =>
           lon >= tile.west - tolerance && lon <= tile.east + tolerance &&
           lat >= tile.south - tolerance && lat <= tile.north + tolerance
         );
@@ -1227,16 +1227,23 @@
         ], { domain:[0, Math.max(100, ...((s.frontDistanceKm || []).filter(finite).map(Number)))], axisDecimals:0 });
       }
 
+      function updateManifestUI(manifest) {
+        $("run-time").textContent = "Run " + runLabel(manifest.runTime);
+        const hours = manifest.hours;
+        $("forecast-range").textContent =
+          hours.length + " scadenze · +" + hours[0] + " → +" + hours[hours.length - 1] + " h";
+      }
+
       let locationRequest = 0;
       async function loadLocation() {
         const request = ++locationRequest;
         contentNode.hidden = true;
-        $("share").disabled = $("favorite").disabled = true;
+        $("share").disabled = $("favorite").disabled = $("download").disabled = true;
         $("favorite").setAttribute("aria-pressed","false");
         $("now").hidden = true;
         feedback("");
         for (const a of document.querySelectorAll(".map-link, .radar-link")) a.search = "";
-        state.series = null;
+        state.series = state.tile = null;
         document.getElementById("headline-weather").replaceChildren();
         document.getElementById("place-heading").textContent = state.locationName;
         if (!state.manifest) return;
@@ -1251,17 +1258,50 @@
         if (!tileMeta) return setStatus("Riquadro meteogrammi non disponibile per questo punto.", true);
         setStatus("Caricamento delle previsioni per " + state.locationName + "…");
         try {
-          const tile = await getTile(tileMeta.file);
-          if(request !== locationRequest) return;
+          let manifest = state.manifest, tile;
+          try {
+            tile = await getTile(tileMeta.file, manifest.runTime);
+          } catch (error) {
+            if (request !== locationRequest) return;
+            if (!(error instanceof TileRunMismatch)) throw error;
+            // Durante la pubblicazione i nomi dei riquadri sono riutilizzati:
+            // rileggi l'indice una sola volta, senza cambiare stato o etichette.
+            const refreshed = await fetchJsonResource("data_weather/meteograms/catalog.json");
+            if (request !== locationRequest) return;
+            const newRun = Date.parse(refreshed?.runTime);
+            if (!Number.isFinite(newRun) || newRun <= Date.parse(manifest.runTime)) throw error;
+            if (refreshed.model !== "ICON-2I" || !Array.isArray(refreshed.hours) ||
+                !refreshed.hours.length || !refreshed.hours.every(Number.isFinite) ||
+                !Array.isArray(refreshed.tiles) || !refreshed.domain ||
+                !["south","north","west","east"].every(k => Number.isFinite(refreshed.domain[k]))) {
+              throw new Error("indice meteogrammi non valido");
+            }
+            const bounds = refreshed.domain;
+            if (lat < bounds.south || lat > bounds.north || lon < bounds.west || lon > bounds.east) {
+              throw new Error("il punto è fuori dal nuovo dominio ICON-2I");
+            }
+            const refreshedTile = selectTile(lat, lon, refreshed);
+            if (!refreshedTile?.file) throw new Error("riquadro non disponibile nel nuovo ciclo");
+            tile = await getTile(refreshedTile.file, refreshed.runTime);
+            if (request !== locationRequest) return;
+            manifest = refreshed;
+          }
+          if (request !== locationRequest) return;
+          const series = extractSeries(tile, lat, lon);
+          // Commit sincrono: ciclo, riquadro, serie, intestazione e CSV concordano.
+          state.manifest = manifest;
           state.tile = tile;
-          state.series = extractSeries(tile, lat, lon);
-
+          state.series = series;
+          updateManifestUI(manifest);
           contentNode.hidden = false;
           renderAll();
+          $("download").disabled = false;
           statusNode.hidden = true;
           if(location.hash === "#meteogrammi" && !window.chartsOpened){ window.chartsOpened=true; document.getElementById("meteogrammi").scrollIntoView(); }
         } catch (error) {
           if(request !== locationRequest) return;
+          state.series = state.tile = null;
+          $("share").disabled = $("favorite").disabled = $("download").disabled = true;
           contentNode.hidden = true;
           setStatus("Impossibile caricare la previsione. " + error.message, true);
         }
@@ -1269,12 +1309,14 @@
 
       // Tre riquadri in memoria, separati per ciclo del modello.
       const tiles = new Map();
-      async function getTile(file) {
-        const run = state.manifest.runTime;
+      class TileRunMismatch extends Error {}
+      async function getTile(file, run = state.manifest.runTime) {
         const key = run + "/" + file;
         if (!tiles.has(key)) {
           const pending = fetchJsonResource("data_weather/meteograms/" + file).then(data=>{
-            if (Date.parse(data.runTime) !== Date.parse(run)) throw new Error("aggiornamento dati in corso, riprova fra poco");
+            const actual = Date.parse(data?.runTime), expected = Date.parse(run);
+            if (!Number.isFinite(actual) || !Number.isFinite(expected)) throw new Error("ciclo meteogrammi non valido");
+            if (actual !== expected) throw new TileRunMismatch("aggiornamento dati in corso, riprova fra poco");
             return data;
           });
           tiles.set(key,pending);
@@ -1284,6 +1326,7 @@
         return tiles.get(key);
       }
       $("download").onclick = () => {
+        if (!state.series) return;
         const fields = {temperature2m:"Temperatura °C",feelsLike:"Percepita °C",dewPoint:"Rugiada °C",rainStep:"Pioggia mm",
           wind10:"Vento km/h",direction10:"Direzione di provenienza °",gust10:"Raffica km/h",relativeHumidity2m:"UR %",
           cloudCover:"Nubi %",pressureMsl:"Pressione hPa",convectionProbability:"Indice temporali 0-100",
@@ -1352,10 +1395,7 @@
         initializeCities();
         try {
           state.manifest = await fetchJsonResource("data_weather/meteograms/catalog.json");
-          document.getElementById("run-time").textContent = "Run " + runLabel(state.manifest.runTime);
-          const hours = state.manifest.hours;
-          document.getElementById("forecast-range").textContent =
-            hours.length + " scadenze · +" + hours[0] + " → +" + hours[hours.length - 1] + " h";
+          updateManifestUI(state.manifest);
           await loadLocation();
         } catch (error) {
           setStatus("Archivio ICON-2I non disponibile. " + error.message, true);
